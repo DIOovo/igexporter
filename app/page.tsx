@@ -9,46 +9,7 @@ import {
 import Image from "next/image";
 
 import { InstagramExporter } from "@/components/instagram-exporter";
-import { siteDescription, siteUrl } from "@/lib/site";
-
-const faqs = [
-  {
-    question: "What is an IG follower export tool?",
-    answer: "An IG follower export tool checks a public Instagram profile and turns follower information made available by the data provider into a downloadable CSV. This tool shows the profile and estimated export cost before any follower pages are requested.",
-  },
-  {
-    question: "How do I export Instagram followers to CSV?",
-    answer: "Enter an Instagram username, @username, or profile URL. Run the free profile check, review the follower count and estimated credits, then click Start export. When the request finishes, download the CSV from the result panel.",
-  },
-  {
-    question: "Do I need to log in with my Instagram account?",
-    answer: "No. The current tool does not ask for an Instagram login, user registration, or account connection. You can begin with a public profile check directly from the homepage.",
-  },
-  {
-    question: "What information is included in the CSV?",
-    answer: "The CSV can include username, full name, follower count, profile URL, avatar URL, and verification status when those fields are present in the SocialCrawl response. Missing fields remain empty and are not invented.",
-  },
-  {
-    question: "Can I export followers from a private Instagram account?",
-    answer: "No. Private profile information can be displayed when available, but Start export is disabled and the tool does not attempt to export that account's followers.",
-  },
-  {
-    question: "Is this IG follower export tool free?",
-    answer: "You can try the profile check without logging in or signing up. The current MVP does not claim unlimited free exports. Export availability depends on service credits, the configured page limit, and server capacity.",
-  },
-  {
-    question: "Is it legal to export Instagram followers?",
-    answer: "The tool processes publicly accessible information made available by the data provider. You are responsible for following applicable laws, Instagram policies, and relevant usage rules. Do not use exported data for spam, harassment, or illegal activity.",
-  },
-  {
-    question: "Why do I see an estimated credit cost before export?",
-    answer: "The profile-first workflow shows the account's follower count before follower pages are requested. That allows the tool to present an estimated page count and credit cost so you can make an informed choice before starting the export.",
-  },
-  {
-    question: "Why might an export stop before all followers are included?",
-    answer: "Every export follows a server-side page limit and time budget. If either limit is reached while more pages remain, the tool returns a partial CSV and explains why the export stopped instead of making unbounded requests.",
-  },
-] as const;
+import { faqItems } from "@/lib/faq";
 
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
@@ -58,32 +19,6 @@ const longFormParagraphs = [
 ] as const;
 
 export default function Home() {
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebApplication",
-        name: "IG Follower Export Tool",
-        url: siteUrl.href,
-        description: siteDescription,
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Any",
-        browserRequirements: "Requires JavaScript for profile checks and exports",
-      },
-      {
-        "@type": "FAQPage",
-        mainEntity: faqs.map((faq) => ({
-          "@type": "Question",
-          name: faq.question,
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: faq.answer,
-          },
-        })),
-      },
-    ],
-  };
-
   return (
     <main>
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -124,6 +59,23 @@ export default function Home() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+        <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">IG follower export tool FAQ</h2>
+        <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">
+          Practical answers about browser access, mobile use, public account limits, safety, and export availability.
+        </p>
+        <div className="mt-8 space-y-3">
+          {faqItems.map((faq) => (
+            <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+              <summary className="focus-ring cursor-pointer list-none marker:hidden">
+                <h2 className="pr-8 text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
+              </summary>
+              <p className="mt-3 max-w-3xl leading-7 text-[var(--muted)]">{faq.answer}</p>
+            </details>
+          ))}
         </div>
       </section>
 
@@ -201,18 +153,6 @@ export default function Home() {
         </div>
       </article>
 
-      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">IG follower export tool FAQ</h2>
-        <div className="mt-8 space-y-3">
-          {faqs.map((faq) => (
-            <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
-              <summary className="focus-ring cursor-pointer list-none pr-8 font-semibold marker:hidden">{faq.question}</summary>
-              <p className="mt-3 max-w-2xl leading-7 text-[var(--muted)]">{faq.answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
       <section aria-labelledby="cta-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="rounded-2xl bg-[var(--accent-soft)] px-6 py-14 text-center sm:px-10 sm:py-20">
           <h2 id="cta-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Start with a free profile check.</h2>
@@ -228,10 +168,6 @@ export default function Home() {
         <p>Public data only. No login required.</p>
       </footer>
 
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replaceAll("<", "\\u003c") }}
-      />
     </main>
   );
 }

@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { GeistSans } from "geist/font/sans";
 
 import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site";
+import { homepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
 
 import "./globals.css";
 
@@ -43,6 +44,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={GeistSans.variable}>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(homepageStructuredData) }}
+        />
+      </head>
       <body>
         {children}
         <Analytics />
