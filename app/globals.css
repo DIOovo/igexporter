@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f6f3;
+  --surface: #fbfcfa;
+  --surface-strong: #e8ece8;
+  --text: #16201b;
+  --muted: #526058;
+  --line: #cdd5cf;
+  --accent: #176b4d;
+  --accent-strong: #0f5039;
+  --accent-soft: #dcebe3;
+  --danger: #a43f3f;
+  --danger-soft: #f8e5e3;
+  --shadow: rgba(27, 64, 46, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101512;
+    --surface: #171e1a;
+    --surface-strong: #202a24;
+    --text: #edf3ef;
+    --muted: #aebbb3;
+    --line: #334139;
+    --accent: #70c49e;
+    --accent-strong: #91dbb7;
+    --accent-soft: #1b3a2d;
+    --danger: #f0a19a;
+    --danger-soft: #3c2221;
+    --shadow: rgba(0, 0, 0, 0.3);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.focus-ring:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

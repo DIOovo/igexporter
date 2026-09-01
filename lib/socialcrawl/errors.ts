@@ -1,0 +1,48 @@
+import type { AppErrorCode, ErrorResponse } from "@/types/instagram";
+
+const SAFE_MESSAGES: Record<AppErrorCode, string> = {
+  INVALID_USERNAME: "Enter a valid Instagram username or profile URL.",
+  ACCOUNT_NOT_FOUND: "That Instagram account could not be found.",
+  PRIVATE_ACCOUNT: "Private Instagram accounts cannot be exported.",
+  RATE_LIMITED: "The data provider is rate limited. Please try again shortly.",
+  INSUFFICIENT_CREDITS: "The service does not have enough credits to complete this request.",
+  UPSTREAM_UNAVAILABLE: "Instagram data is temporarily unavailable. Please try again.",
+  UPSTREAM_INVALID_RESPONSE: "The data provider returned an unexpected response.",
+  EXPORT_FAILED: "The export could not be completed.",
+  NETWORK_ERROR: "A network error interrupted the request.",
+  CONFIGURATION_ERROR: "The server is not configured for SocialCrawl yet.",
+};
+
+export class AppError extends Error {
+  readonly code: AppErrorCode;
+  readonly status: number;
+  readonly retryAfter?: number;
+
+  constructor(code: AppErrorCode, status: number, options?: { retryAfter?: number; cause?: unknown }) {
+    super(SAFE_MESSAGES[code], { cause: options?.cause });
+    this.name = "AppError";
+    this.code = code;
+    this.status = status;
+    this.retryAfter = options?.retryAfter;
+  }
+}
+
+export function toErrorResponse(error: unknown): { body: ErrorResponse; status: number; headers?: HeadersInit } {
+  const appError = error instanceof AppError
+    ? error
+    : new AppError("EXPORT_FAILED", 500, { cause: error });
+
+  return {
+    body: {
+      error: {
+        code: appError.code,
+        message: appError.message,
+        ...(appError.retryAfter !== undefined ? { retryAfter: appError.retryAfter } : {}),
+      },
+    },
+    status: appError.status,
+    ...(appError.retryAfter !== undefined
+      ? { headers: { "Retry-After": String(appError.retryAfter) } }
+      : {}),
+  };
+}
