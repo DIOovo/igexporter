@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 40" role="img" aria-labelledby="title desc">
+  <title id="title">IG Exporter</title>
+  <desc id="desc">IG Exporter wordmark with an audience data and export symbol</desc>
+  <style>
+    .wordmark { fill: #16201b; }
+    @media (prefers-color-scheme: dark) {
+      .wordmark { fill: #edf3ef; }
+    }
+  </style>
+  <rect width="40" height="40" rx="11" fill="#176B4D"/>
+  <path d="M11 11.5h16M11 18.5h12" fill="none" stroke="#DCEBE3" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="8" cy="11.5" r="1.75" fill="#DCEBE3"/>
+  <circle cx="8" cy="18.5" r="1.75" fill="#DCEBE3"/>
+  <circle cx="8" cy="25.5" r="1.75" fill="#DCEBE3"/>
+  <path d="M11 25.5h9.5M20.5 29.5 30 20m-6.5 0H30v6.5" fill="none" stroke="#F4F6F3" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="wordmark" x="51" y="27" font-family="Geist, Inter, ui-sans-serif, system-ui, sans-serif" font-size="21" font-weight="650" letter-spacing="-0.7">IG Exporter</text>
+</svg>

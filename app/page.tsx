@@ -9,6 +9,7 @@ import {
 import Image from "next/image";
 
 import { InstagramExporter } from "@/components/instagram-exporter";
+import { SiteLogo } from "@/components/site-logo";
 import { faqItems } from "@/lib/faq";
 
 const longFormParagraphs = [
@@ -22,7 +23,7 @@ export default function Home() {
   return (
     <main>
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <a href="#top" className="focus-ring text-base font-semibold tracking-tight">IG Exporter</a>
+        <SiteLogo />
         <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm font-medium text-[var(--muted)]">
           <a href="#credits" className="focus-ring transition hover:text-[var(--text)]">Credits</a>
           <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-labelledby="title desc">
+  <title id="title">IG Exporter mark</title>
+  <desc id="desc">Three audience data rows with the final row becoming an export arrow</desc>
+  <rect width="40" height="40" rx="11" fill="#176B4D"/>
+  <path d="M11 11.5h16M11 18.5h12" fill="none" stroke="#DCEBE3" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="8" cy="11.5" r="1.75" fill="#DCEBE3"/>
+  <circle cx="8" cy="18.5" r="1.75" fill="#DCEBE3"/>
+  <circle cx="8" cy="25.5" r="1.75" fill="#DCEBE3"/>
+  <path d="M11 25.5h9.5M20.5 29.5 30 20m-6.5 0H30v6.5" fill="none" stroke="#F4F6F3" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
