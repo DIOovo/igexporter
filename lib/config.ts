@@ -14,6 +14,7 @@ export const DEFAULT_MAX_PAGES = 10;
 export const MAX_RETRIES = 2;
 export const REQUEST_TIMEOUT_MS = 8_000;
 export const EXPORT_TIME_BUDGET_MS = 45_000;
+export const TURNSTILE_TIMEOUT_MS = 8_000;
 
 function parsePositiveInteger(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === "") {
@@ -46,4 +47,12 @@ export function getServerConfig() {
 
 export function getMaxPages(): number {
   return parsePositiveInteger(process.env.INSTAGRAM_EXPORT_MAX_PAGES, DEFAULT_MAX_PAGES);
+}
+
+export function getTurnstileSecretKey(): string {
+  const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
+  if (!secretKey) {
+    throw new AppError("CONFIGURATION_ERROR", 503);
+  }
+  return secretKey;
 }

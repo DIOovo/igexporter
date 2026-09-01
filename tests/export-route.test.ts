@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { POST } from "@/app/api/instagram/export/route";
+import { getServerConfig, getTurnstileSecretKey } from "@/lib/config";
+import { fetchInstagramFollowers } from "@/lib/instagram/followers";
+import { verifyTurnstileToken } from "@/lib/security/turnstile";
+import { AppError } from "@/lib/socialcrawl/errors";
+
+vi.mock("@/lib/config", () => ({
+  getServerConfig: vi.fn(),
+  getTurnstileSecretKey: vi.fn(),
+}));
+
+vi.mock("@/lib/instagram/followers", () => ({
+  fetchInstagramFollowers: vi.fn(),
+}));
+
+vi.mock("@/lib/security/turnstile", () => ({
+  TURNSTILE_EXPORT_ACTION: "instagram_export",
+  verifyTurnstileToken: vi.fn(),
+}));
+
+function exportRequest(body: Record<string, unknown>): Request {
+  return new Request("http://localhost/api/instagram/export", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("POST /api/instagram/export protection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getTurnstileSecretKey).mockReturnValue("test-secret");
+    vi.mocked(getServerConfig).mockReturnValue({ apiKey: "test-api-key", maxPages: 1 });
+    vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
+    vi.mocked(fetchInstagramFollowers).mockResolvedValue({
+      followers: [{ username: "one", profileUrl: "https://www.instagram.com/one/" }],
+      pagesFetched: 1,
+      creditsUsed: 5,
+      pageSizes: [50],
+      partial: true,
+      stopReason: "max_pages",
+    });
+  });
+
+  it("rejects a missing token before any SocialCrawl followers call", async () => {
+    vi.mocked(verifyTurnstileToken).mockRejectedValue(
+      new AppError("BOT_VERIFICATION_REQUIRED", 400),
+    );
+
+    const response = await POST(exportRequest({ handle: "instagram" }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { code: "BOT_VERIFICATION_REQUIRED" },
+    });
+    expect(verifyTurnstileToken).toHaveBeenCalledWith(undefined, "test-secret", {
+      expectedAction: "instagram_export",
+    });
+    expect(getServerConfig).not.toHaveBeenCalled();
+    expect(fetchInstagramFollowers).not.toHaveBeenCalled();
+  });
+
+  it("does not call SocialCrawl when Turnstile verification fails", async () => {
+    vi.mocked(verifyTurnstileToken).mockRejectedValue(
+      new AppError("BOT_VERIFICATION_FAILED", 403),
+    );
+
+    const response = await POST(exportRequest({
+      handle: "instagram",
+      turnstileToken: "invalid-token",
+    }));
+
+    expect(response.status).toBe(403);
+    expect(getServerConfig).not.toHaveBeenCalled();
+    expect(fetchInstagramFollowers).not.toHaveBeenCalled();
+  });
+
+  it("verifies Turnstile before reading SocialCrawl config and exporting", async () => {
+    const response = await POST(exportRequest({
+      handle: "@instagram",
+      turnstileToken: "valid-token",
+    }));
+
+    expect(response.status).toBe(200);
+    expect(verifyTurnstileToken).toHaveBeenCalledWith("valid-token", "test-secret", {
+      expectedAction: "instagram_export",
+    });
+    expect(fetchInstagramFollowers).toHaveBeenCalledWith("instagram", 1, {
+      apiKey: "test-api-key",
+    });
+    expect(vi.mocked(verifyTurnstileToken).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(getServerConfig).mock.invocationCallOrder[0]);
+    expect(vi.mocked(getServerConfig).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(fetchInstagramFollowers).mock.invocationCallOrder[0]);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(response.headers.get("x-export-credits")).toBe("5");
+  });
+});

@@ -10,8 +10,10 @@ import {
   MagnifyingGlass,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { FormEvent, useEffect, useState } from "react";
+import { track } from "@vercel/analytics";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import type { ErrorResponse, ProfileResponse, StopReason } from "@/types/instagram";
 
@@ -36,6 +38,17 @@ interface ExportResult {
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+
+type UsageEvent = "profile_check" | "export_start" | "export_success" | "export_partial" | "export_error";
+
+function trackUsageEvent(name: UsageEvent, properties?: Record<string, string | number | boolean>) {
+  try {
+    track(name, properties);
+  } catch {
+    // Analytics must never interrupt profile checks or exports.
+  }
+}
 
 async function readError(response: Response): Promise<string> {
   try {
@@ -65,6 +78,10 @@ export function InstagramExporter() {
   const [profileResponse, setProfileResponse] = useState<ProfileResponse | null>(null);
   const [exportResult, setExportResult] = useState<ExportResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const profileInFlightRef = useRef(false);
+  const exportInFlightRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -76,6 +93,8 @@ export function InstagramExporter() {
     setProfileResponse(null);
     setExportResult(null);
     setErrorMessage(null);
+    setTurnstileToken(null);
+    setTurnstileReset((value) => value + 1);
     setStatus("idle");
   }
 
@@ -88,6 +107,7 @@ export function InstagramExporter() {
 
   async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (profileInFlightRef.current) return;
     setErrorMessage(null);
     setExportResult(null);
 
@@ -105,6 +125,8 @@ export function InstagramExporter() {
 
     setInput(handle);
     setStatus("loadingProfile");
+    profileInFlightRef.current = true;
+    trackUsageEvent("profile_check");
 
     try {
       const response = await fetch("/api/instagram/profile", {
@@ -116,25 +138,42 @@ export function InstagramExporter() {
       if (!response.ok) throw new Error(await readError(response));
       const payload = await response.json() as ProfileResponse;
       setProfileResponse(payload);
+      setTurnstileToken(null);
+      setTurnstileReset((value) => value + 1);
       setStatus("profileReady");
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Profile lookup failed.");
       setStatus("error");
+    } finally {
+      profileInFlightRef.current = false;
     }
   }
 
   async function handleExport() {
-    if (!profileResponse || profileResponse.profile.isPrivate || status === "exporting") return;
+    if (
+      !profileResponse
+      || profileResponse.profile.isPrivate
+      || !turnstileToken
+      || status === "exporting"
+      || exportInFlightRef.current
+    ) return;
 
+    const token = turnstileToken;
+    exportInFlightRef.current = true;
+    setTurnstileToken(null);
     setStatus("exporting");
     setErrorMessage(null);
     setExportResult(null);
+    trackUsageEvent("export_start");
 
     try {
       const response = await fetch("/api/instagram/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ handle: profileResponse.profile.handle }),
+        body: JSON.stringify({
+          handle: profileResponse.profile.handle,
+          turnstileToken: token,
+        }),
       });
 
       if (!response.ok) throw new Error(await readError(response));
@@ -155,11 +194,25 @@ export function InstagramExporter() {
       };
       setExportResult(result);
       setStatus(partial ? "exportPartial" : "exportSucceeded");
+      trackUsageEvent(partial ? "export_partial" : "export_success", {
+        pagesFetched: result.pagesFetched,
+        followersExported: result.followersExported,
+        partial: result.partial,
+        stopReason: result.stopReason,
+      });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Export failed.");
       setStatus("error");
+      trackUsageEvent("export_error");
+    } finally {
+      exportInFlightRef.current = false;
+      setTurnstileReset((value) => value + 1);
     }
   }
+
+  const handleTurnstileTokenChange = useCallback((token: string | null) => {
+    setTurnstileToken(token);
+  }, []);
 
   const profile = profileResponse?.profile;
   const estimate = profileResponse?.estimate;
@@ -263,15 +316,30 @@ export function InstagramExporter() {
                 Private Instagram accounts cannot be exported.
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={handleExport}
-                disabled={status === "exporting"}
-                className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
-              >
-                <Export aria-hidden size={20} weight="bold" />
-                {status === "exporting" ? "Exporting followers" : "Start export"}
-              </button>
+              <div className="mt-5 border-t border-[var(--line)] pt-5">
+                <p className="mb-3 text-sm font-semibold text-[var(--text)]">Verify before export</p>
+                {turnstileSiteKey ? (
+                  <TurnstileWidget
+                    key={`${profile.handle}-${turnstileReset}`}
+                    siteKey={turnstileSiteKey}
+                    onTokenChange={handleTurnstileTokenChange}
+                  />
+                ) : (
+                  <p id="turnstile-help" role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
+                    Bot verification is not configured. Add the Turnstile site key before enabling exports.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  disabled={status === "exporting" || !turnstileToken}
+                  aria-describedby="turnstile-help"
+                  className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
+                >
+                  <Export aria-hidden size={20} weight="bold" />
+                  {status === "exporting" ? "Exporting followers" : "Start export"}
+                </button>
+              </div>
             )}
           </div>
         </section>

@@ -418,3 +418,14 @@ username,full_name,followers_count,profile_url,avatar_url,verified
 - Page size 是否在所有账号、缓存状态和后续页面上始终为 `50`。
 - Private、not-found、insufficient-credit、429、503、其他 5xx 和 malformed envelope 的真实响应。
 - 多页去重、非 `max_pages` 的中途 partial export，以及 Vercel 生产环境时限。
+
+## 19. Phase 5 production security decisions
+
+- Export requests now require Cloudflare Turnstile server validation before SocialCrawl configuration is read or `fetchInstagramFollowers` is called.
+- Profile requests remain free of Turnstile friction.
+- Turnstile tokens are cleared after use, export completion, export failure, timeout, expiration, and handle changes. A synchronous in-flight guard prevents duplicate export handlers.
+- Production rate limiting is intentionally delegated to Cloudflare WAF Rate Limiting. Suggested starting thresholds are documented in `docs/deployment.md`; no process-local `Map`, Redis, database, or queue was added.
+- Both API Routes return browser, CDN, and Vercel no-store headers. Cloudflare must also receive an explicit `/api/*` cache bypass rule.
+- Vercel Web Analytics provides visitors and page views. Custom events are `profile_check`, `export_start`, `export_success`, `export_partial`, and `export_error`; event payloads exclude usernames and exported data.
+- Production `SITE_URL` is required. A Vercel production build fails if it is missing or still uses a placeholder host.
+- Dashboard work, DNS changes, production deployment, Search Console verification, and Bing verification remain manual and are NOT completed by repository code.

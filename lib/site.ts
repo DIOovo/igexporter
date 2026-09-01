@@ -1,8 +1,17 @@
 const FALLBACK_SITE_URL = "https://ig-follower-export-tool.example";
 
 function parseSiteUrl(value: string | undefined): URL {
-  const candidate = value?.trim() || FALLBACK_SITE_URL;
+  const configuredValue = value?.trim();
+  const candidate = configuredValue || FALLBACK_SITE_URL;
   const url = new URL(candidate);
+
+  if (
+    process.env.VERCEL_ENV === "production"
+    && (!configuredValue || url.hostname.endsWith(".example") || url.hostname === "your-domain.com")
+  ) {
+    throw new Error("SITE_URL must be set to the production origin before deployment.");
+  }
+
   url.pathname = "/";
   url.search = "";
   url.hash = "";

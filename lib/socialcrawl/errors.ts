@@ -2,6 +2,8 @@ import type { AppErrorCode, ErrorResponse } from "@/types/instagram";
 
 const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   INVALID_USERNAME: "Enter a valid Instagram username or profile URL.",
+  BOT_VERIFICATION_REQUIRED: "Complete the verification before starting the export.",
+  BOT_VERIFICATION_FAILED: "Verification could not be confirmed. Complete a new challenge and try again.",
   ACCOUNT_NOT_FOUND: "That Instagram account could not be found.",
   PRIVATE_ACCOUNT: "Private Instagram accounts cannot be exported.",
   RATE_LIMITED: "The data provider is rate limited. Please try again shortly.",
@@ -10,7 +12,7 @@ const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   UPSTREAM_INVALID_RESPONSE: "The data provider returned an unexpected response.",
   EXPORT_FAILED: "The export could not be completed.",
   NETWORK_ERROR: "A network error interrupted the request.",
-  CONFIGURATION_ERROR: "The server is not configured for SocialCrawl yet.",
+  CONFIGURATION_ERROR: "The server is not fully configured yet.",
 };
 
 export class AppError extends Error {

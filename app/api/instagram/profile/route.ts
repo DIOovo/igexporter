@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getServerConfig } from "@/lib/config";
 import { InvalidInstagramHandleError } from "@/lib/instagram/normalize-handle";
+import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
 import { AppError, toErrorResponse } from "@/lib/socialcrawl/errors";
 
@@ -16,7 +17,7 @@ export async function POST(request: Request) {
       : undefined;
     const { apiKey, maxPages } = getServerConfig();
     const result = await fetchInstagramProfile(handle, apiKey, maxPages);
-    return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(result, { headers: NO_STORE_HEADERS });
   } catch (error) {
     const normalizedError = error instanceof InvalidInstagramHandleError
       ? new AppError("INVALID_USERNAME", 400, { cause: error })
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     const response = toErrorResponse(normalizedError);
     return NextResponse.json(response.body, {
       status: response.status,
-      headers: { "Cache-Control": "no-store", ...response.headers },
+      headers: { ...NO_STORE_HEADERS, ...response.headers },
     });
   }
 }

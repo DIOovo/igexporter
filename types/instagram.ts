@@ -52,6 +52,8 @@ export interface FollowersExportResult {
 
 export type AppErrorCode =
   | "INVALID_USERNAME"
+  | "BOT_VERIFICATION_REQUIRED"
+  | "BOT_VERIFICATION_FAILED"
   | "ACCOUNT_NOT_FOUND"
   | "PRIVATE_ACCOUNT"
   | "RATE_LIMITED"

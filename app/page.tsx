@@ -111,7 +111,7 @@ export default function Home() {
             alt="Public Instagram audience data organized into rows for CSV export"
             fill
             priority
-            quality={78}
+            quality={75}
             sizes="(max-width: 1024px) 42vw, 540px"
             className="object-cover"
           />
