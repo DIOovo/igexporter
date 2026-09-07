@@ -71,12 +71,12 @@ export default function PrivacyPage() {
 
       <LegalSection title="Retention">
         <p>The local profile cache is accepted for up to 30 minutes and is then treated as expired. The application does not intentionally persist follower rows or CSV files in a database. A Turnstile token is cleared from the interface after use and is not stored in the application database.</p>
-        <p>Retention periods for Vercel operational logs, Vercel Web Analytics data, Cloudflare security data, Waffo Pancake transaction and subscription records, and any future support communications are not configured or confirmed in this repository. Those periods must be confirmed before this policy can be treated as final for payment review.</p>
+        <p>Retention periods for Vercel operational logs, Vercel Web Analytics data, Cloudflare security data, Waffo Pancake transaction and subscription records, and support communications are controlled by the relevant provider policies and account settings rather than this application repository.</p>
       </LegalSection>
 
       <LegalSection title="Data rights">
         <p>Depending on the law that applies to you, you may have the right to know about or access personal information, correct inaccurate information, request deletion, restrict processing, receive portable data, object to certain processing, withdraw consent where processing relies on consent, and complain to the relevant data-protection authority.</p>
-        <p>These rights are subject to legal limits and may not apply in every case. Requests require a real privacy contact channel and reasonable identity verification; IG Exporter does not currently publish that channel or provide an automated rights-request portal.</p>
+        <p>These rights are subject to legal limits and may not apply in every case. To submit a request, email <a href="mailto:support@igfollowerexporter.com" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">support@igfollowerexporter.com</a>. Reasonable identity verification may be required before acting on a request.</p>
       </LegalSection>
 
       <LegalSection title="User choices">
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Contact">
-        <p>IG Exporter does not currently publish a dedicated privacy or support contact channel. A real, monitored privacy contact must be added before data-rights requests or payment review can be treated as operationally ready.</p>
+        <p>For privacy requests, billing questions, or general support, email <a href="mailto:support@igfollowerexporter.com" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">support@igfollowerexporter.com</a>.</p>
         <p>This policy should be read together with the <Link href="/terms" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Terms of Service</Link>.</p>
       </LegalSection>
     </LegalPageShell>
