@@ -1,0 +1,95 @@
+import { Check, Export, Repeat, Rows } from "@phosphor-icons/react/dist/ssr";
+
+import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
+import { paidPlans } from "@/lib/pricing";
+
+const paidPlanOrder = ["starter", "scale", "subscription"] as const;
+
+export function PricingSection() {
+  return (
+    <section
+      id="pricing"
+      aria-labelledby="pricing-heading"
+      className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
+    >
+      <div className="max-w-2xl">
+        <h2 id="pricing-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          Simple pricing for every export
+        </h2>
+        <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">
+          Start free, then choose a one-time export pack or a monthly plan for recurring audience research.
+        </p>
+      </div>
+
+      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <article className="flex min-h-full flex-col rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
+          <p className="text-sm font-semibold text-[var(--muted)]">Free</p>
+          <p className="mt-5 text-4xl font-semibold tracking-tight">$0</p>
+          <p className="mt-2 text-sm font-medium text-[var(--muted)]">No payment required</p>
+          <div className="my-6 h-px bg-[var(--line)]" />
+          <p className="flex items-start gap-2 font-semibold">
+            <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+            Up to 500 follower rows
+          </p>
+          <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">
+            Export up to 500 Instagram follower records to CSV for free and try the core IG Follower Exporter workflow.
+          </p>
+          <a
+            href="#instagram-handle"
+            className="focus-ring mt-7 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-3 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
+          >
+            Try for free
+          </a>
+        </article>
+
+        {paidPlanOrder.map((planKey) => {
+          const plan = paidPlans[planKey];
+          return (
+            <article
+              key={plan.key}
+              className={`relative flex min-h-full flex-col rounded-2xl border bg-[var(--surface)] p-6 sm:p-7 ${plan.recommended
+                ? "border-[var(--accent)] shadow-[0_18px_60px_var(--shadow)]"
+                : "border-[var(--line)]"
+              }`}
+            >
+              {plan.recommended && (
+                <p className="absolute right-5 top-5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-strong)] dark:text-[var(--accent)]">
+                  Recommended
+                </p>
+              )}
+              <p className="max-w-[12rem] text-sm font-semibold text-[var(--muted)]">{plan.name}</p>
+              <p className="mt-5 text-4xl font-semibold tracking-tight">{plan.priceLabel}</p>
+              <p className="mt-2 text-sm font-medium text-[var(--muted)]">
+                {plan.billing === "monthly" ? "Monthly subscription" : "One-time payment"}
+              </p>
+              <div className="my-6 h-px bg-[var(--line)]" />
+              <p className="flex items-start gap-2 font-semibold">
+                <Export aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                {plan.allowanceLabel}
+              </p>
+              {plan.repeatExports === "unlimited" && (
+                <p className="mt-3 flex items-start gap-2 text-sm font-semibold">
+                  <Repeat aria-hidden size={19} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                  Unlimited repeat exports
+                </p>
+              )}
+              <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">{plan.description}</p>
+              <div className="mt-7">
+                <PricingCheckoutButton
+                  plan={plan.key}
+                  label={plan.cta}
+                  emphasized={plan.recommended}
+                />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <p className="mt-6 flex max-w-3xl items-start gap-2 text-sm leading-6 text-[var(--muted)]">
+        <Check aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+        Paid checkout is handled securely by Waffo. Instagram login credentials are never required.
+      </p>
+    </section>
+  );
+}

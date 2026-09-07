@@ -77,6 +77,25 @@ describe("POST /api/instagram/export protection", () => {
     expect(fetchInstagramFollowers).not.toHaveBeenCalled();
   });
 
+  it("returns a configuration error when the selected Turnstile Secret is missing", async () => {
+    vi.mocked(getTurnstileSecretKey).mockImplementation(() => {
+      throw new AppError("CONFIGURATION_ERROR", 503);
+    });
+
+    const response = await POST(exportRequest({
+      handle: "instagram",
+      turnstileToken: "valid-token",
+    }));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({
+      error: { code: "CONFIGURATION_ERROR" },
+    });
+    expect(verifyTurnstileToken).not.toHaveBeenCalled();
+    expect(getServerConfig).not.toHaveBeenCalled();
+    expect(fetchInstagramFollowers).not.toHaveBeenCalled();
+  });
+
   it("verifies Turnstile before reading SocialCrawl config and exporting", async () => {
     const response = await POST(exportRequest({
       handle: "@instagram",

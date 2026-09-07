@@ -1,0 +1,51 @@
+import "server-only";
+
+import type {
+  AnonymousCheckoutParams,
+  CheckoutSessionResult,
+} from "@waffo/pancake-ts";
+
+import { createWaffoClient } from "@/lib/waffo/client";
+import {
+  assertWaffoPlanAvailable,
+  getWaffoCheckoutCurrency,
+  getWaffoProductId,
+  getWaffoRuntimeEnvironment,
+  getWaffoSuccessUrl,
+  type WaffoPlan,
+} from "@/lib/waffo/config";
+
+export interface CheckoutClient {
+  checkout: {
+    anonymous: {
+      create(params: AnonymousCheckoutParams): Promise<CheckoutSessionResult>;
+    };
+  };
+}
+
+export async function createWaffoCheckout(
+  plan: WaffoPlan,
+  options: {
+    client?: CheckoutClient;
+    environment?: Readonly<Record<string, string | undefined>>;
+  } = {},
+): Promise<CheckoutSessionResult> {
+  const environment = options.environment ?? process.env;
+  const runtimeEnvironment = getWaffoRuntimeEnvironment(environment);
+  assertWaffoPlanAvailable(plan, runtimeEnvironment);
+  const productId = getWaffoProductId(plan, environment);
+  const successUrl = getWaffoSuccessUrl(runtimeEnvironment, environment);
+  const client = options.client ?? createWaffoClient();
+
+  return client.checkout.anonymous.create({
+    productId,
+    currency: getWaffoCheckoutCurrency(plan),
+    ...(successUrl ? { successUrl } : {}),
+    metadata: {
+      environment: runtimeEnvironment,
+      integration: "igfollowerexporter",
+      plan,
+      productId,
+    },
+  });
+}

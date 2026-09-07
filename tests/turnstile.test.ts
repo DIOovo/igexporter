@@ -52,6 +52,23 @@ describe("verifyTurnstileToken", () => {
     expect(String(request?.body)).toContain("response=test-token");
   });
 
+  it("rejects a successful response with the wrong action", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
+      success: true,
+      action: "different_action",
+    }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }));
+
+    await expect(verifyTurnstileToken("test-token", "test-secret", {
+      expectedAction: TURNSTILE_EXPORT_ACTION,
+    }, { fetchImpl })).rejects.toMatchObject({
+      code: "BOT_VERIFICATION_FAILED",
+      status: 403,
+    } satisfies Partial<AppError>);
+  });
+
   it("fails closed when Cloudflare verification times out", async () => {
     const fetchImpl = vi.fn((_url: URL | RequestInfo, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => {

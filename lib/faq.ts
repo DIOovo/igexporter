@@ -27,7 +27,7 @@ export const featuredFaqItems = [
   {
     question: "Is this IG Follower Export Tool free?",
     answer:
-      "You can try the public profile check without an Instagram login, user registration, or payment flow. The current free IG follower export tool MVP does not promise 500 followers free, unlimited free exports, or a paid pricing tier, and there is no pricing page to consult today. Export availability depends on the service credit budget, the server's configured page limit, and available capacity. Before follower pages are requested, the site shows an estimated page count and estimated credits so you can decide whether to continue. If a formal free allowance or pricing plan launches later, this answer and the website will be updated with the actual terms.",
+      "Yes. The Free plan lets you try the core IG Follower Exporter workflow with up to 500 follower rows and no payment. For larger exports, the Starter Export Pack is $19 for up to 3,000 rows, the Advanced Export Pack is $39 for up to 8,000 rows, and Pro Monthly is $29 per month for 8,000 rows per month plus unlimited repeat exports. Before follower pages are requested, the site still shows an estimated page count and estimated SocialCrawl credits so you can decide whether to continue.",
   },
 ] as const;
 

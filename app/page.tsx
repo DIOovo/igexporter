@@ -9,6 +9,8 @@ import {
 import Image from "next/image";
 
 import { InstagramExporter } from "@/components/instagram-exporter";
+import { PricingSection } from "@/components/pricing-section";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import { faqItems } from "@/lib/faq";
 
@@ -25,6 +27,7 @@ export default function Home() {
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <SiteLogo />
         <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm font-medium text-[var(--muted)]">
+          <a href="#pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</a>
           <a href="#credits" className="focus-ring transition hover:text-[var(--text)]">Credits</a>
           <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>
         </nav>
@@ -63,23 +66,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">IG follower export tool FAQ</h2>
-        <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">
-          Practical answers about browser access, mobile use, public account limits, safety, and export availability.
-        </p>
-        <div className="mt-8 space-y-3">
-          {faqItems.map((faq) => (
-            <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
-              <summary className="focus-ring cursor-pointer list-none marker:hidden">
-                <h2 className="pr-8 text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
-              </summary>
-              <p className="mt-3 max-w-3xl leading-7 text-[var(--muted)]">{faq.answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
       <section aria-labelledby="workflow-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="max-w-2xl">
           <h2 id="workflow-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Profile first, export second.</h2>
@@ -103,6 +89,8 @@ export default function Home() {
           </li>
         </ol>
       </section>
+
+      <PricingSection />
 
       <section aria-labelledby="benefits-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <h2 id="benefits-heading" className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Built for focused audience research.</h2>
@@ -154,6 +142,23 @@ export default function Home() {
         </div>
       </article>
 
+      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+        <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">IG follower export tool FAQ</h2>
+        <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">
+          Practical answers about browser access, mobile use, public account limits, safety, pricing, and export availability.
+        </p>
+        <div className="mt-8 space-y-3">
+          {faqItems.map((faq) => (
+            <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+              <summary className="focus-ring cursor-pointer list-none marker:hidden">
+                <h2 className="pr-8 text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
+              </summary>
+              <p className="mt-3 max-w-3xl leading-7 text-[var(--muted)]">{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
       <section aria-labelledby="cta-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="rounded-2xl bg-[var(--accent-soft)] px-6 py-14 text-center sm:px-10 sm:py-20">
           <h2 id="cta-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Start with a free profile check.</h2>
@@ -164,10 +169,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="mx-auto flex max-w-7xl flex-col gap-3 border-t border-[var(--line)] px-4 py-8 text-sm text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-        <p>IG Exporter</p>
-        <p>Public data only. No login required.</p>
-      </footer>
+      <SiteFooter />
 
     </main>
   );

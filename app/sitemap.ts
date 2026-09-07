@@ -3,12 +3,18 @@ import type { MetadataRoute } from "next";
 import { siteUrl } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: siteUrl.href,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
+  const routes = [
+    { path: "/", changeFrequency: "weekly" as const, priority: 1 },
+    { path: "/terms", changeFrequency: "monthly" as const, priority: 0.3 },
+    { path: "/privacy", changeFrequency: "monthly" as const, priority: 0.3 },
   ];
+
+  return routes.map((route) => (
+    {
+      url: new URL(route.path, siteUrl).href,
+      lastModified: new Date(),
+      changeFrequency: route.changeFrequency,
+      priority: route.priority,
+    }
+  ));
 }

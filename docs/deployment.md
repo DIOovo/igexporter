@@ -35,10 +35,18 @@ Configure these variables in Vercel for Production. Configure Preview values sep
 | `SITE_URL` | Server/build | Exact HTTPS production origin used by canonical, Open Graph, schema, sitemap, and robots |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public | Renders the Cloudflare Turnstile widget |
 | `TURNSTILE_SECRET_KEY` | Server only | Validates Turnstile tokens through Siteverify |
+| `WAFFO_ENVIRONMENT` | Server only | Explicit `prod` marker for Production checkout and webhook verification |
+| `WAFFO_MERCHANT_ID` | Server only | Waffo Production merchant identifier |
+| `WAFFO_PRIVATE_KEY` | Server only | RSA private key used by the Waffo SDK to sign requests |
+| `WAFFO_PRODUCT_ID_19` | Server only | Starter Export Pack Production Product ID |
+| `WAFFO_PRODUCT_ID_39` | Server only | Advanced Export Pack Production Product ID |
+| `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Server only | Pro Monthly Production Product ID |
 
 Vercel Web Analytics does not require an additional environment variable for the standard Vercel integration. The `NEXT_PUBLIC_TURNSTILE_SITE_KEY` value is embedded at build time, so redeploy after changing it.
 
 Production `SITE_URL` must look like `https://example.com`, with the final canonical hostname. Production builds fail when it is missing or still uses a placeholder hostname.
+
+Waffo Production also requires `WAFFO_ENVIRONMENT=prod`. The application uses this marker to reject the local test plan and select the Production webhook verification key. It does not override the environment bound to the Waffo credential, so verify that the Merchant ID and private key were created in the Waffo Production Console.
 
 ## 3. Vercel setup
 

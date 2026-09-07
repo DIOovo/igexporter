@@ -14,6 +14,8 @@ import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
+import { getPublicTurnstileConfig } from "@/lib/client/turnstile-config";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import type { ErrorResponse, ProfileResponse, StopReason } from "@/types/instagram";
 
@@ -38,7 +40,7 @@ interface ExportResult {
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
-const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+const turnstileSiteKey = getPublicTurnstileConfig().siteKey;
 
 type UsageEvent = "profile_check" | "export_start" | "export_success" | "export_partial" | "export_error";
 
@@ -82,6 +84,19 @@ export function InstagramExporter() {
   const [turnstileReset, setTurnstileReset] = useState(0);
   const profileInFlightRef = useRef(false);
   const exportInFlightRef = useRef(false);
+
+  useEffect(() => {
+    const restoredProfile = loadLastProfile(window.localStorage);
+    if (!restoredProfile) return;
+
+    const restoreTask = window.setTimeout(() => {
+      setInput(restoredProfile.profile.handle);
+      setProfileResponse(restoredProfile);
+      setStatus("profileReady");
+    }, 0);
+
+    return () => window.clearTimeout(restoreTask);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -136,8 +151,12 @@ export function InstagramExporter() {
       });
 
       if (!response.ok) throw new Error(await readError(response));
-      const payload = await response.json() as ProfileResponse;
+      const payload: unknown = await response.json();
+      if (!isProfileResponse(payload)) {
+        throw new Error("The profile response was invalid. Please try again.");
+      }
       setProfileResponse(payload);
+      saveLastProfile(payload, window.localStorage);
       setTurnstileToken(null);
       setTurnstileReset((value) => value + 1);
       setStatus("profileReady");

@@ -1,0 +1,116 @@
+import { generateKeyPairSync } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  createWaffoCheckout,
+  type CheckoutClient,
+} from "@/lib/waffo/checkout";
+import {
+  getWaffoConfig,
+  WaffoConfigurationError,
+  WaffoPlanUnavailableError,
+} from "@/lib/waffo/config";
+
+const productIds = {
+  starter: "PROD_starter_configured",
+  scale: "PROD_scale_configured",
+  subscription: "PROD_subscription_config",
+} as const;
+
+const { privateKey: fixturePrivateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2_048,
+  privateKeyEncoding: { format: "pem", type: "pkcs8" },
+  publicKeyEncoding: { format: "pem", type: "spki" },
+});
+
+function productionEnvironment(overrides: Record<string, string> = {}) {
+  return {
+    WAFFO_ENVIRONMENT: "prod",
+    WAFFO_MERCHANT_ID: "MER_production",
+    WAFFO_PRIVATE_KEY: fixturePrivateKey.replaceAll("\n", "\\n"),
+    WAFFO_PRODUCT_ID_19: productIds.starter,
+    WAFFO_PRODUCT_ID_39: productIds.scale,
+    WAFFO_PRODUCT_ID_SUBSCRIPTION_29: productIds.subscription,
+    SITE_URL: "https://igfollowerexporter.com",
+    ...overrides,
+  };
+}
+
+function checkoutClient() {
+  const create = vi.fn().mockResolvedValue({
+    sessionId: "session-production",
+    checkoutUrl: "https://pay.waffo.ai/production-session",
+    expiresAt: "2026-09-02T12:00:00.000Z",
+  });
+  const client: CheckoutClient = {
+    checkout: { anonymous: { create } },
+  };
+  return { client, create };
+}
+
+describe("Waffo checkout", () => {
+  it.each([
+    ["starter", productIds.starter],
+    ["scale", productIds.scale],
+    ["subscription", productIds.subscription],
+  ] as const)("maps %s to its server-only Product ID", async (plan, productId) => {
+    const { client, create } = checkoutClient();
+
+    await createWaffoCheckout(plan, {
+      client,
+      environment: productionEnvironment(),
+    });
+
+    expect(create).toHaveBeenCalledWith({
+      productId,
+      currency: "USD",
+      successUrl: "https://igfollowerexporter.com/payment/success",
+      metadata: {
+        environment: "prod",
+        integration: "igfollowerexporter",
+        plan,
+        productId,
+      },
+    });
+  });
+
+  it("rejects the local test plan in Production", async () => {
+    const { client, create } = checkoutClient();
+
+    await expect(createWaffoCheckout("test", {
+      client,
+      environment: productionEnvironment({ WAFFO_PRODUCT_ID_test: "PROD_local_test" }),
+    })).rejects.toBeInstanceOf(WaffoPlanUnavailableError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("fails before calling the SDK when a selected Product ID is missing", async () => {
+    const { client, create } = checkoutClient();
+
+    await expect(createWaffoCheckout("scale", {
+      client,
+      environment: productionEnvironment({ WAFFO_PRODUCT_ID_39: "" }),
+    })).rejects.toBeInstanceOf(WaffoConfigurationError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("requires an explicit environment and normalizes escaped key newlines", () => {
+    const config = getWaffoConfig({
+      WAFFO_ENVIRONMENT: "prod",
+      WAFFO_MERCHANT_ID: "MER_production",
+      WAFFO_PRIVATE_KEY: fixturePrivateKey.replaceAll("\n", "\\n"),
+    });
+
+    expect(config).toMatchObject({
+      merchantId: "MER_production",
+      environment: "prod",
+    });
+    expect(config.privateKey).toMatch(/^-----BEGIN PRIVATE KEY-----/);
+    expect(config.privateKey).toContain("-----END PRIVATE KEY-----");
+
+    expect(() => getWaffoConfig({
+      WAFFO_MERCHANT_ID: "MER_unknown",
+      WAFFO_PRIVATE_KEY: "key",
+    })).toThrow(WaffoConfigurationError);
+  });
+});

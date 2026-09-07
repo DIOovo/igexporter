@@ -1,5 +1,6 @@
 import "server-only";
 
+import { parseTurnstileEnvironment } from "@/lib/security/turnstile-environment";
 import { AppError } from "@/lib/socialcrawl/errors";
 
 export const SOCIALCRAWL_BASE_URL = "https://www.socialcrawl.dev/v1";
@@ -50,7 +51,19 @@ export function getMaxPages(): number {
 }
 
 export function getTurnstileSecretKey(): string {
-  const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const environment = parseTurnstileEnvironment(
+    process.env.NEXT_PUBLIC_TURNSTILE_ENVIRONMENT,
+  );
+  if (!environment) {
+    throw new AppError("CONFIGURATION_ERROR", 503);
+  }
+
+  const secretKey = environment === "test"
+    ? process.env.TURNSTILE_SECRET_KEY_TEST?.trim()
+    : environment === "prod"
+      ? process.env.TURNSTILE_SECRET_KEY_PROD?.trim()
+      : process.env.TURNSTILE_SECRET_KEY?.trim();
+
   if (!secretKey) {
     throw new AppError("CONFIGURATION_ERROR", 503);
   }

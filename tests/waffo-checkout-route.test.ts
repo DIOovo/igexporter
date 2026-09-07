@@ -1,0 +1,88 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { POST } from "@/app/api/checkout/route";
+import { createWaffoCheckout } from "@/lib/waffo/checkout";
+import {
+  WaffoConfigurationError,
+  WaffoPlanUnavailableError,
+} from "@/lib/waffo/config";
+
+vi.mock("@/lib/waffo/checkout", () => ({
+  createWaffoCheckout: vi.fn(),
+}));
+
+function checkoutRequest(body: unknown): Request {
+  return new Request("http://localhost/api/checkout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("POST /api/checkout", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(createWaffoCheckout).mockResolvedValue({
+      sessionId: "session-production",
+      checkoutUrl: "https://pay.waffo.ai/production-session",
+      expiresAt: "2026-09-02T12:00:00.000Z",
+    });
+  });
+
+  it.each(["starter", "scale", "subscription"] as const)(
+    "accepts the whitelisted %s plan",
+    async (plan) => {
+      const response = await POST(checkoutRequest({
+        plan,
+        productId: "attacker-product",
+        currency: "EUR",
+        price: "0.01",
+      }));
+
+      expect(response.status).toBe(200);
+      expect(createWaffoCheckout).toHaveBeenCalledWith(plan);
+      expect(await response.json()).toEqual({
+        checkoutUrl: "https://pay.waffo.ai/production-session",
+        expiresAt: "2026-09-02T12:00:00.000Z",
+      });
+    },
+  );
+
+  it("rejects an unknown plan before calling Waffo", async () => {
+    const response = await POST(checkoutRequest({ plan: "attacker-plan" }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: { code: "INVALID_PLAN" } });
+    expect(createWaffoCheckout).not.toHaveBeenCalled();
+  });
+
+  it("returns safe configuration and environment errors", async () => {
+    vi.mocked(createWaffoCheckout).mockRejectedValueOnce(new WaffoConfigurationError());
+    const missing = await POST(checkoutRequest({ plan: "subscription" }));
+    expect(missing.status).toBe(503);
+    expect(await missing.json()).toEqual({ error: { code: "PAYMENT_NOT_CONFIGURED" } });
+
+    vi.mocked(createWaffoCheckout).mockRejectedValueOnce(new WaffoPlanUnavailableError());
+    const unavailable = await POST(checkoutRequest({ plan: "test" }));
+    expect(unavailable.status).toBe(400);
+    expect(await unavailable.json()).toEqual({ error: { code: "INVALID_PLAN" } });
+  });
+
+  it("returns a safe error when the Waffo SDK fails", async () => {
+    vi.mocked(createWaffoCheckout).mockRejectedValue(
+      new Error("upstream detail that must not reach the browser"),
+    );
+
+    const response = await POST(checkoutRequest({ plan: "starter" }));
+
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({
+      error: { code: "CHECKOUT_CREATION_FAILED" },
+    });
+    expect(console.error).toHaveBeenCalledWith(
+      "Waffo checkout creation failed",
+      { errorType: "Error" },
+    );
+  });
+});
