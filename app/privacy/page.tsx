@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { LegalPageShell, LegalSection } from "@/components/legal-page-shell";
 
@@ -25,7 +26,19 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Information users provide">
-        <p>When you check a profile or start an export, you provide an Instagram username, @username, or profile URL. The application normalizes that input to a username. If paid plans become available, checkout details may be submitted directly to the payment provider; IG Exporter does not ask for payment-card details in its own forms.</p>
+        <p>When you check a profile or start an export, you provide an Instagram username, @username, or profile URL. The application normalizes that input to a username. The profile-check and export interface does not require an account, password, physical address, or Google login. A Waffo Pancake hosted checkout may request processor-controlled billing or contact information directly when paid plans are offered.</p>
+      </LegalSection>
+
+      <LegalSection title="Information processed by the service">
+        <ul className="list-disc space-y-3 pl-5 marker:text-[var(--accent)]">
+          <li>The submitted Instagram username or profile URL and the normalized username used for the request.</li>
+          <li>Public profile information and public follower rows returned by SocialCrawl, including only fields present in its response.</li>
+          <li>A generated CSV and its download metadata, processed transiently during the export workflow rather than stored in an application database.</li>
+          <li>A Cloudflare Turnstile token used for server-side bot verification before follower requests.</li>
+          <li>Request, device, network, security, performance, and error information that may be processed by Cloudflare, Vercel, or their infrastructure.</li>
+          <li>Page views and product events processed by Vercel Web Analytics. Product-event properties do not include the submitted username, follower rows, or CSV content.</li>
+          <li>For paid checkout, the selected plan, product identifier, amount and currency, checkout status, and transaction or subscription identifiers handled by Waffo Pancake and returned through checkout or signed webhook events.</li>
+        </ul>
       </LegalSection>
 
       <LegalSection title="Export processing">
@@ -34,7 +47,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Data storage">
         <p>The current architecture does not intentionally maintain a persistent database of follower rows or generated CSV files. Export data is processed for the request and delivered to the browser. You are responsible for files after download.</p>
-        <p>The browser may store a small item named <code>igexporter:last-profile</code> in localStorage for up to 30 minutes. It contains the last validated public profile response and estimate used to restore the interface. It does not contain follower rows, CSV content, a Turnstile token, payment secrets, or API keys. Expired or invalid entries are removed when the application reads them.</p>
+        <p>The most recently checked public profile may be stored in browser localStorage under <code>igexporter:last-profile</code> for up to 30 minutes so the profile card can be restored after a refresh. It contains the last validated public profile response and estimate. It does not contain follower export rows, a generated CSV, a Turnstile token, API keys, or the Waffo private key. Expired or invalid entries are removed when the application reads them.</p>
       </LegalSection>
 
       <LegalSection title="Third-party services">
@@ -42,13 +55,14 @@ export default function PrivacyPage() {
           <li><strong className="font-semibold text-[var(--text)]">SocialCrawl</strong> receives the normalized username from the server and returns available public Instagram data.</li>
           <li><strong className="font-semibold text-[var(--text)]">Cloudflare Turnstile</strong> processes a verification token and request information to help prevent automated abuse before an export.</li>
           <li><strong className="font-semibold text-[var(--text)]">Vercel</strong> hosts the application and provides Web Analytics for page views, visitors, and limited product events.</li>
-          <li><strong className="font-semibold text-[var(--text)]">Waffo</strong> may process checkout and payment information when paid plans are available. Production payment availability is not guaranteed.</li>
+          <li><strong className="font-semibold text-[var(--text)]">Waffo Pancake</strong> provides payment processing when paid plans are offered. It processes checkout, payment, transaction, and subscription information.</li>
         </ul>
+        <p>Payment processing is provided by Waffo Pancake. Full payment card information is handled by the payment processor and is not stored on IG Follower Exporter&apos;s servers.</p>
         <p>These providers process information under their own terms and privacy practices. IG Exporter does not send Instagram usernames, follower lists, CSV content, API keys, payment secrets, or Turnstile tokens as analytics event properties.</p>
       </LegalSection>
 
       <LegalSection title="Cookies and local storage">
-        <p>The current application does not use an account-login cookie. It uses the limited 30-minute localStorage profile cache described above. Hosting, security, analytics, or payment providers may use cookies or similar technologies according to their own services and configuration.</p>
+        <p>The current application does not use an account-login cookie or provide a cookie preference center. It uses the limited 30-minute localStorage profile cache described above and Vercel Web Analytics for page views and product events. Cloudflare Turnstile, Vercel, or Waffo Pancake may use cookies or similar technologies according to their own services and configuration.</p>
       </LegalSection>
 
       <LegalSection title="Security">
@@ -56,7 +70,13 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Retention">
-        <p>The local profile cache is accepted for up to 30 minutes and is then treated as expired. The application does not intentionally persist follower rows or CSV files in a database. Infrastructure and service providers may retain operational, security, analytics, or transaction records according to their policies and configured retention periods.</p>
+        <p>The local profile cache is accepted for up to 30 minutes and is then treated as expired. The application does not intentionally persist follower rows or CSV files in a database. A Turnstile token is cleared from the interface after use and is not stored in the application database.</p>
+        <p>Retention periods for Vercel operational logs, Vercel Web Analytics data, Cloudflare security data, Waffo Pancake transaction and subscription records, and any future support communications are not configured or confirmed in this repository. Those periods must be confirmed before this policy can be treated as final for payment review.</p>
+      </LegalSection>
+
+      <LegalSection title="Data rights">
+        <p>Depending on the law that applies to you, you may have the right to know about or access personal information, correct inaccurate information, request deletion, restrict processing, receive portable data, object to certain processing, withdraw consent where processing relies on consent, and complain to the relevant data-protection authority.</p>
+        <p>These rights are subject to legal limits and may not apply in every case. Requests require a real privacy contact channel and reasonable identity verification; IG Exporter does not currently publish that channel or provide an automated rights-request portal.</p>
       </LegalSection>
 
       <LegalSection title="User choices">
@@ -64,11 +84,11 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Children">
-        <p>IG Exporter is not directed to children, and the service is not intended for use by anyone who cannot lawfully agree to these terms in their location. Do not submit personal information about children through the service.</p>
+        <p>The Service is intended for users aged 18 or older. IG Exporter is not directed to children and does not knowingly invite anyone under 18 to use the service. Do not submit personal information about children through the service.</p>
       </LegalSection>
 
       <LegalSection title="International processing">
-        <p>The service and its providers may process information in countries other than your own. Those locations may have different data-protection laws. By using the service, you understand that processing may occur where the relevant provider operates, subject to applicable legal protections.</p>
+        <p>The service and its providers may process information in multiple jurisdictions, including countries other than your own. Those locations may have different data-protection laws. This policy does not claim that specific Standard Contractual Clauses, Binding Corporate Rules, adequacy decisions, or data-processing agreements are in place unless separately confirmed.</p>
       </LegalSection>
 
       <LegalSection title="Changes to this policy">
@@ -76,7 +96,8 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Contact">
-        <p>Privacy questions may be sent through any contact method published on this website. IG Exporter does not currently publish a dedicated support email.</p>
+        <p>IG Exporter does not currently publish a dedicated privacy or support contact channel. A real, monitored privacy contact must be added before data-rights requests or payment review can be treated as operationally ready.</p>
+        <p>This policy should be read together with the <Link href="/terms" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Terms of Service</Link>.</p>
       </LegalSection>
     </LegalPageShell>
   );

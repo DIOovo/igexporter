@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { LegalPageShell, LegalSection } from "@/components/legal-page-shell";
 
@@ -21,7 +22,7 @@ export default function TermsPage() {
       description="These terms explain the rules for using IG Exporter and its public-data export workflow."
     >
       <LegalSection title="Acceptance of these terms">
-        <p>By accessing or using IG Exporter, you agree to these Terms of Service. If you do not agree, do not use the service.</p>
+        <p>By accessing or using IG Exporter, you confirm that you are at least 18 years old, have authority to accept these Terms for yourself or an organization you represent, and agree to these Terms of Service and the <Link href="/privacy" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Privacy Policy</Link>. If you do not agree, do not use the service.</p>
       </LegalSection>
 
       <LegalSection title="Service description">
@@ -40,8 +41,20 @@ export default function TermsPage() {
         <p>You are responsible for the usernames you submit, your reason for processing exported information, the security of downloaded CSV files, and any later use or sharing of the data. You must obtain any permissions and provide any notices required by law.</p>
       </LegalSection>
 
+      <LegalSection title="Plans, billing, and payment authorization">
+        <p>IG Exporter currently describes two kinds of paid plans: one-time export packages and a monthly subscription. Plan names, prices, billing periods, and row allowances are shown before checkout. An export allowance is a product limit, not a SocialCrawl credit balance and not a promise that every requested row will be available.</p>
+        <p>Each purchase of a Starter Export Pack or Advanced Export Pack is a separate one-time transaction that you expressly authorize at checkout for the amount displayed. These packages do not automatically renew, automatically recharge, or authorize later recurring charges.</p>
+        <p>If you choose Pro Monthly, you expressly authorize the amount shown at checkout to be charged each monthly billing period. The subscription automatically renews at the end of each billing period and recurring charges continue until the subscription is cancelled.</p>
+        <p>Payment processing is provided by Waffo Pancake. Full payment card information is handled by the payment processor and is not stored on IG Follower Exporter&apos;s servers.</p>
+      </LegalSection>
+
+      <LegalSection title="Payment-review status">
+        <p>The legal seller identity, a real monitored contact channel, the final refund policy, and an online subscription cancellation method have not yet been published. Paid plans are not operationally ready for payment review until those items are confirmed here and, where applicable, in Waffo Pancake checkout.</p>
+        <p>This page does not create an unspecified refund entitlement or claim that an online cancellation route currently exists. Any rights that cannot lawfully be excluded remain unaffected.</p>
+      </LegalSection>
+
       <LegalSection title="Third-party services">
-        <p>IG Exporter relies on third parties to operate, including SocialCrawl for public Instagram data, Cloudflare Turnstile for bot verification, and Vercel for hosting and web analytics. When paid plans are available, Waffo may provide checkout and payment processing. Your use of those services may also be governed by their own terms and policies.</p>
+        <p>IG Exporter relies on third parties to operate, including SocialCrawl for public Instagram data, Cloudflare Turnstile for bot verification, Vercel for hosting and web analytics, and Waffo Pancake for checkout and payment processing when paid plans are offered. Your use of those services may also be governed by their own terms and policies.</p>
       </LegalSection>
 
       <LegalSection title="No affiliation">
@@ -73,7 +86,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Contact">
-        <p>Questions about these terms may be sent through any contact method published on this website. IG Exporter does not currently publish a dedicated support email.</p>
+        <p>IG Exporter does not currently publish a dedicated support, billing, cancellation, refund, or legal contact channel. A real, monitored contact must be added before paid plans can be treated as operationally ready.</p>
       </LegalSection>
     </LegalPageShell>
   );

@@ -9,8 +9,18 @@ import { SiteFooter } from "@/components/site-footer";
 
 describe("legal pages", () => {
   it("renders both public legal pages with their required headings", () => {
-    expect(renderToStaticMarkup(createElement(TermsPage))).toContain(">Terms of Service<");
-    expect(renderToStaticMarkup(createElement(PrivacyPage))).toContain(">Privacy Policy<");
+    const terms = renderToStaticMarkup(createElement(TermsPage));
+    const privacy = renderToStaticMarkup(createElement(PrivacyPage));
+
+    expect(terms).toContain(">Terms of Service<");
+    expect(terms).toContain('href="/privacy"');
+    expect(terms).toContain("automatically renews");
+    expect(terms).toContain("Waffo Pancake");
+    expect(terms).toContain("Paid plans are not operationally ready for payment review");
+    expect(privacy).toContain(">Privacy Policy<");
+    expect(privacy).toContain('href="/terms"');
+    expect(privacy).toContain("The Service is intended for users aged 18 or older.");
+    expect(privacy).toContain("Waffo Pancake");
     expect(termsMetadata.title).toBe("Terms of Service | IG Exporter");
     expect(privacyMetadata.title).toBe("Privacy Policy | IG Exporter");
   });

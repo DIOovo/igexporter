@@ -31,7 +31,7 @@ export function LegalPageShell({ children, description, title }: LegalPageShellP
           <p className="mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">
             {description}
           </p>
-          <p className="mt-5 text-sm text-[var(--muted)]">Last updated: September 7, 2026</p>
+          <p className="mt-5 text-sm text-[var(--muted)]">Last Updated: September 7, 2026</p>
         </header>
 
         <div className="legal-copy mt-12 space-y-12">{children}</div>
