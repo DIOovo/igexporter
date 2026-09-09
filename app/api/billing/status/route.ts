@@ -17,6 +17,10 @@ export async function GET(request: Request) {
     if (setCookie) response.headers.append("Set-Cookie", setCookie);
     return response;
   } catch (error) {
+    console.error("[billing-status]", error instanceof Error
+      ? { name: error.name, message: error.message }
+      : { message: String(error) });
+
     const code = error instanceof BillingConfigurationError
       ? "BILLING_NOT_CONFIGURED"
       : "BILLING_STATUS_UNAVAILABLE";
