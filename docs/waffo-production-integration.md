@@ -1,75 +1,50 @@
 # Waffo Production integration
 
-Waffo proves that a payment or subscription event occurred. IG Follower Exporter's Supabase database is the application source of truth for orders, subscription state, row grants, adjustments, and usage. A browser redirect, query string, local storage value, or unsigned client request can never grant allowance.
+The Production payment surface includes pricing, anonymous Waffo checkout, verified webhooks, and trusted plan recognition. It does not yet include customer accounts, durable entitlement storage, or paid export enforcement.
 
 ## Production plans
 
-| Checkout plan | Product environment variable | Billing | Durable allowance |
+| Checkout plan | Product environment variable | Billing | Intended allowance |
 | --- | --- | --- | --- |
 | `starter` | `WAFFO_PRODUCT_ID_19` | One time | 3,000 follower rows |
 | `scale` | `WAFFO_PRODUCT_ID_39` | One time | 8,000 follower rows |
-| `subscription` | `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Monthly | 8,000 follower rows per successful billing period; repeat export count is not capped separately |
+| `subscription` | `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Monthly | 8,000 follower rows per month plus unlimited repeat exports |
 
-The browser submits only the internal plan key. Product ID, currency, billing type, row allowance, checkout metadata, and success URL are selected on the server. Production rejects the optional local `test` plan.
+The browser sends only the checkout plan. Product ID, currency, billing metadata, rows, and the success URL are selected on the server. Production rejects the local `test` plan.
 
 ## Required Production environment
 
 ```env
-SITE_URL=https://igfollowerexporter.com
-
-SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=
-
 WAFFO_ENVIRONMENT=prod
 WAFFO_MERCHANT_ID=
-WAFFO_STORE_ID=
 WAFFO_PRIVATE_KEY=
 WAFFO_PRODUCT_ID_19=
 WAFFO_PRODUCT_ID_39=
 WAFFO_PRODUCT_ID_SUBSCRIPTION_29=
+SITE_URL=https://igfollowerexporter.com
 ```
 
-`WAFFO_MERCHANT_ID` must be the Production Merchant ID (`MER_...`). `WAFFO_STORE_ID` must be the separate Production Store ID (`STO_...`) expected in signed webhook events. They cannot be swapped. The credential, both identifiers, and all three Product IDs must belong to the same Waffo Production environment. `WAFFO_ENVIRONMENT=prod` is an explicit fail-closed application marker; it cannot convert a TEST credential into a Production credential.
+All Waffo values except `WAFFO_ENVIRONMENT` are configured in the Waffo Production Console or copied from its Production products. Never copy the private key into Git, a client component, browser storage, analytics, logs, or a `NEXT_PUBLIC_` variable.
 
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `WAFFO_MERCHANT_ID`, `WAFFO_STORE_ID`, and `WAFFO_PRIVATE_KEY` are server-only. The Supabase service-role key bypasses Row Level Security and must never be exposed in a `NEXT_PUBLIC_` variable, client component, browser storage, response, analytics event, or log. No `DATABASE_URL` is required by this implementation.
+The Waffo SDK derives the API request environment from the registered credential. `WAFFO_ENVIRONMENT=prod` is an application fail-closed marker and selects the Production webhook verification key; it cannot convert a TEST credential into a Production credential.
 
-Any Waffo, Supabase, `SITE_URL`, or public Turnstile environment change requires a Vercel redeploy. Public `NEXT_PUBLIC_*` values are fixed at build time.
-
-## Database prerequisite
-
-Apply this additive migration to the exact Supabase project referenced above before enabling checkout, webhooks, billing status, or exports:
-
-```text
-supabase/migrations/001_payment_loop.sql
-```
-
-Apply and validate it in TEST/preview first, then apply the same reviewed file to Production through the Supabase Dashboard SQL Editor or the normal CLI migration workflow. Never run a destructive database reset against a shared or Production project. See [deployment.md](./deployment.md#3-supabase-durable-billing-database) for the object and read-only validation checklist.
-
-## Checkout and anonymous billing identity
+## Checkout and return pages
 
 - Checkout creation: `POST /api/checkout`
 - Success return: `/payment/success`
 - Cancel page: `/payment/cancel`
-- Status polling: `GET /api/billing/status`
 
-The server generates a random billing subject, persists it, and returns it only in the `igexporter_billing_subject` `HttpOnly`, `SameSite=Lax` cookie (`Secure` in Production). Before calling Waffo, it persists a pending checkout reference and sends that opaque reference in server-generated order metadata. The webhook resolves the reference back to the billing subject; browser-supplied email or identifiers are not trusted as authorization.
+The installed SDK supports `successUrl`, which is set from `SITE_URL`. Its checkout type does not expose a `cancelUrl`, so configure the cancel return in the Waffo Production Console if that control is available there.
 
-This anonymous identity avoids adding a login system, but it is device/browser scoped. Clearing all site cookies loses the local binding to paid allowance, and a new browser receives a new Free subject. The database does not lose the original purchase. Treat support-assisted recovery and stronger Free-plan anti-abuse as known operational boundaries rather than trusting `localStorage` or weakening the cookie.
+## Webhook
 
-The installed SDK supports `successUrl`, which is derived from `SITE_URL`. Its checkout type does not expose a `cancelUrl`, so configure a cancel return in the Waffo Production Console if that control is available.
-
-## Waffo Dashboard webhook
-
-Create the destination manually:
+Configure this Production endpoint in Waffo:
 
 ```text
-URL: https://igfollowerexporter.com/api/webhooks/waffo
-Environment: Production
-Payload mode: Raw payload
-Method: POST
+https://igfollowerexporter.com/api/webhooks/waffo
 ```
 
-Subscribe to:
+Subscribe to the SDK-confirmed events needed for one-time and subscription lifecycle processing:
 
 - `order.completed`
 - `subscription.activated`
@@ -79,58 +54,22 @@ Subscribe to:
 - `subscription.updated`
 - `subscription.canceled`
 - `subscription.past_due`
-- `refund.succeeded`
-- `refund.failed`
 
-The endpoint reads `request.text()` and verifies the exact raw bytes and `X-Waffo-Signature` with `@waffo/pancake-ts` before any database write. It rejects an event whose signed mode differs from `WAFFO_ENVIRONMENT` or whose signed Store ID differs from `WAFFO_STORE_ID`. Do not place a JSON-transforming proxy or workflow in front of the endpoint.
+The route reads the raw body, verifies `X-Waffo-Signature` with the official SDK, and rejects any event whose `mode` does not match `WAFFO_ENVIRONMENT`.
 
-## Durable fulfillment and idempotency
+The installed SDK's `WebhookEventData` type does not expose a top-level Product ID. Checkout therefore records the server-selected Product ID and plan in Waffo order metadata. After signature verification, the webhook requires both metadata fields to match the current server-side Product ID mapping before recognizing a purchase.
 
-Every accepted event has two independent idempotency boundaries:
+## Entitlement blocker
 
-1. `payment_events` enforces `UNIQUE(provider, provider_event_id)`, so replaying one delivery cannot re-run fulfillment.
-2. Orders and grants use provider/business uniqueness. A one-time grant is keyed to its Waffo order; a subscription grant is keyed to the subscription billing period. Different deliveries describing the same business purchase cannot duplicate allowance.
+Recognized webhook events currently return `recognized_no_entitlement`. They do not grant rows or activate a subscription because the application has no user account, purchase table, subscription table, or durable idempotency store.
 
-Grants and refund adjustments are insert-only. Fulfillment never resets a mutable remaining-row counter, so replay cannot refill already-used allowance. Processing failures remain durable and retryable; the raw Waffo body, credentials, card data, and buyer details are not stored as the normalized audit payload.
+Before accepting paid customers, implement and review:
 
-### One-time products
+1. A trusted buyer identity and account-binding flow.
+2. Durable purchase and subscription storage.
+3. An atomic `WaffoEventProcessor` keyed by webhook delivery ID.
+4. Server-side enforcement for one-time rows, monthly rows, and repeat-export rules.
+5. Reconciliation for failed or delayed webhooks.
+6. A precise definition of a repeat export that does not imply unlimited new SocialCrawl requests.
 
-A verified, completed, successfully paid `order.completed` event grants exactly 3,000 rows for Starter or 8,000 rows for Advanced. Unknown products, untrusted checkout references, wrong modes, mismatched currency, or incomplete payments grant nothing.
-
-### Pro Monthly
-
-- `subscription.activated` and `subscription.payment_succeeded` require a successful payment and valid billing period before an 8,000-row period grant is inserted.
-- One billing period can grant only once, even if Waffo retries or emits multiple deliveries.
-- `subscription.canceling` keeps the current period and marks cancellation at period end.
-- `subscription.uncanceled` restores the active state.
-- `subscription.canceled` stops future grants without deleting history.
-- `subscription.past_due` records the conservative state and does not create a phantom renewal grant.
-
-"Unlimited repeat exports" means export count is not separately capped; total rows remain limited to 8,000 per successfully paid period.
-
-### Refunds
-
-The installed SDK exposes verified `refund.succeeded` and `refund.failed` events. A successful one-time refund adds an idempotent negative adjustment linked to the original order; it does not delete grants or usage history. A failed refund is recorded but does not revoke allowance. Refund operations themselves remain a manual Waffo/support action unless a separate refund-initiation workflow is explicitly built.
-
-## Export usage enforcement
-
-`POST /api/instagram/export` determines allowance from the server-side billing subject and database. The database atomically reserves at most the rows available before SocialCrawl is called. The CSV is capped to that reservation, actual returned follower rows are committed, unused reserved rows are released, and an upstream failure releases the reservation. Concurrent exports cannot both spend the same rows.
-
-The existing SocialCrawl cursor, `has_more`, `maxPages`, and request-time-budget rules still apply. A paid balance is a maximum allowance, not a promise that all rows can be returned in one request.
-
-## Success page boundary
-
-`/payment/success` only polls `GET /api/billing/status` for a finite period and displays processing or available allowance. It does not insert an order, grant rows, mark a payment paid, or trust return-URL parameters. If the webhook is delayed, the page continues to say that the purchase is being confirmed rather than faking success.
-
-## Manual Production readiness checklist
-
-1. Apply and validate `supabase/migrations/001_payment_loop.sql` in the Production Supabase project.
-2. Add all server-only database and Waffo variables to Vercel Production; add the exact Production `SITE_URL`.
-3. Confirm Merchant ID is `MER_...`, Store ID is `STO_...`, and every identifier, credential, and Product ID belongs to Production.
-4. Redeploy Vercel after environment changes.
-5. Configure the exact Production webhook URL, Production environment, Raw payload mode, and event list above in Waffo Dashboard.
-6. Verify the public origin cannot bypass Cloudflare protections and `/api/*` is never cached.
-7. Complete TEST-mode checkout, webhook replay, subscription lifecycle, refund-event, usage, and failure-path checks first.
-8. Perform a real Production payment only as a separately authorized launch test; this repository task does not create an order or charge a card.
-
-Production is blocked until the migration, Vercel environment, Waffo Dashboard destination, and controlled end-to-end launch test are completed manually.
+Do not use local storage, session storage, or unsigned cookies as paid entitlement state.

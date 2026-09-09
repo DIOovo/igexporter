@@ -56,7 +56,7 @@ describe("Waffo checkout", () => {
   ] as const)("maps %s to its server-only Product ID", async (plan, productId) => {
     const { client, create } = checkoutClient();
 
-    await createWaffoCheckout(plan, "checkout-reference-1", {
+    await createWaffoCheckout(plan, {
       client,
       environment: productionEnvironment(),
     });
@@ -65,9 +65,7 @@ describe("Waffo checkout", () => {
       productId,
       currency: "USD",
       successUrl: "https://igfollowerexporter.com/payment/success",
-      orderMerchantExternalId: "checkout-reference-1",
       metadata: {
-        checkoutRef: "checkout-reference-1",
         environment: "prod",
         integration: "igfollowerexporter",
         plan,
@@ -79,7 +77,7 @@ describe("Waffo checkout", () => {
   it("rejects the local test plan in Production", async () => {
     const { client, create } = checkoutClient();
 
-    await expect(createWaffoCheckout("test", "checkout-reference-1", {
+    await expect(createWaffoCheckout("test", {
       client,
       environment: productionEnvironment({ WAFFO_PRODUCT_ID_test: "PROD_local_test" }),
     })).rejects.toBeInstanceOf(WaffoPlanUnavailableError);
@@ -89,7 +87,7 @@ describe("Waffo checkout", () => {
   it("fails before calling the SDK when a selected Product ID is missing", async () => {
     const { client, create } = checkoutClient();
 
-    await expect(createWaffoCheckout("scale", "checkout-reference-1", {
+    await expect(createWaffoCheckout("scale", {
       client,
       environment: productionEnvironment({ WAFFO_PRODUCT_ID_39: "" }),
     })).rejects.toBeInstanceOf(WaffoConfigurationError);

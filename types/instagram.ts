@@ -2,7 +2,6 @@ export type StopReason =
   | "complete"
   | "max_pages"
   | "time_budget"
-  | "allowance_limit"
   | "upstream_error";
 
 export interface InstagramProfile {
@@ -59,7 +58,6 @@ export type AppErrorCode =
   | "PRIVATE_ACCOUNT"
   | "RATE_LIMITED"
   | "INSUFFICIENT_CREDITS"
-  | "ALLOWANCE_EXHAUSTED"
   | "UPSTREAM_UNAVAILABLE"
   | "UPSTREAM_INVALID_RESPONSE"
   | "EXPORT_FAILED"

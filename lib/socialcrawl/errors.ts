@@ -8,7 +8,6 @@ const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   PRIVATE_ACCOUNT: "Private Instagram accounts cannot be exported.",
   RATE_LIMITED: "The data provider is rate limited. Please try again shortly.",
   INSUFFICIENT_CREDITS: "The service does not have enough credits to complete this request.",
-  ALLOWANCE_EXHAUSTED: "Your follower row allowance is exhausted. Choose a plan to continue exporting.",
   UPSTREAM_UNAVAILABLE: "Instagram data is temporarily unavailable. Please try again.",
   UPSTREAM_INVALID_RESPONSE: "The data provider returned an unexpected response.",
   EXPORT_FAILED: "The export could not be completed.",

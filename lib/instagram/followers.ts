@@ -10,7 +10,6 @@ import type { SocialCrawlEnvelope, SocialCrawlPagination } from "@/types/socialc
 interface FetchFollowersOptions {
   apiKey?: string;
   deadline?: number;
-  maxRows?: number;
   now?: () => number;
   fetchPage?: (path: string, deadline: number) => Promise<SocialCrawlEnvelope>;
 }
@@ -116,9 +115,6 @@ export async function fetchInstagramFollowers(
   if (!Number.isSafeInteger(maxPages) || maxPages <= 0) {
     throw new AppError("CONFIGURATION_ERROR", 500);
   }
-  if (options.maxRows !== undefined && (!Number.isSafeInteger(options.maxRows) || options.maxRows <= 0)) {
-    throw new AppError("CONFIGURATION_ERROR", 500);
-  }
 
   const now = options.now ?? Date.now;
   const deadline = options.deadline ?? now() + EXPORT_TIME_BUDGET_MS;
@@ -154,13 +150,6 @@ export async function fetchInstagramFollowers(
     pageSizes.push(pagination.pageSize);
     if (typeof envelope.credits_used === "number" && Number.isFinite(envelope.credits_used)) {
       creditsUsed += envelope.credits_used;
-    }
-
-    if (
-      options.maxRows !== undefined
-      && (followers.length > options.maxRows || (followers.length === options.maxRows && pagination.hasMore))
-    ) {
-      return { followers, pagesFetched, creditsUsed, pageSizes, partial: true, stopReason: "allowance_limit" };
     }
 
     if (!pagination.hasMore) {

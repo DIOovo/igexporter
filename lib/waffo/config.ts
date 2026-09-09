@@ -53,12 +53,6 @@ function requireSecret(value: string | undefined): string {
   return normalized;
 }
 
-function requireMerchantId(value: string | undefined): string {
-  const merchantId = requireSecret(value);
-  if (!merchantId.startsWith("MER_")) throw new WaffoConfigurationError();
-  return merchantId;
-}
-
 function normalizePrivateKey(value: string | undefined): string {
   try {
     return normalizeWaffoPrivateKey(requireSecret(value));
@@ -81,7 +75,7 @@ export function getWaffoConfig(
   environment: WaffoEnvironment = process.env,
 ) {
   return {
-    merchantId: requireMerchantId(environment.WAFFO_MERCHANT_ID),
+    merchantId: requireSecret(environment.WAFFO_MERCHANT_ID),
     privateKey: normalizePrivateKey(environment.WAFFO_PRIVATE_KEY),
     environment: getWaffoRuntimeEnvironment(environment),
   };
@@ -92,14 +86,6 @@ export function getWaffoProductId(
   environment: WaffoEnvironment = process.env,
 ): string {
   return requireSecret(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]);
-}
-
-export function getWaffoStoreId(
-  environment: WaffoEnvironment = process.env,
-): string {
-  const storeId = requireSecret(environment.WAFFO_STORE_ID);
-  if (!storeId.startsWith("STO_")) throw new WaffoConfigurationError();
-  return storeId;
 }
 
 export function getWaffoCheckoutCurrency(plan: WaffoPlan): string {
