@@ -289,6 +289,15 @@ revoke execute on function public.settle_export_rows(uuid,integer) from anon, au
 revoke execute on function public.release_export_rows(uuid) from anon, authenticated;
 revoke execute on function public.grant_entitlement_rows(uuid,text,integer,text,uuid,timestamptz,timestamptz) from anon, authenticated;
 revoke execute on function public.record_refund_adjustment(uuid,uuid,text,integer) from anon, authenticated;
+grant select, insert, update on table public.billing_subjects to service_role;
+grant select, insert, update on table public.checkout_references to service_role;
+grant select, insert, update on table public.payment_events to service_role;
+grant select, insert, update on table public.orders to service_role;
+grant select, insert, update on table public.subscriptions to service_role;
+grant select, insert, update on table public.entitlement_grants to service_role;
+grant select, insert, update on table public.entitlement_adjustments to service_role;
+grant select, insert, update on table public.entitlement_usage to service_role;
+
 grant execute on function public.ensure_billing_subject(uuid) to service_role;
 grant execute on function public.begin_payment_event(text,text,text,text,text,jsonb,integer) to service_role;
 grant execute on function public.reserve_export_rows(uuid,integer,uuid) to service_role;
