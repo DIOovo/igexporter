@@ -7,6 +7,7 @@ import { verifyTurnstileToken } from "@/lib/security/turnstile";
 import { AppError } from "@/lib/socialcrawl/errors";
 
 vi.mock("@/lib/config", () => ({
+  ESTIMATED_FOLLOWERS_PAGE_SIZE: 50,
   getServerConfig: vi.fn(),
   getTurnstileSecretKey: vi.fn(),
 }));
@@ -18,6 +19,26 @@ vi.mock("@/lib/instagram/followers", () => ({
 vi.mock("@/lib/security/turnstile", () => ({
   TURNSTILE_EXPORT_ACTION: "instagram_export",
   verifyTurnstileToken: vi.fn(),
+}));
+
+const billingStore = {
+  ensureBillingSubject: vi.fn(),
+  reserveRows: vi.fn(),
+  settleRows: vi.fn(),
+  releaseRows: vi.fn(),
+};
+
+vi.mock("@/lib/billing/store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/billing/store")>();
+  return { ...original, getBillingStore: vi.fn(() => billingStore) };
+});
+
+vi.mock("@/lib/billing/identity", () => ({
+  getOrCreateBillingIdentity: vi.fn().mockResolvedValue({
+    subjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
+    shouldSetCookie: false,
+  }),
+  billingCookieHeader: vi.fn(),
 }));
 
 function exportRequest(body: Record<string, unknown>): Request {
@@ -34,6 +55,11 @@ describe("POST /api/instagram/export protection", () => {
     vi.mocked(getTurnstileSecretKey).mockReturnValue("test-secret");
     vi.mocked(getServerConfig).mockReturnValue({ apiKey: "test-api-key", maxPages: 1 });
     vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
+    billingStore.reserveRows.mockResolvedValue({
+      usageId: "usage-1",
+      reservedRows: 50,
+      remainingRows: 450,
+    });
     vi.mocked(fetchInstagramFollowers).mockResolvedValue({
       followers: [{ username: "one", profileUrl: "https://www.instagram.com/one/" }],
       pagesFetched: 1,
@@ -108,6 +134,7 @@ describe("POST /api/instagram/export protection", () => {
     });
     expect(fetchInstagramFollowers).toHaveBeenCalledWith("instagram", 1, {
       apiKey: "test-api-key",
+      maxRows: 50,
     });
     expect(vi.mocked(verifyTurnstileToken).mock.invocationCallOrder[0])
       .toBeLessThan(vi.mocked(getServerConfig).mock.invocationCallOrder[0]);

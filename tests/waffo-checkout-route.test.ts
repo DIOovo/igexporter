@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/checkout/route";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
@@ -9,6 +9,26 @@ import {
 
 vi.mock("@/lib/waffo/checkout", () => ({
   createWaffoCheckout: vi.fn(),
+}));
+
+const billingStore = {
+  ensureBillingSubject: vi.fn(),
+  createCheckoutReference: vi.fn(),
+  attachCheckoutSession: vi.fn(),
+  markCheckoutStatus: vi.fn(),
+};
+
+vi.mock("@/lib/billing/store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/billing/store")>();
+  return { ...original, getBillingStore: vi.fn(() => billingStore) };
+});
+
+vi.mock("@/lib/billing/identity", () => ({
+  getOrCreateBillingIdentity: vi.fn().mockResolvedValue({
+    subjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
+    shouldSetCookie: true,
+  }),
+  billingCookieHeader: vi.fn().mockReturnValue("billing=test; HttpOnly"),
 }));
 
 function checkoutRequest(body: unknown): Request {
@@ -22,6 +42,8 @@ function checkoutRequest(body: unknown): Request {
 describe("POST /api/checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("WAFFO_ENVIRONMENT", "prod");
+    billingStore.createCheckoutReference.mockResolvedValue("checkout-reference-1");
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(createWaffoCheckout).mockResolvedValue({
       sessionId: "session-production",
@@ -29,6 +51,8 @@ describe("POST /api/checkout", () => {
       expiresAt: "2026-09-02T12:00:00.000Z",
     });
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   it.each(["starter", "scale", "subscription"] as const)(
     "accepts the whitelisted %s plan",
@@ -38,10 +62,11 @@ describe("POST /api/checkout", () => {
         productId: "attacker-product",
         currency: "EUR",
         price: "0.01",
+        rows: 999_999,
       }));
 
       expect(response.status).toBe(200);
-      expect(createWaffoCheckout).toHaveBeenCalledWith(plan);
+      expect(createWaffoCheckout).toHaveBeenCalledWith(plan, "checkout-reference-1");
       expect(await response.json()).toEqual({
         checkoutUrl: "https://pay.waffo.ai/production-session",
         expiresAt: "2026-09-02T12:00:00.000Z",

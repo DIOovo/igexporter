@@ -1,6 +1,7 @@
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
+import { PaymentStatus } from "@/components/payment-status";
 import { SiteLogo } from "@/components/site-logo";
 
 export default function PaymentSuccessPage() {
@@ -15,6 +16,7 @@ export default function PaymentSuccessPage() {
         <p className="mt-5 max-w-xl text-lg leading-8 text-[var(--muted)]">
           Your Waffo payment has been submitted successfully. Your order is being verified before any export allowance is applied.
         </p>
+        <PaymentStatus />
         <Link
           href="/"
           className="focus-ring mt-8 inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"

@@ -2,15 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Environment, WebhookEventType } from "@waffo/pancake-ts";
 
 import { POST } from "@/app/api/webhooks/waffo/route";
-import {
-  dispatchWaffoEvent,
-  verifyWaffoWebhook,
-} from "@/lib/waffo/webhook";
+import { fulfillVerifiedWaffoEvent } from "@/lib/waffo/fulfillment";
+import { verifyWaffoWebhook } from "@/lib/waffo/webhook";
 
 vi.mock("@/lib/waffo/webhook", () => ({
   WAFFO_SIGNATURE_HEADER: "x-waffo-signature",
-  dispatchWaffoEvent: vi.fn(),
   verifyWaffoWebhook: vi.fn(),
+}));
+vi.mock("@/lib/waffo/fulfillment", () => ({
+  fulfillVerifiedWaffoEvent: vi.fn(),
 }));
 
 const verifiedEvent = {
@@ -46,15 +46,7 @@ describe("POST /api/webhooks/waffo", () => {
     vi.stubEnv("WAFFO_ENVIRONMENT", "prod");
     vi.spyOn(console, "info").mockImplementation(() => undefined);
     vi.mocked(verifyWaffoWebhook).mockReturnValue(verifiedEvent);
-    vi.mocked(dispatchWaffoEvent).mockResolvedValue({
-      status: "recognized_no_entitlement",
-      purchase: {
-        plan: "starter",
-        rows: 3_000,
-        billing: "one_time",
-        repeatExports: "standard",
-      },
-    });
+    vi.mocked(fulfillVerifiedWaffoEvent).mockResolvedValue({ result: "granted", plan: "starter" });
   });
 
   afterEach(() => {
@@ -64,7 +56,7 @@ describe("POST /api/webhooks/waffo", () => {
   it("requires the official signature header", async () => {
     const response = await POST(webhookRequest("{}"));
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(401);
     expect(verifyWaffoWebhook).not.toHaveBeenCalled();
   });
 
@@ -90,10 +82,10 @@ describe("POST /api/webhooks/waffo", () => {
       "t=1,v1=signature",
       "prod",
     );
-    expect(dispatchWaffoEvent).toHaveBeenCalledWith(verifiedEvent);
+    expect(fulfillVerifiedWaffoEvent).toHaveBeenCalledWith(verifiedEvent);
     expect(await response.json()).toEqual({
       received: true,
-      result: "recognized_no_entitlement",
+      result: "granted",
     });
   });
 
@@ -105,11 +97,11 @@ describe("POST /api/webhooks/waffo", () => {
     const response = await POST(webhookRequest("{}", "invalid"));
 
     expect(response.status).toBe(401);
-    expect(dispatchWaffoEvent).not.toHaveBeenCalled();
+    expect(fulfillVerifiedWaffoEvent).not.toHaveBeenCalled();
   });
 
   it("returns a retryable error when a future handler fails", async () => {
-    vi.mocked(dispatchWaffoEvent).mockRejectedValue(new Error("fulfillment failed"));
+    vi.mocked(fulfillVerifiedWaffoEvent).mockRejectedValue(new Error("fulfillment failed"));
 
     const response = await POST(webhookRequest("{}", "t=1,v1=signature"));
 
