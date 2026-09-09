@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { WaffoPancakeError } from "@waffo/pancake-ts";
 
+import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
+import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
 import {
+  getWaffoRuntimeEnvironment,
   isWaffoPlan,
   WaffoConfigurationError,
   WaffoPlanUnavailableError,
@@ -45,6 +48,9 @@ function getCheckoutDiagnostic(error: unknown): Record<string, unknown> {
 
 export async function POST(request: Request) {
   let body: unknown;
+  let checkoutReference: string | undefined;
+  let billingStore: ReturnType<typeof getBillingStore> | undefined;
+  let billingIdentity: BillingIdentity | undefined;
 
   try {
     body = await request.json();
@@ -61,30 +67,55 @@ export async function POST(request: Request) {
   }
 
   try {
-    const checkout = await createWaffoCheckout(plan);
+    billingStore = getBillingStore();
+    const identity = await getOrCreateBillingIdentity(request, billingStore);
+    billingIdentity = identity;
+    const runtimeEnvironment = getWaffoRuntimeEnvironment();
+    checkoutReference = await billingStore.createCheckoutReference(
+      identity.subjectId,
+      plan,
+      runtimeEnvironment,
+    );
+    const checkout = await createWaffoCheckout(plan, checkoutReference);
+    await billingStore.attachCheckoutSession(checkoutReference, checkout.sessionId, checkout.expiresAt);
     const checkoutUrl = new URL(checkout.checkoutUrl);
 
     if (checkoutUrl.protocol !== "https:") {
       throw new Error("Waffo returned a non-HTTPS checkout URL.");
     }
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         checkoutUrl: checkoutUrl.toString(),
         expiresAt: checkout.expiresAt,
       },
       { headers: NO_STORE_HEADERS },
     );
+    const setCookie = billingCookieHeader(identity);
+    if (setCookie) response.headers.append("Set-Cookie", setCookie);
+    return response;
   } catch (error) {
-    if (error instanceof WaffoConfigurationError) {
-      return errorResponse("PAYMENT_NOT_CONFIGURED", 503);
+    if (checkoutReference && billingStore) {
+      try {
+        await billingStore.markCheckoutStatus(checkoutReference, "failed");
+      } catch {
+        console.error("Waffo checkout failure state could not be persisted");
+      }
     }
-    if (error instanceof WaffoPlanUnavailableError) {
-      return errorResponse("INVALID_PLAN", 400);
+    let response: NextResponse;
+    if (error instanceof WaffoConfigurationError || error instanceof BillingConfigurationError) {
+      response = errorResponse("PAYMENT_NOT_CONFIGURED", 503);
+    } else if (error instanceof WaffoPlanUnavailableError) {
+      response = errorResponse("INVALID_PLAN", 400);
+    } else {
+      const diagnostic = getCheckoutDiagnostic(error);
+      console.error("Waffo checkout creation failed", diagnostic);
+      response = errorResponse("CHECKOUT_CREATION_FAILED", 502, diagnostic);
     }
-
-    const diagnostic = getCheckoutDiagnostic(error);
-    console.error("Waffo checkout creation failed", diagnostic);
-    return errorResponse("CHECKOUT_CREATION_FAILED", 502, diagnostic);
+    if (billingIdentity) {
+      const setCookie = billingCookieHeader(billingIdentity);
+      if (setCookie) response.headers.append("Set-Cookie", setCookie);
+    }
+    return response;
   }
 }

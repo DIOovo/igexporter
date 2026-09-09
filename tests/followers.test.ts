@@ -53,6 +53,33 @@ describe("fetchInstagramFollowers", () => {
     expect(result.stopReason).toBe("max_pages");
   });
 
+  it("stops on the real returned row count without assuming a fixed page size", async () => {
+    const responses = [
+      page(
+        Array.from({ length: 30 }, (_, index) => ({ author: { username: `one_${index}` } })),
+        { has_more: true, next_cursor: "next-1", page_size: 30 },
+      ),
+      page(
+        Array.from({ length: 30 }, (_, index) => ({ author: { username: `two_${index}` } })),
+        { has_more: true, next_cursor: "next-2", page_size: 30 },
+      ),
+    ];
+    const fetchPage = vi.fn(async () => responses.shift()!);
+
+    const result = await fetchInstagramFollowers("instagram", 10, {
+      fetchPage,
+      maxRows: 50,
+      now: () => 0,
+      deadline: 10_000,
+    });
+
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+    expect(result.followers).toHaveLength(60);
+    expect(result.pageSizes).toEqual([30, 30]);
+    expect(result.partial).toBe(true);
+    expect(result.stopReason).toBe("allowance_limit");
+  });
+
   it("fails safely when has_more is true without next_cursor", async () => {
     const fetchPage = vi.fn(async () => page(
       [{ author: { username: "one" } }],

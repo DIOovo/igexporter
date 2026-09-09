@@ -70,6 +70,7 @@ function getFilename(response: Response, handle: string): string {
 function stopReasonCopy(reason: StopReason): string {
   if (reason === "max_pages") return "The server export limit was reached.";
   if (reason === "time_budget") return "The export stopped before the server time limit.";
+  if (reason === "allowance_limit") return "The available follower row allowance was reached.";
   if (reason === "upstream_error") return "The data provider interrupted the export.";
   return "All available pages were exported.";
 }

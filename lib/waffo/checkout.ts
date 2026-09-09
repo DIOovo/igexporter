@@ -25,6 +25,7 @@ export interface CheckoutClient {
 
 export async function createWaffoCheckout(
   plan: WaffoPlan,
+  checkoutReference: string,
   options: {
     client?: CheckoutClient;
     environment?: Readonly<Record<string, string | undefined>>;
@@ -41,7 +42,9 @@ export async function createWaffoCheckout(
     productId,
     currency: getWaffoCheckoutCurrency(plan),
     ...(successUrl ? { successUrl } : {}),
+    orderMerchantExternalId: checkoutReference,
     metadata: {
+      checkoutRef: checkoutReference,
       environment: runtimeEnvironment,
       integration: "igfollowerexporter",
       plan,
