@@ -35,6 +35,7 @@ vi.mock("@/lib/billing/store", async (importOriginal) => {
 
 vi.mock("@/lib/billing/identity", () => ({
   getOrCreateBillingIdentity: vi.fn().mockResolvedValue({
+    cookieSubjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
     subjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
     shouldSetCookie: false,
   }),

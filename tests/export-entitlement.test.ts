@@ -54,6 +54,7 @@ describe("POST /api/instagram/export allowance enforcement", () => {
     vi.mocked(getServerConfig).mockReturnValue({ apiKey: "test-api-key", maxPages: 10 });
     vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
     vi.mocked(getOrCreateBillingIdentity).mockResolvedValue({
+      cookieSubjectId: subjectId,
       subjectId,
       shouldSetCookie: false,
     });
@@ -122,6 +123,23 @@ describe("POST /api/instagram/export allowance enforcement", () => {
     expect(response.headers.get("x-export-stop-reason")).toBe("allowance_limit");
     expect(csv).toContain("follower_24");
     expect(csv).not.toContain("follower_25");
+  });
+
+  it("reserves rows only from the canonical subject for an alias cookie", async () => {
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValueOnce({
+      cookieSubjectId: "22222222-2222-4222-8222-222222222222",
+      subjectId,
+      shouldSetCookie: true,
+    });
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(200);
+    expect(reserveRows).toHaveBeenCalledWith(subjectId, 500);
+    expect(reserveRows).not.toHaveBeenCalledWith(
+      "22222222-2222-4222-8222-222222222222",
+      expect.any(Number),
+    );
   });
 
   it("settles a naturally partial export by the actual returned row count", async () => {

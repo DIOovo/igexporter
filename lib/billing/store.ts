@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import type { PaidPlan } from "@/lib/pricing";
 import type {
+  BillingCustomer,
+  BillingCustomerBinding,
   BillingMode,
   BillingStatus,
   CheckoutReference,
@@ -40,6 +42,74 @@ export class SupabaseBillingStore {
   async ensureBillingSubject(subjectId: string): Promise<void> {
     const result = await this.admin.rpc("ensure_billing_subject", { p_subject_id: subjectId });
     fail(result.error, "Billing identity could not be persisted.");
+  }
+
+  async resolveCanonicalSubject(subjectId: string): Promise<string> {
+    const result = await this.admin.from("billing_customer_subjects")
+      .select("verification_state,customer:billing_customers!inner(canonical_subject_id)")
+      .eq("billing_subject_id", subjectId)
+      .eq("verification_state", "verified")
+      .maybeSingle();
+    fail(result.error, "Billing identity could not be resolved.");
+    if (!result.data || result.data.verification_state !== "verified") return subjectId;
+
+    const relation = result.data.customer as
+      | { canonical_subject_id?: unknown }
+      | Array<{ canonical_subject_id?: unknown }>
+      | null;
+    const customer = Array.isArray(relation) ? relation[0] : relation;
+    const canonicalSubjectId = customer?.canonical_subject_id;
+    return typeof canonicalSubjectId === "string" ? canonicalSubjectId : subjectId;
+  }
+
+  async findBillingCustomerByEmailHmac(emailIdentityHmac: string): Promise<BillingCustomer | null> {
+    const result = await this.admin.from("billing_customers")
+      .select("id,email_identity_hmac,canonical_subject_id,created_at,updated_at")
+      .eq("email_identity_hmac", emailIdentityHmac)
+      .maybeSingle();
+    fail(result.error, "Billing customer could not be loaded.");
+    if (!result.data) return null;
+    return {
+      id: result.data.id,
+      emailIdentityHmac: result.data.email_identity_hmac,
+      canonicalSubjectId: result.data.canonical_subject_id,
+      createdAt: result.data.created_at,
+      updatedAt: result.data.updated_at,
+    };
+  }
+
+  async findOrCreateBillingCustomer(
+    emailIdentityHmac: string,
+    subjectId: string,
+  ): Promise<BillingCustomerBinding> {
+    const result = await this.admin.rpc("find_or_create_billing_customer", {
+      p_email_identity_hmac: emailIdentityHmac,
+      p_subject_id: subjectId,
+    });
+    fail(result.error, "Billing customer could not be persisted.");
+    const row = (Array.isArray(result.data) ? result.data[0] : result.data) as {
+      binding_outcome: BillingCustomerBinding["outcome"];
+      returned_customer_id: string;
+      returned_canonical_subject_id: string;
+    } | null;
+    if (!row || !["created", "existing", "conflict"].includes(row.binding_outcome)) {
+      throw new Error("Billing customer binding returned no result.");
+    }
+    return {
+      outcome: row.binding_outcome,
+      customerId: row.returned_customer_id,
+      canonicalSubjectId: row.returned_canonical_subject_id,
+    };
+  }
+
+  async mergeBillingSubject(sourceSubjectId: string, targetSubjectId: string): Promise<void> {
+    const result = await this.admin.rpc("merge_billing_subject", {
+      p_source_subject_id: sourceSubjectId,
+      p_target_subject_id: targetSubjectId,
+    });
+    if (result.error || result.data !== true) {
+      throw new Error("Billing subjects could not be merged.");
+    }
   }
 
   async createCheckoutReference(subjectId: string, productKey: string, mode: BillingMode): Promise<string> {
@@ -306,6 +376,10 @@ export class SupabaseBillingStore {
 
 export type BillingStore = Pick<SupabaseBillingStore,
   | "ensureBillingSubject"
+  | "resolveCanonicalSubject"
+  | "findBillingCustomerByEmailHmac"
+  | "findOrCreateBillingCustomer"
+  | "mergeBillingSubject"
   | "createCheckoutReference"
   | "attachCheckoutSession"
   | "getCheckoutReference"

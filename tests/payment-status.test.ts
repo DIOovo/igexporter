@@ -17,6 +17,7 @@ vi.mock("@/lib/billing/store", async (importOriginal) => {
 });
 
 const subjectId = "11111111-1111-4111-8111-111111111111";
+const aliasSubjectId = "22222222-2222-4222-8222-222222222222";
 
 describe("GET /api/billing/status", () => {
   const getStatus = vi.fn();
@@ -31,6 +32,7 @@ describe("GET /api/billing/status", () => {
       reserveRows,
     } as unknown as ReturnType<typeof getBillingStore>);
     vi.mocked(getOrCreateBillingIdentity).mockResolvedValue({
+      cookieSubjectId: subjectId,
       subjectId,
       shouldSetCookie: false,
     });
@@ -65,6 +67,38 @@ describe("GET /api/billing/status", () => {
     expect(getStatus).toHaveBeenCalledWith(subjectId);
     expect(insertGrant).not.toHaveBeenCalled();
     expect(reserveRows).not.toHaveBeenCalled();
+  });
+
+  it("returns canonical paid status and refreshes a verified alias cookie", async () => {
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue({
+      cookieSubjectId: aliasSubjectId,
+      subjectId,
+      shouldSetCookie: true,
+    });
+    vi.mocked(billingCookieHeader).mockReturnValue(
+      `igexporter_billing_subject=${subjectId}; HttpOnly`,
+    );
+    getStatus.mockResolvedValue({
+      plan: "subscription",
+      subscriptionStatus: "active",
+      remainingRows: 6_800,
+      totalRows: 8_500,
+      billingPeriodEnd: "2026-10-09T00:00:00.000Z",
+      paymentConfirmed: true,
+      paymentProcessing: false,
+    });
+
+    const response = await GET(new Request("http://localhost/api/billing/status"));
+
+    expect(response.status).toBe(200);
+    expect(getStatus).toHaveBeenCalledWith(subjectId);
+    expect(response.headers.get("set-cookie")).toContain(
+      `igexporter_billing_subject=${subjectId}`,
+    );
+    expect(await response.json()).toMatchObject({
+      plan: "subscription",
+      remainingRows: 6_800,
+    });
   });
 });
 

@@ -8,6 +8,7 @@ export const BILLING_SUBJECT_COOKIE = "igexporter_billing_subject";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface BillingIdentity {
+  cookieSubjectId: string;
   subjectId: string;
   shouldSetCookie: boolean;
 }
@@ -22,12 +23,17 @@ function cookieValue(request: Request, name: string): string | undefined {
 
 export async function getOrCreateBillingIdentity(
   request: Request,
-  store: Pick<BillingStore, "ensureBillingSubject">,
+  store: Pick<BillingStore, "ensureBillingSubject" | "resolveCanonicalSubject">,
 ): Promise<BillingIdentity> {
   const existing = cookieValue(request, BILLING_SUBJECT_COOKIE);
-  const subjectId = existing && UUID.test(existing) ? existing : randomUUID();
-  await store.ensureBillingSubject(subjectId);
-  return { subjectId, shouldSetCookie: subjectId !== existing };
+  const cookieSubjectId = existing && UUID.test(existing) ? existing : randomUUID();
+  await store.ensureBillingSubject(cookieSubjectId);
+  const subjectId = await store.resolveCanonicalSubject(cookieSubjectId);
+  return {
+    cookieSubjectId,
+    subjectId,
+    shouldSetCookie: subjectId !== existing,
+  };
 }
 
 export function billingCookieHeader(identity: BillingIdentity): string | undefined {
@@ -37,6 +43,8 @@ export function billingCookieHeader(identity: BillingIdentity): string | undefin
 }
 
 export function readBillingSubjectId(request: Request): string | null {
+  // This is the raw cookie subject only. Billing authorization must use
+  // getOrCreateBillingIdentity() so verified aliases resolve server-side.
   const value = cookieValue(request, BILLING_SUBJECT_COOKIE);
   return value && UUID.test(value) ? value : null;
 }

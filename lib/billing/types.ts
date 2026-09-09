@@ -33,3 +33,17 @@ export interface RowReservation {
   reservedRows: number;
   remainingRows: number;
 }
+
+export interface BillingCustomer {
+  id: string;
+  emailIdentityHmac: string;
+  canonicalSubjectId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BillingCustomerBinding {
+  outcome: "created" | "existing" | "conflict";
+  customerId: string;
+  canonicalSubjectId: string;
+}

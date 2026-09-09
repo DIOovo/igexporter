@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/checkout/route";
+import { getOrCreateBillingIdentity } from "@/lib/billing/identity";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
 import {
   WaffoConfigurationError,
@@ -25,6 +26,7 @@ vi.mock("@/lib/billing/store", async (importOriginal) => {
 
 vi.mock("@/lib/billing/identity", () => ({
   getOrCreateBillingIdentity: vi.fn().mockResolvedValue({
+    cookieSubjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
     subjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
     shouldSetCookie: true,
   }),
@@ -73,6 +75,24 @@ describe("POST /api/checkout", () => {
       });
     },
   );
+
+  it("creates checkout references against the canonical subject for an alias cookie", async () => {
+    const canonicalSubjectId = "11111111-1111-4111-8111-111111111111";
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValueOnce({
+      cookieSubjectId: "22222222-2222-4222-8222-222222222222",
+      subjectId: canonicalSubjectId,
+      shouldSetCookie: true,
+    });
+
+    const response = await POST(checkoutRequest({ plan: "starter" }));
+
+    expect(response.status).toBe(200);
+    expect(billingStore.createCheckoutReference).toHaveBeenCalledWith(
+      canonicalSubjectId,
+      "starter",
+      "prod",
+    );
+  });
 
   it("rejects an unknown plan before calling Waffo", async () => {
     const response = await POST(checkoutRequest({ plan: "attacker-plan" }));
