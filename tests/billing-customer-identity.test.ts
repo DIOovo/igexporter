@@ -200,6 +200,96 @@ describe("billing customer store primitives", () => {
       .resolves.toMatchObject({ outcome: "conflict", canonicalSubjectId: "subject-a" });
   });
 
+  it("does not create a claim when the first observed buyer becomes canonical", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{
+        binding_outcome: "created",
+        returned_customer_id: "customer-1",
+        returned_canonical_subject_id: "subject-a",
+      }],
+      error: null,
+    });
+    const from = vi.fn();
+    const store = new SupabaseBillingStore({ rpc, from } as never);
+
+    await expect(store.observeBuyerIdentity({
+      subjectId: "subject-a",
+      emailIdentityHmac: "d".repeat(64),
+      providerOrderId: "order-a",
+    })).resolves.toBe("created_customer");
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("does not create a claim when the observed subject is already canonical", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{
+        binding_outcome: "existing",
+        returned_customer_id: "customer-1",
+        returned_canonical_subject_id: "subject-a",
+      }],
+      error: null,
+    });
+    const from = vi.fn();
+    const store = new SupabaseBillingStore({ rpc, from } as never);
+
+    await expect(store.observeBuyerIdentity({
+      subjectId: "subject-a",
+      emailIdentityHmac: "e".repeat(64),
+      providerOrderId: "order-a-renewal",
+    })).resolves.toBe("canonical_match");
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("creates only a pending claim when the same buyer appears on another subject", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{
+        binding_outcome: "conflict",
+        returned_customer_id: "customer-1",
+        returned_canonical_subject_id: "subject-a",
+      }],
+      error: null,
+    });
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const from = vi.fn().mockReturnValue({ insert });
+    const store = new SupabaseBillingStore({ rpc, from } as never);
+
+    await expect(store.observeBuyerIdentity({
+      subjectId: "subject-b",
+      emailIdentityHmac: "f".repeat(64),
+      providerOrderId: "order-b",
+    })).resolves.toBe("pending_verification");
+    expect(from).toHaveBeenCalledWith("billing_identity_claims");
+    expect(insert).toHaveBeenCalledWith({
+      customer_id: "customer-1",
+      billing_subject_id: "subject-b",
+      provider: "waffo",
+      provider_order_id: "order-b",
+      status: "pending",
+    });
+  });
+
+  it("treats a duplicate pending claim as an idempotent observation", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{
+        binding_outcome: "conflict",
+        returned_customer_id: "customer-1",
+        returned_canonical_subject_id: "subject-a",
+      }],
+      error: null,
+    });
+    const insert = vi.fn().mockResolvedValue({
+      error: { code: "23505", message: "duplicate key" },
+    });
+    const from = vi.fn().mockReturnValue({ insert });
+    const store = new SupabaseBillingStore({ rpc, from } as never);
+
+    await expect(store.observeBuyerIdentity({
+      subjectId: "subject-b",
+      emailIdentityHmac: "f".repeat(64),
+      providerOrderId: "order-b",
+    })).resolves.toBe("already_observed");
+  });
+
   it("delegates subject merging to one atomic RPC", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: true, error: null });
     const store = new SupabaseBillingStore({ rpc } as never);

@@ -7,6 +7,7 @@ import type { PaidPlan } from "@/lib/pricing";
 import type {
   BillingCustomer,
   BillingCustomerBinding,
+  BuyerIdentityObservation,
   BillingMode,
   BillingStatus,
   CheckoutReference,
@@ -100,6 +101,35 @@ export class SupabaseBillingStore {
       customerId: row.returned_customer_id,
       canonicalSubjectId: row.returned_canonical_subject_id,
     };
+  }
+
+  async observeBuyerIdentity(input: {
+    subjectId: string;
+    emailIdentityHmac: string;
+    providerOrderId: string;
+  }): Promise<BuyerIdentityObservation> {
+    const binding = await this.findOrCreateBillingCustomer(
+      input.emailIdentityHmac,
+      input.subjectId,
+    );
+    if (binding.outcome === "created") return "created_customer";
+    if (
+      binding.outcome === "existing"
+      && binding.canonicalSubjectId === input.subjectId
+    ) {
+      return "canonical_match";
+    }
+
+    const claim = await this.admin.from("billing_identity_claims").insert({
+      customer_id: binding.customerId,
+      billing_subject_id: input.subjectId,
+      provider: "waffo",
+      provider_order_id: input.providerOrderId,
+      status: "pending",
+    });
+    if (claim.error?.code === "23505") return "already_observed";
+    fail(claim.error, "Billing identity claim could not be persisted.");
+    return "pending_verification";
   }
 
   async mergeBillingSubject(sourceSubjectId: string, targetSubjectId: string): Promise<void> {
@@ -379,6 +409,7 @@ export type BillingStore = Pick<SupabaseBillingStore,
   | "resolveCanonicalSubject"
   | "findBillingCustomerByEmailHmac"
   | "findOrCreateBillingCustomer"
+  | "observeBuyerIdentity"
   | "mergeBillingSubject"
   | "createCheckoutReference"
   | "attachCheckoutSession"

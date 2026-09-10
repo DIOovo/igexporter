@@ -3,9 +3,11 @@ import "server-only";
 import { WebhookEventType } from "@waffo/pancake-ts";
 
 import { getBillingStore, type BillingStore } from "@/lib/billing/store";
+import { createEmailIdentityHmac } from "@/lib/billing/customer-identity";
 import type { CheckoutReference } from "@/lib/billing/types";
 import { paidPlans, type PaidPlan } from "@/lib/pricing";
 import { getWaffoStoreId } from "@/lib/waffo/config";
+import { extractWaffoBuyerEmail } from "@/lib/waffo/buyer-identity";
 import { recognizeWaffoPurchase, type VerifiedWaffoEvent } from "@/lib/waffo/webhook";
 
 export type WaffoFulfillmentResult =
@@ -116,6 +118,15 @@ export async function fulfillVerifiedWaffoEvent(
 
   const store = options.store ?? getBillingStore();
   const checkout = await trustedCheckout(event, purchase.plan, store);
+  const buyerEmail = extractWaffoBuyerEmail(event);
+  const emailIdentityHmac = buyerEmail
+    ? options.environment
+      ? createEmailIdentityHmac(
+          buyerEmail,
+          options.environment.BILLING_IDENTITY_HMAC_SECRET ?? "",
+        )
+      : createEmailIdentityHmac(buyerEmail)
+    : null;
   const claim = await store.beginPaymentEvent({
     eventId: event.id,
     eventType: event.eventType,
@@ -212,6 +223,14 @@ export async function fulfillVerifiedWaffoEvent(
         periodEnd: billingPeriod?.end ?? null,
       });
       result = "synchronized";
+    }
+
+    if (emailIdentityHmac) {
+      await store.observeBuyerIdentity({
+        subjectId: checkout.billingSubjectId,
+        emailIdentityHmac,
+        providerOrderId: event.data.orderId,
+      });
     }
 
     await store.markPaymentEvent(event.id, claim.claimToken, "processed");

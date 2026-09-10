@@ -87,6 +87,8 @@ describe("POST /api/webhooks/waffo", () => {
       received: true,
       result: "granted",
     });
+    const logged = JSON.stringify(vi.mocked(console.info).mock.calls);
+    expect(logged).not.toContain(verifiedEvent.data.buyerEmail);
   });
 
   it("fails closed when signature verification fails", async () => {

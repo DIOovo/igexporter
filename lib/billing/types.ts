@@ -47,3 +47,9 @@ export interface BillingCustomerBinding {
   customerId: string;
   canonicalSubjectId: string;
 }
+
+export type BuyerIdentityObservation =
+  | "created_customer"
+  | "canonical_match"
+  | "pending_verification"
+  | "already_observed";

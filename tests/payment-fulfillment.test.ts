@@ -1,9 +1,14 @@
 import { Environment, WebhookEventType } from "@waffo/pancake-ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BillingStore } from "@/lib/billing/store";
+import {
+  BillingIdentityConfigurationError,
+  createEmailIdentityHmac,
+} from "@/lib/billing/customer-identity";
 import type {
   BillingMode,
+  BuyerIdentityObservation,
   CheckoutReference,
   PaymentEventClaim,
   RowReservation,
@@ -19,6 +24,7 @@ const environment = {
   WAFFO_PRODUCT_ID_19: "PROD_starter",
   WAFFO_PRODUCT_ID_39: "PROD_scale",
   WAFFO_PRODUCT_ID_SUBSCRIPTION_29: "PROD_subscription",
+  BILLING_IDENTITY_HMAC_SECRET: "billing-identity-test-secret",
 };
 
 interface StoredGrant {
@@ -50,6 +56,10 @@ class InMemoryBillingStore {
   readonly usages = new Map<string, StoredUsage>();
   readonly checkoutStatuses: string[] = [];
   readonly refunds = new Set<string>();
+  readonly customers = new Map<string, { canonicalSubjectId: string }>();
+  readonly identityMappings = new Map<string, "waffo_observed" | "verified">();
+  readonly identityClaims = new Set<string>();
+  readonly normalizedPayloads: Array<Record<string, unknown>> = [];
   grantInsertAttempts = 0;
   orderWrites = 0;
 
@@ -81,8 +91,30 @@ class InMemoryBillingStore {
     if (this.events.has(input.eventId)) {
       return { claimed: false, duplicate: true, status: this.events.get(input.eventId)!, claimToken: null };
     }
+    this.normalizedPayloads.push(input.normalizedPayload);
     this.events.set(input.eventId, "processing");
     return { claimed: true, duplicate: false, status: "processing", claimToken: `claim:${input.eventId}` };
+  }
+
+  async observeBuyerIdentity(input: {
+    subjectId: string;
+    emailIdentityHmac: string;
+    providerOrderId: string;
+  }): Promise<BuyerIdentityObservation> {
+    const customer = this.customers.get(input.emailIdentityHmac);
+    if (!customer) {
+      this.customers.set(input.emailIdentityHmac, {
+        canonicalSubjectId: input.subjectId,
+      });
+      this.identityMappings.set(input.subjectId, "waffo_observed");
+      return "created_customer";
+    }
+    if (customer.canonicalSubjectId === input.subjectId) return "canonical_match";
+
+    const claimKey = `${input.emailIdentityHmac}:${input.subjectId}:${input.providerOrderId}`;
+    if (this.identityClaims.has(claimKey)) return "already_observed";
+    this.identityClaims.add(claimKey);
+    return "pending_verification";
   }
 
   async markPaymentEvent(
@@ -211,6 +243,7 @@ function event(input: {
   periodStart?: string;
   periodEnd?: string;
   refundStatus?: string;
+  buyerEmail?: string;
 } = {}): VerifiedWaffoEvent {
   const plan = input.plan ?? "starter";
   const productId = plan === "starter"
@@ -231,7 +264,7 @@ function event(input: {
       orderId: input.orderId ?? "order-1",
       orderStatus: input.orderStatus ?? (plan === "subscription" ? "active" : "completed"),
       orderMerchantExternalId: checkoutId,
-      buyerEmail: "buyer@example.test",
+      buyerEmail: input.buyerEmail ?? "buyer@example.test",
       currency: "USD",
       amount: plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : "29.00",
       taxAmount: "0.00",
@@ -263,6 +296,66 @@ async function fulfill(
 }
 
 describe("durable Waffo fulfillment", () => {
+  it("creates one waffo-observed customer without persisting or logging raw email", async () => {
+    const store = new InMemoryBillingStore("starter");
+    const rawEmail = "  Buyer+Starter@Example.TEST  ";
+    const log = vi.spyOn(console, "log");
+    const info = vi.spyOn(console, "info");
+    const error = vi.spyOn(console, "error");
+
+    await expect(fulfill(store, event({
+      paymentStatus: "succeeded",
+      buyerEmail: rawEmail,
+    }))).resolves.toEqual({ result: "granted", plan: "starter" });
+
+    const expectedHmac = createEmailIdentityHmac(
+      rawEmail,
+      environment.BILLING_IDENTITY_HMAC_SECRET,
+    );
+    expect(store.customers).toEqual(new Map([
+      [expectedHmac, { canonicalSubjectId: subjectId }],
+    ]));
+    expect(store.identityMappings).toEqual(new Map([
+      [subjectId, "waffo_observed"],
+    ]));
+    expect(store.identityClaims).toHaveLength(0);
+    expect(JSON.stringify(store.normalizedPayloads)).not.toContain(rawEmail.trim());
+    expect(JSON.stringify(store.normalizedPayloads)).not.toContain("buyerEmail");
+    expect(JSON.stringify([log.mock.calls, info.mock.calls, error.mock.calls]))
+      .not.toContain(rawEmail.trim());
+    expect(JSON.stringify([log.mock.calls, info.mock.calls, error.mock.calls]))
+      .not.toContain(expectedHmac);
+
+    vi.restoreAllMocks();
+  });
+
+  it("fails closed before payment writes when a buyer email has no HMAC secret", async () => {
+    const store = new InMemoryBillingStore("starter");
+
+    await expect(fulfillVerifiedWaffoEvent(event({ paymentStatus: "succeeded" }), {
+      environment: { ...environment, BILLING_IDENTITY_HMAC_SECRET: "" },
+      store: store.asProductionStore(),
+    })).rejects.toThrow(BillingIdentityConfigurationError);
+
+    expect(store.events).toHaveLength(0);
+    expect(store.orders).toHaveLength(0);
+    expect(store.grants).toHaveLength(0);
+    expect(store.customers).toHaveLength(0);
+  });
+
+  it("treats an empty verified buyer email as unavailable without blocking payment", async () => {
+    const store = new InMemoryBillingStore("starter");
+
+    await expect(fulfill(store, event({
+      paymentStatus: "succeeded",
+      buyerEmail: "   ",
+    }))).resolves.toEqual({ result: "granted", plan: "starter" });
+
+    expect(store.grants).toHaveLength(1);
+    expect(store.customers).toHaveLength(0);
+    expect(store.identityMappings).toHaveLength(0);
+  });
+
   it("grants Starter once across both delivery and business-order replays", async () => {
     const store = new InMemoryBillingStore("starter");
     const first = event({ paymentStatus: "succeeded" });
@@ -285,6 +378,44 @@ describe("durable Waffo fulfillment", () => {
     expect(store.grants).toHaveLength(1);
     expect(store.grantInsertAttempts).toBe(2);
     expect(store.remainingRows()).toBe(2_725);
+    expect(store.customers).toHaveLength(1);
+    expect(store.identityMappings).toHaveLength(1);
+    expect(store.identityClaims).toHaveLength(0);
+  });
+
+  it("keeps a different subject separate and creates only a pending claim", async () => {
+    const store = new InMemoryBillingStore("starter");
+    const subjectB = "33333333-3333-4333-8333-333333333333";
+
+    await fulfill(store, event({
+      eventId: "delivery-a",
+      orderId: "order-a",
+      paymentStatus: "succeeded",
+    }));
+    store.checkout.billingSubjectId = subjectB;
+    await expect(fulfill(store, event({
+      eventId: "delivery-b",
+      orderId: "order-b",
+      paymentStatus: "succeeded",
+    }))).resolves.toEqual({ result: "granted", plan: "starter" });
+
+    expect(store.customers).toHaveLength(1);
+    expect(store.identityMappings.get(subjectId)).toBe("waffo_observed");
+    expect(store.identityMappings.has(subjectB)).toBe(false);
+    expect(store.identityClaims).toHaveLength(1);
+    expect([...store.grants.values()]).toEqual(expect.arrayContaining([
+      expect.objectContaining({ subjectId, grantKey: "order:order-a" }),
+      expect.objectContaining({ subjectId: subjectB, grantKey: "order:order-b" }),
+    ]));
+
+    await expect(fulfill(store, event({
+      eventId: "delivery-b",
+      orderId: "order-b",
+      paymentStatus: "succeeded",
+    }))).resolves.toEqual({ result: "duplicate", plan: "starter" });
+    expect(store.customers).toHaveLength(1);
+    expect(store.identityClaims).toHaveLength(1);
+    expect(store.grants).toHaveLength(2);
   });
 
   it("grants the Advanced pack's catalog-controlled 8,000 rows", async () => {
@@ -332,6 +463,8 @@ describe("durable Waffo fulfillment", () => {
       periodEnd: "2026-11-01T00:00:00.000Z",
     }))).resolves.toEqual({ result: "granted", plan: "subscription" });
     expect(store.grants).toHaveLength(2);
+    expect(store.customers).toHaveLength(1);
+    expect(store.identityClaims).toHaveLength(0);
     expect([...store.grants.values()].map((grant) => grant.rows)).toEqual([8_000, 8_000]);
 
     await expect(fulfill(store, event({
@@ -419,6 +552,8 @@ describe("durable Waffo fulfillment", () => {
     expect(store.orders).toHaveLength(1);
     expect(store.grants).toHaveLength(1);
     expect(store.checkoutStatuses.at(-1)).toBe("refunded");
+    expect(store.customers).toHaveLength(1);
+    expect(store.identityMappings).toHaveLength(1);
   });
 });
 
