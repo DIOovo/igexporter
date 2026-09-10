@@ -7,6 +7,7 @@ import type { PaidPlan } from "@/lib/pricing";
 import type {
   BillingCustomer,
   BillingCustomerBinding,
+  BillingRecoveryResult,
   BuyerIdentityObservation,
   BillingMode,
   BillingStatus,
@@ -140,6 +141,20 @@ export class SupabaseBillingStore {
     if (result.error || result.data !== true) {
       throw new Error("Billing subjects could not be merged.");
     }
+  }
+
+  async verifyAndMergeBillingSubject(
+    subjectId: string,
+    emailIdentityHmac: string,
+  ): Promise<BillingRecoveryResult> {
+    const result = await this.admin.rpc("verify_and_merge_billing_subject", {
+      p_subject_id: subjectId,
+      p_email_identity_hmac: emailIdentityHmac,
+    });
+    fail(result.error, "Billing recovery could not be completed.");
+    return {
+      canonicalSubjectId: typeof result.data === "string" ? result.data : null,
+    };
   }
 
   async createCheckoutReference(subjectId: string, productKey: string, mode: BillingMode): Promise<string> {
@@ -411,6 +426,7 @@ export type BillingStore = Pick<SupabaseBillingStore,
   | "findOrCreateBillingCustomer"
   | "observeBuyerIdentity"
   | "mergeBillingSubject"
+  | "verifyAndMergeBillingSubject"
   | "createCheckoutReference"
   | "attachCheckoutSession"
   | "getCheckoutReference"

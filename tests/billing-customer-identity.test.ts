@@ -300,4 +300,16 @@ describe("billing customer store primitives", () => {
       p_target_subject_id: "subject-a",
     });
   });
+
+  it("delegates verified recovery to the atomic HMAC-only RPC", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: "subject-a", error: null });
+    const store = new SupabaseBillingStore({ rpc } as never);
+
+    await expect(store.verifyAndMergeBillingSubject("subject-b", "a".repeat(64)))
+      .resolves.toEqual({ canonicalSubjectId: "subject-a" });
+    expect(rpc).toHaveBeenCalledWith("verify_and_merge_billing_subject", {
+      p_subject_id: "subject-b",
+      p_email_identity_hmac: "a".repeat(64),
+    });
+  });
 });

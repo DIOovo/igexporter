@@ -43,6 +43,8 @@ Configure these variables in Vercel for Production. Configure Preview values sep
 | `TURNSTILE_SECRET_KEY` | Server only | Legacy single-widget compatibility only |
 | `SUPABASE_URL` | Server only | Supabase project that contains the billing migration |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Administrative server credential used by billing Route Handlers and webhook fulfillment |
+| `SUPABASE_PUBLISHABLE_KEY` | Server only in this application | Supabase Auth public credential used by server Route Handlers for one-shot Magic Link recovery |
+| `BILLING_IDENTITY_HMAC_SECRET` | Server only | HMAC-SHA256 secret used to correlate verified billing emails without storing plaintext email |
 | `WAFFO_ENVIRONMENT` | Server only | Explicit `prod` marker for Production checkout and webhook verification |
 | `WAFFO_MERCHANT_ID` | Server only | Waffo Production checkout Merchant ID (`MER_...`) |
 | `WAFFO_STORE_ID` | Server only | Expected Waffo Production webhook Store ID (`STO_...`) |
@@ -57,7 +59,7 @@ Production `SITE_URL` must look like `https://example.com`, with the final canon
 
 Waffo Production also requires `WAFFO_ENVIRONMENT=prod`. The application uses this marker to reject the local test plan and select the Production webhook verification key. It does not override the environment bound to the Waffo credential, so verify that the Merchant ID, Store ID, and private key were created in the Waffo Production Console. `WAFFO_MERCHANT_ID` must be `MER_...`; `WAFFO_STORE_ID` must be `STO_...`. They are separate identifiers and cannot be swapped.
 
-`SUPABASE_SERVICE_ROLE_KEY` bypasses Row Level Security and must never use a `NEXT_PUBLIC_` prefix, enter browser code, or appear in logs. This integration uses the Supabase service API and does not require `DATABASE_URL`.
+`SUPABASE_SERVICE_ROLE_KEY` and `BILLING_IDENTITY_HMAC_SECRET` must never use a `NEXT_PUBLIC_` prefix, enter browser code, or appear in logs. `SUPABASE_PUBLISHABLE_KEY` is not a secret, but this implementation needs it only in server Route Handlers, so it is intentionally not exposed through `NEXT_PUBLIC_*`. This integration does not require `DATABASE_URL`.
 
 Keep environment sets isolated:
 
@@ -68,10 +70,12 @@ Never mix TEST and Production Waffo credentials or Product IDs. Any environment-
 
 ## 3. Supabase durable billing database
 
-The required additive migration is:
+The required additive migrations, applied in order, are:
 
 ```text
 supabase/migrations/001_payment_loop.sql
+supabase/migrations/002_billing_customer_identity.sql
+supabase/migrations/003_billing_recovery.sql
 ```
 
 Apply it to a disposable TEST/preview Supabase project first. After validation, apply the identical reviewed migration to Production using either the Supabase Dashboard SQL Editor or the normal Supabase CLI migration workflow for the correctly linked project.
@@ -81,8 +85,9 @@ Safety rules:
 1. Confirm the selected Supabase project and environment before applying SQL.
 2. Back up production data according to the project's retention policy.
 3. Apply the migration as an additive migration. Do not run `supabase db reset`, drop billing tables, or reset a shared/production project.
-4. Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in the matching Vercel environment only after the migration succeeds.
+4. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLISHABLE_KEY`, and `BILLING_IDENTITY_HMAC_SECRET` in the matching Vercel environment only after all migrations succeed.
 5. Keep the service-role key server-only. The browser must never query or mutate these billing tables directly.
+6. In Supabase Auth URL Configuration, allow the exact production callback `https://DOMAIN/api/billing/recovery/callback`; do not add wildcard production redirects.
 
 The migration creates these durable records:
 
@@ -195,6 +200,19 @@ Counting characteristic: IP source address
 Limit: 3 requests per 10 minutes
 Action: Block for 10 minutes
 ```
+
+### Billing recovery starting rule
+
+```text
+Expression:
+http.request.method eq "POST" and http.request.uri.path eq "/api/billing/recovery/start"
+
+Counting characteristic: IP source address
+Limit: 5 requests per 10 minutes
+Action: Block for 10 minutes
+```
+
+Supabase Auth also enforces passwordless email send limits, including a per-address cooldown. Keep the Cloudflare IP rule because requests otherwise reach Supabase from shared server infrastructure rather than directly from the visitor. Tune both protections after observing legitimate recovery traffic and delivery failures.
 
 Prefer a normal block response for these JSON/CSV endpoints. An interactive WAF challenge can return HTML to `fetch()` and create confusing application errors. Turnstile already provides the intentional challenge in the export UI.
 

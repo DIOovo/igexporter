@@ -53,3 +53,7 @@ export type BuyerIdentityObservation =
   | "canonical_match"
   | "pending_verification"
   | "already_observed";
+
+export interface BillingRecoveryResult {
+  canonicalSubjectId: string | null;
+}

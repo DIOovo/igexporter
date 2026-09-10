@@ -38,8 +38,13 @@ export async function getOrCreateBillingIdentity(
 
 export function billingCookieHeader(identity: BillingIdentity): string | undefined {
   if (!identity.shouldSetCookie) return undefined;
+  return billingSubjectCookieHeader(identity.subjectId);
+}
+
+export function billingSubjectCookieHeader(subjectId: string): string {
+  if (!UUID.test(subjectId)) throw new Error("Billing subject is invalid.");
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${BILLING_SUBJECT_COOKIE}=${encodeURIComponent(identity.subjectId)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure}`;
+  return `${BILLING_SUBJECT_COOKIE}=${encodeURIComponent(subjectId)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure}`;
 }
 
 export function readBillingSubjectId(request: Request): string | null {
