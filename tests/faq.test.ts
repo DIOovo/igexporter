@@ -42,6 +42,20 @@ describe("homepage FAQ", () => {
     });
   });
 
+  it("includes purchase identity and missing-credit support guidance", () => {
+    const purchaseIdentity = faqItems.find(
+      (item) => item.question === "How do you remember my purchases without an account?",
+    );
+    const missingCredits = faqItems.find(
+      (item) => item.question === "I paid but didn't receive my credits. What should I do?",
+    );
+
+    expect(purchaseIdentity?.answer).toContain("payment email and browser session");
+    expect(missingCredits?.answer).toContain("payment ID");
+    expect(purchaseIdentity?.answer).toContain("support@igfollowerexporter.com");
+    expect(missingCredits?.answer).toContain("support@igfollowerexporter.com");
+  });
+
   it("escapes HTML-opening characters when serializing JSON-LD", () => {
     expect(serializeJsonLd({ value: "</script>" })).toBe('{"value":"\\u003c/script>"}');
   });

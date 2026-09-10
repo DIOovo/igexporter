@@ -13,6 +13,7 @@ import {
 import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import { ExportCredits } from "@/components/export-credits";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
 import { getPublicTurnstileConfig } from "@/lib/client/turnstile-config";
@@ -83,6 +84,7 @@ export function InstagramExporter() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [creditsRefreshKey, setCreditsRefreshKey] = useState(0);
   const profileInFlightRef = useRef(false);
   const exportInFlightRef = useRef(false);
 
@@ -213,6 +215,7 @@ export function InstagramExporter() {
           .map(Number),
       };
       setExportResult(result);
+      setCreditsRefreshKey((value) => value + 1);
       setStatus(partial ? "exportPartial" : "exportSucceeded");
       trackUsageEvent(partial ? "export_partial" : "export_success", {
         pagesFetched: result.pagesFetched,
@@ -279,6 +282,8 @@ export function InstagramExporter() {
           </p>
         )}
       </form>
+
+      <ExportCredits refreshKey={creditsRefreshKey} />
 
       {status === "loadingProfile" && (
         <div aria-live="polite" className="mt-6 animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">

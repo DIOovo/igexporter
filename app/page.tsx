@@ -153,7 +153,7 @@ export default function Home() {
               <summary className="focus-ring cursor-pointer list-none marker:hidden">
                 <h2 className="pr-8 text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
               </summary>
-              <p className="mt-3 max-w-3xl leading-7 text-[var(--muted)]">{faq.answer}</p>
+              <p className="mt-3 max-w-3xl whitespace-pre-line leading-7 text-[var(--muted)]">{faq.answer}</p>
             </details>
           ))}
         </div>

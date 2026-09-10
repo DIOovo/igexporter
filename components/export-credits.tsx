@@ -1,0 +1,78 @@
+"use client";
+
+import { Rows, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+
+import {
+  getExportCreditsPresentation,
+  isBillingStatus,
+} from "@/lib/export-credits";
+import type { BillingStatus } from "@/lib/billing/types";
+
+export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
+  const [status, setStatus] = useState<BillingStatus | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCredits() {
+      try {
+        const response = await fetch("/api/billing/status", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Billing status unavailable.");
+        const payload: unknown = await response.json();
+        if (!isBillingStatus(payload)) throw new Error("Billing status invalid.");
+        setStatus(payload);
+        setUnavailable(false);
+      } catch {
+        if (controller.signal.aborted) return;
+        setUnavailable(true);
+      }
+    }
+
+    void loadCredits();
+    return () => controller.abort();
+  }, [refreshKey]);
+
+  const presentation = status ? getExportCreditsPresentation(status) : null;
+
+  return (
+    <section
+      aria-labelledby="export-credits-heading"
+      aria-live="polite"
+      className="mt-4 border-t border-[var(--line)] pt-4"
+    >
+      <div className="flex min-h-11 items-center gap-3">
+        <Rows aria-hidden size={22} weight="duotone" className="shrink-0 text-[var(--accent)]" />
+        <div className="min-w-0 flex-1">
+          <h2 id="export-credits-heading" className="text-sm font-semibold text-[var(--text)]">
+            Export Credits
+          </h2>
+          {presentation ? (
+            <p className="mt-0.5 text-sm tabular-nums text-[var(--muted)]">
+              {presentation.rowsLabel}
+            </p>
+          ) : unavailable ? (
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
+              <WarningCircle aria-hidden size={16} className="shrink-0" />
+              Credits temporarily unavailable
+            </p>
+          ) : (
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
+              <SpinnerGap aria-hidden size={16} className="shrink-0 animate-spin" />
+              Checking available rows
+            </p>
+          )}
+        </div>
+        {presentation?.planLabel ? (
+          <p className="shrink-0 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-strong)] dark:text-[var(--accent)]">
+            {presentation.planLabel}
+          </p>
+        ) : null}
+      </div>
+    </section>
+  );
+}

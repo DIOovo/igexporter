@@ -68,4 +68,14 @@ export const faqItems = [
     answer:
       "Every export follows a server-side page limit and time budget. If either limit is reached while more pages remain, the tool returns a partial CSV and explains why the export stopped instead of making unbounded requests.",
   },
+  {
+    question: "How do you remember my purchases without an account?",
+    answer:
+      "We don't require an account to use IG Follower Exporter.\n\nWhen you purchase export credits, we securely link your purchase to your payment email and browser session.\n\nIf you change devices or browsers, simply sign in with the same email used for your purchase and we can restore your credits.\n\nIf you paid but your credits are not showing, contact support@igfollowerexporter.com and we'll help recover your purchase.",
+  },
+  {
+    question: "I paid but didn't receive my credits. What should I do?",
+    answer:
+      "If your payment was completed but your export credits are missing, contact support@igfollowerexporter.com with:\n\n- the email address used during payment\n- your payment ID\n- your order details\n\nWe'll help verify your purchase and restore your credits. Never send your full card number or security code.",
+  },
 ] as const;
