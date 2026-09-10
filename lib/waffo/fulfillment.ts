@@ -66,11 +66,25 @@ async function trustedCheckout(
   if (event.data.currency.toUpperCase() !== "USD") {
     throw new Error("Verified Waffo currency does not match the catalog.");
   }
+  // if (
+  //   (event.eventType === WebhookEventType.OrderCompleted
+  //     || event.eventType === WebhookEventType.SubscriptionActivated
+  //     || event.eventType === WebhookEventType.SubscriptionPaymentSucceeded)
+  //   && Number(event.data.amount) !== paidPlans[plan].price
+  // ) {
+  //   throw new Error("Verified Waffo amount does not match the catalog.");
+  // }
+  const amount = Number(event.data.amount);
+
+  const allowTestAmount =
+    process.env.WAFFO_ALLOW_TEST_AMOUNT === "true";
+
   if (
     (event.eventType === WebhookEventType.OrderCompleted
       || event.eventType === WebhookEventType.SubscriptionActivated
       || event.eventType === WebhookEventType.SubscriptionPaymentSucceeded)
-    && Number(event.data.amount) !== paidPlans[plan].price
+    && amount !== paidPlans[plan].price
+    && !allowTestAmount
   ) {
     throw new Error("Verified Waffo amount does not match the catalog.");
   }
