@@ -61,9 +61,18 @@ export async function POST(request: Request) {
 
     return response({ received: true, result: outcome.result });
   } catch (error) {
+    console.error("Waffo webhook fulfillment failed", error);
     if (error instanceof WaffoConfigurationError || error instanceof BillingConfigurationError) {
       return response({ error: { code: "PAYMENT_NOT_CONFIGURED" } }, 503);
     }
-    return response({ error: { code: "WEBHOOK_PROCESSING_FAILED" } }, 500);
+    const message = process.env.NODE_ENV === "development" && error instanceof Error
+      ? error.message
+      : undefined;
+    return response({
+      error: {
+        code: "WEBHOOK_PROCESSING_FAILED",
+        ...(message ? { message } : {}),
+      },
+    }, 500);
   }
 }

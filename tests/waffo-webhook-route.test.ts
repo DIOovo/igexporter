@@ -45,6 +45,7 @@ describe("POST /api/webhooks/waffo", () => {
     vi.clearAllMocks();
     vi.stubEnv("WAFFO_ENVIRONMENT", "prod");
     vi.spyOn(console, "info").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(verifyWaffoWebhook).mockReturnValue(verifiedEvent);
     vi.mocked(fulfillVerifiedWaffoEvent).mockResolvedValue({ result: "granted", plan: "starter" });
   });
@@ -103,13 +104,30 @@ describe("POST /api/webhooks/waffo", () => {
   });
 
   it("returns a retryable error when a future handler fails", async () => {
-    vi.mocked(fulfillVerifiedWaffoEvent).mockRejectedValue(new Error("fulfillment failed"));
+    const error = new Error("fulfillment failed");
+    vi.mocked(fulfillVerifiedWaffoEvent).mockRejectedValue(error);
 
     const response = await POST(webhookRequest("{}", "t=1,v1=signature"));
 
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({
       error: { code: "WEBHOOK_PROCESSING_FAILED" },
+    });
+    expect(console.error).toHaveBeenCalledWith("Waffo webhook fulfillment failed", error);
+  });
+
+  it("includes the original message only in a development response", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.mocked(fulfillVerifiedWaffoEvent).mockRejectedValue(new Error("checkout reference missing"));
+
+    const response = await POST(webhookRequest("{}", "t=1,v1=signature"));
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "WEBHOOK_PROCESSING_FAILED",
+        message: "checkout reference missing",
+      },
     });
   });
 });
