@@ -1,6 +1,7 @@
 import { Check, Export, Repeat, Rows } from "@phosphor-icons/react/dist/ssr";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
+import { RestoreAccess } from "@/components/restore-access";
 import { paidPlans } from "@/lib/pricing";
 
 const paidPlanOrder = ["starter", "scale", "subscription"] as const;
@@ -90,6 +91,10 @@ export function PricingSection() {
         <Check aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--accent)]" />
         Paid checkout is handled securely by Waffo. Instagram login credentials are never required.
       </p>
+
+      <div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
+        <span>Already purchased?</span> <RestoreAccess />
+      </div>
     </section>
   );
 }

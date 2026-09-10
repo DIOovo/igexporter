@@ -125,6 +125,8 @@ describe("billing recovery routes", () => {
 
     expect(malformed.status).toBe(303);
     expect(failed.status).toBe(303);
+    expect(malformed.headers.get("location")).toMatch(/\/payment\/recovery\?status=complete$/);
+    expect(failed.headers.get("location")).toMatch(/\/payment\/recovery\?status=complete$/);
     expect(mocks.auth.getUser).not.toHaveBeenCalled();
     expect(mocks.store.verifyAndMergeBillingSubject).not.toHaveBeenCalled();
   });

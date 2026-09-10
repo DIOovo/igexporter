@@ -106,6 +106,35 @@ describe("billing recovery service", () => {
     expect(signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 
+  it("cannot use a different verified email to take over another customer", async () => {
+    vi.stubEnv("BILLING_IDENTITY_HMAC_SECRET", "recovery-secret");
+    const customerAIdentity = createEmailIdentityHmac(
+      "owner-a@example.com",
+      "recovery-secret",
+    );
+    const verifyAndMergeBillingSubject = vi.fn().mockImplementation(
+      async (_subjectId: string, identity: string) => ({
+        canonicalSubjectId: identity === customerAIdentity ? "subject-a" : null,
+      }),
+    );
+
+    await expect(completeBillingRecovery({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: { email: "owner-b@example.com", email_confirmed_at: "2026-09-10" } },
+          error: null,
+        }),
+        signOut: vi.fn().mockResolvedValue({ error: null }),
+      } as never,
+      store: { verifyAndMergeBillingSubject },
+      subjectId: "subject-b",
+    })).resolves.toBeNull();
+    expect(verifyAndMergeBillingSubject).not.toHaveBeenCalledWith(
+      "subject-b",
+      customerAIdentity,
+    );
+  });
+
   it("does not authorize an unconfirmed or failed Auth identity", async () => {
     const signOut = vi.fn().mockResolvedValue({ error: null });
     const verifyAndMergeBillingSubject = vi.fn();
