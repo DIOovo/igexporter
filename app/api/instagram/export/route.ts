@@ -18,6 +18,9 @@ export async function POST(request: Request) {
   let identity: BillingIdentity | undefined;
   let reservation: { usageId: string } | undefined;
   let store: ReturnType<typeof getBillingStore> | undefined;
+  let diagnosticStage = "export:start";
+
+  console.log(diagnosticStage);
 
   try {
     const body: unknown = await request.json();
@@ -33,18 +36,28 @@ export async function POST(request: Request) {
     await verifyTurnstileToken(turnstileToken, getTurnstileSecretKey(), {
       expectedAction: TURNSTILE_EXPORT_ACTION,
     });
+    diagnosticStage = "turnstile:passed";
+    console.log(diagnosticStage);
 
     const { apiKey, maxPages } = getServerConfig();
+    diagnosticStage = "server-config:passed";
+    console.log(diagnosticStage);
     store = getBillingStore();
+    diagnosticStage = "billing-store:created";
+    console.log(diagnosticStage);
     identity = await getOrCreateBillingIdentity(request, store);
     const requestedRows = Math.min(
       maxPages * ESTIMATED_FOLLOWERS_PAGE_SIZE,
       2_000_000_000,
     );
     const reserved = await store.reserveRows(identity.subjectId, requestedRows);
+    diagnosticStage = "reserveRows:passed";
+    console.log(diagnosticStage);
     reservation = reserved;
     if (reserved.reservedRows <= 0) throw new AppError("ALLOWANCE_EXHAUSTED", 402);
 
+    diagnosticStage = "followers-fetch:start";
+    console.log(diagnosticStage);
     const fetched = await fetchInstagramFollowers(handle, maxPages, {
       apiKey,
       maxRows: reserved.reservedRows,
@@ -79,7 +92,8 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const caughtError = error instanceof Error ? error : undefined;
-    console.error("Instagram export diagnostic", {
+    console.error("export:error-stage", {
+      stage: diagnosticStage,
       errorName: caughtError?.name ?? "NonErrorThrown",
       errorMessage: caughtError?.message ?? "A non-Error value was thrown.",
       isBillingConfigurationError: error instanceof BillingConfigurationError,
