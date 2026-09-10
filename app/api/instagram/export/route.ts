@@ -78,6 +78,18 @@ export async function POST(request: Request) {
       headers,
     });
   } catch (error) {
+    const caughtError = error instanceof Error ? error : undefined;
+    console.error("Instagram export diagnostic", {
+      errorName: caughtError?.name ?? "NonErrorThrown",
+      errorMessage: caughtError?.message ?? "A non-Error value was thrown.",
+      isBillingConfigurationError: error instanceof BillingConfigurationError,
+      isAppError: error instanceof AppError,
+      errorStackFirstFiveLines: caughtError?.stack
+        ?.split("\n")
+        .slice(0, 5)
+        .join("\n"),
+    });
+
     if (reservation && store) {
       try {
         await store.releaseRows(reservation.usageId);

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/instagram/export/route";
+import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
 import { getServerConfig, getTurnstileSecretKey } from "@/lib/config";
 import { fetchInstagramFollowers } from "@/lib/instagram/followers";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
@@ -121,6 +122,34 @@ describe("POST /api/instagram/export protection", () => {
     expect(verifyTurnstileToken).not.toHaveBeenCalled();
     expect(getServerConfig).not.toHaveBeenCalled();
     expect(fetchInstagramFollowers).not.toHaveBeenCalled();
+  });
+
+  it("logs safe diagnostic metadata without changing a billing configuration response", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.mocked(getBillingStore).mockImplementationOnce(() => {
+      throw new BillingConfigurationError();
+    });
+
+    const response = await POST(exportRequest({
+      handle: "instagram",
+      turnstileToken: "valid-token",
+    }));
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "CONFIGURATION_ERROR",
+        message: "The server is not fully configured yet.",
+      },
+    });
+    expect(consoleError).toHaveBeenCalledWith("Instagram export diagnostic", {
+      errorName: "BillingConfigurationError",
+      errorMessage: "Durable billing storage is not configured.",
+      isBillingConfigurationError: true,
+      isAppError: false,
+      errorStackFirstFiveLines: expect.stringContaining("BillingConfigurationError"),
+    });
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("test-api-key");
   });
 
   it("verifies Turnstile before reading SocialCrawl config and exporting", async () => {
