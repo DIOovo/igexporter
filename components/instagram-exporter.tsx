@@ -16,7 +16,6 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ExportCredits } from "@/components/export-credits";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
-import { getPublicTurnstileConfig } from "@/lib/client/turnstile-config";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import type { ErrorResponse, ProfileResponse, StopReason } from "@/types/instagram";
 
@@ -41,7 +40,6 @@ interface ExportResult {
 }
 
 const numberFormatter = new Intl.NumberFormat("en-US");
-const turnstileSiteKey = getPublicTurnstileConfig().siteKey;
 
 type UsageEvent = "profile_check" | "export_start" | "export_success" | "export_partial" | "export_error";
 
@@ -84,9 +82,40 @@ export function InstagramExporter() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
+  const [turnstileConfigLoaded, setTurnstileConfigLoaded] = useState(false);
   const [creditsRefreshKey, setCreditsRefreshKey] = useState(0);
   const profileInFlightRef = useRef(false);
   const exportInFlightRef = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadTurnstileConfig() {
+      try {
+        const response = await fetch("/api/turnstile/config", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Turnstile configuration unavailable.");
+        const payload: unknown = await response.json();
+        const siteKey = payload && typeof payload === "object" && "siteKey" in payload
+          ? (payload as { siteKey?: unknown }).siteKey
+          : null;
+        if (typeof siteKey !== "string" || !siteKey.trim()) {
+          throw new Error("Turnstile configuration invalid.");
+        }
+        setTurnstileSiteKey(siteKey.trim());
+      } catch {
+        if (!controller.signal.aborted) setTurnstileSiteKey(null);
+      } finally {
+        if (!controller.signal.aborted) setTurnstileConfigLoaded(true);
+      }
+    }
+
+    void loadTurnstileConfig();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const restoredProfile = loadLastProfile(window.localStorage);
@@ -343,7 +372,11 @@ export function InstagramExporter() {
             ) : (
               <div className="mt-5 border-t border-[var(--line)] pt-5">
                 <p className="mb-3 text-sm font-semibold text-[var(--text)]">Verify before export</p>
-                {turnstileSiteKey ? (
+                {!turnstileConfigLoaded ? (
+                  <p id="turnstile-help" role="status" className="text-sm leading-6 text-[var(--muted)]">
+                    Loading bot protection...
+                  </p>
+                ) : turnstileSiteKey ? (
                   <TurnstileWidget
                     key={`${profile.handle}-${turnstileReset}`}
                     siteKey={turnstileSiteKey}

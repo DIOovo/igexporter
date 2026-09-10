@@ -41,12 +41,3 @@ export function resolvePublicTurnstileConfig(
     configurationError: siteKey === null,
   };
 }
-
-export function getPublicTurnstileConfig(): PublicTurnstileConfig {
-  return resolvePublicTurnstileConfig({
-    selector: process.env.NEXT_PUBLIC_TURNSTILE_ENVIRONMENT,
-    testSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY_TEST,
-    prodSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY_PROD,
-    legacySiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
-  });
-}

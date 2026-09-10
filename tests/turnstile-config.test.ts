@@ -3,11 +3,15 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   resolvePublicTurnstileConfig,
 } from "@/lib/client/turnstile-config";
+import { GET } from "@/app/api/turnstile/config/route";
 import { getTurnstileSecretKey } from "@/lib/config";
 import type { AppError } from "@/lib/socialcrawl/errors";
 
 const TURNSTILE_ENV_KEYS = [
   "NEXT_PUBLIC_TURNSTILE_ENVIRONMENT",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY_TEST",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY_PROD",
+  "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
   "TURNSTILE_SECRET_KEY_TEST",
   "TURNSTILE_SECRET_KEY_PROD",
   "TURNSTILE_SECRET_KEY",
@@ -162,5 +166,41 @@ describe("server Turnstile configuration", () => {
     expect(() => getTurnstileSecretKey()).toThrowError(
       expect.objectContaining({ code: "CONFIGURATION_ERROR" } satisfies Partial<AppError>),
     );
+  });
+});
+
+describe("runtime public Turnstile configuration", () => {
+  beforeEach(() => {
+    clearTurnstileServerEnvironment();
+  });
+
+  afterEach(() => {
+    clearTurnstileServerEnvironment();
+    for (const key of TURNSTILE_ENV_KEYS) {
+      const value = originalEnvironment[key];
+      if (value !== undefined) process.env[key] = value;
+    }
+  });
+
+  it("returns the legacy public Site Key from the server runtime", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "legacy-site-key";
+
+    const response = await GET();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toEqual({ siteKey: "legacy-site-key" });
+  });
+
+  it("keeps explicit PROD selection fail-closed without the PROD Site Key", async () => {
+    process.env.NEXT_PUBLIC_TURNSTILE_ENVIRONMENT = "prod";
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "legacy-site-key";
+
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: { code: "TURNSTILE_NOT_CONFIGURED" },
+    });
   });
 });
