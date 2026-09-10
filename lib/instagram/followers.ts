@@ -148,6 +148,11 @@ export async function fetchInstagramFollowers(
     assertSuccessful(envelope);
     const pageFollowers = parseItems(envelope.data);
     const pagination = parsePagination(envelope.pagination);
+    console.log("SocialCrawl pagination debug", {
+      hasMore: pagination.hasMore,
+      hasNextCursor: pagination.nextCursor !== undefined,
+      pageSize: pagination.pageSize,
+    });
 
     followers.push(...pageFollowers);
     pagesFetched += 1;

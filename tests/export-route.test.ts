@@ -142,7 +142,8 @@ describe("POST /api/instagram/export protection", () => {
         message: "The server is not fully configured yet.",
       },
     });
-    expect(consoleError).toHaveBeenCalledWith("Instagram export diagnostic", {
+    expect(consoleError).toHaveBeenCalledWith("export:error-stage", {
+      stage: "server-config:passed",
       errorName: "BillingConfigurationError",
       errorMessage: "Durable billing storage is not configured.",
       isBillingConfigurationError: true,
@@ -153,6 +154,7 @@ describe("POST /api/instagram/export protection", () => {
   });
 
   it("verifies Turnstile before reading SocialCrawl config and exporting", async () => {
+    const consoleLog = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const response = await POST(exportRequest({
       handle: "@instagram",
       turnstileToken: "valid-token",
@@ -172,5 +174,16 @@ describe("POST /api/instagram/export protection", () => {
       .toBeLessThan(vi.mocked(fetchInstagramFollowers).mock.invocationCallOrder[0]);
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.headers.get("x-export-credits")).toBe("5");
+    expect(consoleLog.mock.calls.map(([message]) => message)).toEqual([
+      "export:start",
+      "turnstile:passed",
+      "server-config:passed",
+      "billing-store:created",
+      "reserveRows:passed",
+      "followers-fetch:start",
+    ]);
+    expect(JSON.stringify(consoleLog.mock.calls)).not.toContain("test-api-key");
+    expect(JSON.stringify(consoleLog.mock.calls)).not.toContain("valid-token");
+    expect(JSON.stringify(consoleLog.mock.calls)).not.toContain("instagram");
   });
 });
