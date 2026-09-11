@@ -91,6 +91,11 @@ export async function socialCrawlRequest(
         signal: controller.signal,
       });
 
+      console.log("SocialCrawl http-response", {
+        status: response.status,
+        ok: response.ok,
+      });
+
       let payload: unknown;
       try {
         payload = await response.json();
