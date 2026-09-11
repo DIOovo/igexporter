@@ -178,6 +178,9 @@ export async function fetchInstagramFollowers(
     }
 
     cursor = pagination.nextCursor;
+    console.log("SocialCrawl cursor-assigned", {
+      hasCursor: cursor !== undefined,
+    });
 
     if (pagesFetched >= maxPages) {
       return { followers, pagesFetched, creditsUsed, pageSizes, partial: true, stopReason: "max_pages" };
