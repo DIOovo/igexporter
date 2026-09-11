@@ -152,6 +152,7 @@ export async function fetchInstagramFollowers(
       hasMore: pagination.hasMore,
       hasNextCursor: pagination.nextCursor !== undefined,
       pageSize: pagination.pageSize,
+      itemCount: pageFollowers.length,
     });
 
     followers.push(...pageFollowers);
