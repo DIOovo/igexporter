@@ -11,10 +11,10 @@ export const FOLLOWERS_CREDITS_PER_PAGE = 5;
 // because future SocialCrawl behavior may change. Live exports read pagination.page_size.
 export const ESTIMATED_FOLLOWERS_PAGE_SIZE = 50;
 
-export const DEFAULT_MAX_PAGES = 10;
+export const DEFAULT_MAX_PAGES = 100;
 export const MAX_RETRIES = 2;
-export const REQUEST_TIMEOUT_MS = 8_000;
-export const EXPORT_TIME_BUDGET_MS = 45_000;
+export const REQUEST_TIMEOUT_MS = 20_000;
+export const EXPORT_TIME_BUDGET_MS = 120_000;
 export const TURNSTILE_TIMEOUT_MS = 8_000;
 
 function parsePositiveInteger(value: string | undefined, fallback: number): number {
