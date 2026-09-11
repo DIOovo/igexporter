@@ -21,12 +21,9 @@ describe("verifyTurnstileToken", () => {
   });
 
   it("fails closed when Cloudflare rejects verification", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
       success: false,
       "error-codes": ["invalid-input-response"],
-      action: TURNSTILE_EXPORT_ACTION,
-      hostname: "example.com",
     }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -34,15 +31,6 @@ describe("verifyTurnstileToken", () => {
 
     await expect(verifyTurnstileToken("test-token", "test-secret", {}, { fetchImpl }))
       .rejects.toMatchObject({ code: "BOT_VERIFICATION_FAILED", status: 403 } satisfies Partial<AppError>);
-    expect(consoleError).toHaveBeenCalledWith("Turnstile siteverify rejected verification", {
-      success: false,
-      "error-codes": ["invalid-input-response"],
-      action: TURNSTILE_EXPORT_ACTION,
-      hostname: "example.com",
-    });
-    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("test-token");
-    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("test-secret");
-    consoleError.mockRestore();
   });
 
   it("accepts a successful response with the expected action", async () => {

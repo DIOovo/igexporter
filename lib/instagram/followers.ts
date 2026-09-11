@@ -144,20 +144,10 @@ export async function fetchInstagramFollowers(
     const query = new URLSearchParams({ handle });
     if (cursor !== undefined) query.set("cursor", cursor);
 
-    console.log("SocialCrawl page-request", {
-      page: pagesFetched + 1,
-      hasCursor: cursor !== undefined,
-    });
     const envelope = await fetchPage(`/instagram/followers?${query.toString()}`, deadline);
     assertSuccessful(envelope);
     const pageFollowers = parseItems(envelope.data);
     const pagination = parsePagination(envelope.pagination);
-    console.log("SocialCrawl pagination debug", {
-      hasMore: pagination.hasMore,
-      hasNextCursor: pagination.nextCursor !== undefined,
-      pageSize: pagination.pageSize,
-      itemCount: pageFollowers.length,
-    });
 
     followers.push(...pageFollowers);
     pagesFetched += 1;
@@ -178,9 +168,6 @@ export async function fetchInstagramFollowers(
     }
 
     cursor = pagination.nextCursor;
-    console.log("SocialCrawl cursor-assigned", {
-      hasCursor: cursor !== undefined,
-    });
 
     if (pagesFetched >= maxPages) {
       return { followers, pagesFetched, creditsUsed, pageSizes, partial: true, stopReason: "max_pages" };

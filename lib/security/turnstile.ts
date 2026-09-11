@@ -78,14 +78,6 @@ export async function verifyTurnstileToken(
     }
 
     if (!payload.success) {
-      console.error("Turnstile siteverify rejected verification", {
-        success: payload.success,
-        "error-codes": Array.isArray(payload["error-codes"])
-          ? payload["error-codes"].filter((code): code is string => typeof code === "string")
-          : [],
-        action: typeof payload.action === "string" ? payload.action : null,
-        hostname: typeof payload.hostname === "string" ? payload.hostname : null,
-      });
       throw new AppError("BOT_VERIFICATION_FAILED", 403);
     }
 

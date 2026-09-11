@@ -91,11 +91,6 @@ export async function socialCrawlRequest(
         signal: controller.signal,
       });
 
-      console.log("SocialCrawl http-response", {
-        status: response.status,
-        ok: response.ok,
-      });
-
       let payload: unknown;
       try {
         payload = await response.json();
@@ -122,11 +117,6 @@ export async function socialCrawlRequest(
       }
       await sleep(waitMs);
     } catch (error) {
-      console.error("SocialCrawl fetch-error", {
-        attempt,
-        errorName: error instanceof Error ? error.name : typeof error,
-        errorMessage: error instanceof Error ? error.message : String(error),
-      });
       if (error instanceof AppError) throw error;
       if (attempt === maxRetries) {
         const code = error instanceof DOMException && error.name === "AbortError"

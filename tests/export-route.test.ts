@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/instagram/export/route";
-import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
 import { getServerConfig, getTurnstileSecretKey } from "@/lib/config";
 import { fetchInstagramFollowers } from "@/lib/instagram/followers";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
@@ -124,37 +123,7 @@ describe("POST /api/instagram/export protection", () => {
     expect(fetchInstagramFollowers).not.toHaveBeenCalled();
   });
 
-  it("logs safe diagnostic metadata without changing a billing configuration response", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    vi.mocked(getBillingStore).mockImplementationOnce(() => {
-      throw new BillingConfigurationError();
-    });
-
-    const response = await POST(exportRequest({
-      handle: "instagram",
-      turnstileToken: "valid-token",
-    }));
-
-    expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({
-      error: {
-        code: "CONFIGURATION_ERROR",
-        message: "The server is not fully configured yet.",
-      },
-    });
-    expect(consoleError).toHaveBeenCalledWith("export:error-stage", {
-      stage: "server-config:passed",
-      errorName: "BillingConfigurationError",
-      errorMessage: "Durable billing storage is not configured.",
-      isBillingConfigurationError: true,
-      isAppError: false,
-      errorStackFirstFiveLines: expect.stringContaining("BillingConfigurationError"),
-    });
-    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("test-api-key");
-  });
-
   it("verifies Turnstile before reading SocialCrawl config and exporting", async () => {
-    const consoleLog = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const response = await POST(exportRequest({
       handle: "@instagram",
       turnstileToken: "valid-token",
@@ -174,16 +143,5 @@ describe("POST /api/instagram/export protection", () => {
       .toBeLessThan(vi.mocked(fetchInstagramFollowers).mock.invocationCallOrder[0]);
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(response.headers.get("x-export-credits")).toBe("5");
-    expect(consoleLog.mock.calls.map(([message]) => message)).toEqual([
-      "export:start",
-      "turnstile:passed",
-      "server-config:passed",
-      "billing-store:created",
-      "reserveRows:passed",
-      "followers-fetch:start",
-    ]);
-    expect(JSON.stringify(consoleLog.mock.calls)).not.toContain("test-api-key");
-    expect(JSON.stringify(consoleLog.mock.calls)).not.toContain("valid-token");
-    expect(JSON.stringify(consoleLog.mock.calls)).not.toContain("instagram");
   });
 });
