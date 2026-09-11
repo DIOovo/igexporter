@@ -144,6 +144,10 @@ export async function fetchInstagramFollowers(
     const query = new URLSearchParams({ handle });
     if (cursor !== undefined) query.set("cursor", cursor);
 
+    console.log("SocialCrawl page-request", {
+      page: pagesFetched + 1,
+      hasCursor: cursor !== undefined,
+    });
     const envelope = await fetchPage(`/instagram/followers?${query.toString()}`, deadline);
     assertSuccessful(envelope);
     const pageFollowers = parseItems(envelope.data);
