@@ -1,0 +1,252 @@
+import "server-only";
+
+import {
+  EXPORT_JOB_BATCH_TIME_BUDGET_MS,
+  EXPORT_JOB_PAGES_PER_BATCH,
+  getServerConfig,
+} from "@/lib/config";
+import { generateFollowersCsv } from "@/lib/csv/generate-followers-csv";
+import {
+  ExportJobLeaseConflictError,
+  getExportJobStore,
+  type ExportJobStore,
+} from "@/lib/export-jobs/store";
+import type { ExportJobTerminalStatus, InternalExportJob } from "@/lib/export-jobs/types";
+import {
+  FollowerPaginationIntegrityError,
+  fetchInstagramFollowerPage,
+  type FetchInstagramFollowerPageOptions,
+} from "@/lib/instagram/follower-page";
+import { AppError } from "@/lib/socialcrawl/errors";
+import type { InstagramFollower } from "@/types/instagram";
+
+const DOWNLOAD_ROW_CHUNK_SIZE = 500;
+const ACTIVE_STATUSES = new Set<InternalExportJob["status"]>(["ready", "running"]);
+
+type FetchFollowerPage = (
+  options: FetchInstagramFollowerPageOptions,
+) => ReturnType<typeof fetchInstagramFollowerPage>;
+
+export interface ExportJobServiceDependencies {
+  store: ExportJobStore;
+  fetchFollowerPage: FetchFollowerPage;
+  getApiKey: () => string;
+  now: () => number;
+  pagesPerBatch: number;
+  batchTimeBudgetMs: number;
+  downloadRowChunkSize: number;
+}
+
+export interface ExportJobDownload {
+  job: InternalExportJob;
+  csv: string;
+  filename: string;
+}
+
+interface TerminalDecision {
+  status: ExportJobTerminalStatus;
+  stopReason: string;
+}
+
+function isActive(job: InternalExportJob): boolean {
+  return ACTIVE_STATUSES.has(job.status);
+}
+
+function terminalDecision(job: InternalExportJob): TerminalDecision | null {
+  if (!job.hasMore) return { status: "completed", stopReason: "complete" };
+  if (job.uniqueRows >= job.reservedRows) {
+    return { status: "partial", stopReason: "allowance_limit" };
+  }
+  if (job.pagesFetched >= job.maxTotalPages) {
+    return { status: "partial", stopReason: "max_pages" };
+  }
+  return null;
+}
+
+function assertValidJobId(jobId: string): void {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(jobId)) {
+    throw new AppError("EXPORT_JOB_NOT_FOUND", 404);
+  }
+}
+
+export class ExportJobService {
+  constructor(private readonly dependencies: ExportJobServiceDependencies) {}
+
+  async getOwnedJob(jobId: string, billingSubjectId: string): Promise<InternalExportJob> {
+    assertValidJobId(jobId);
+    const job = await this.dependencies.store.getOwnedJob(jobId, billingSubjectId);
+    if (!job) throw new AppError("EXPORT_JOB_NOT_FOUND", 404);
+    return job;
+  }
+
+  async cancelJob(jobId: string, billingSubjectId: string): Promise<InternalExportJob> {
+    await this.getOwnedJob(jobId, billingSubjectId);
+    return this.dependencies.store.cancel(jobId, billingSubjectId);
+  }
+
+  async continueJob(jobId: string, billingSubjectId: string): Promise<InternalExportJob> {
+    let job = await this.getOwnedJob(jobId, billingSubjectId);
+    if (!isActive(job)) return job;
+
+    const beforeClaim = terminalDecision(job);
+    if (beforeClaim) {
+      return this.dependencies.store.finalize({
+        jobId,
+        billingSubjectId,
+        ...beforeClaim,
+      });
+    }
+
+    let leaseToken: string;
+    try {
+      const claim = await this.dependencies.store.claimBatch({ jobId, billingSubjectId });
+      job = claim.job;
+      leaseToken = claim.leaseToken;
+    } catch (error) {
+      if (error instanceof ExportJobLeaseConflictError) {
+        throw new AppError("EXPORT_JOB_BUSY", 409, { cause: error });
+      }
+
+      // The job may have become terminal between the ownership read and claim.
+      const current = await this.dependencies.store.getOwnedJob(jobId, billingSubjectId);
+      if (current && !isActive(current)) return current;
+      throw error;
+    }
+
+    const deadline = this.dependencies.now() + this.dependencies.batchTimeBudgetMs;
+    let leaseHeld = true;
+
+    const releaseLease = async () => {
+      if (!leaseHeld) return;
+      leaseHeld = false;
+      try {
+        await this.dependencies.store.releaseBatchLease(jobId, billingSubjectId, leaseToken);
+      } catch {
+        // The bounded database lease remains the recovery mechanism if an explicit
+        // release is interrupted. Never hide the original upstream/service error.
+      }
+    };
+
+    try {
+      const apiKey = this.dependencies.getApiKey();
+
+      for (let pageInBatch = 0; pageInBatch < this.dependencies.pagesPerBatch; pageInBatch += 1) {
+        if (this.dependencies.now() >= deadline) break;
+
+        const decision = terminalDecision(job);
+        if (decision) {
+          const finalized = await this.dependencies.store.finalize({
+            jobId,
+            billingSubjectId,
+            ...decision,
+          });
+          leaseHeld = false;
+          return finalized;
+        }
+
+        let page;
+        try {
+          page = await this.dependencies.fetchFollowerPage({
+            handle: job.instagramHandle,
+            ...(job.nextCursor !== null ? { cursor: job.nextCursor } : {}),
+            apiKey,
+            deadline,
+          });
+        } catch (error) {
+          if (error instanceof FollowerPaginationIntegrityError) {
+            const finalized = await this.dependencies.store.finalize({
+              jobId,
+              billingSubjectId,
+              status: job.uniqueRows > 0 ? "partial" : "failed",
+              stopReason: "pagination_integrity",
+              errorCode: "UPSTREAM_INVALID_RESPONSE",
+            });
+            leaseHeld = false;
+            return finalized;
+          }
+          throw error;
+        }
+
+        const checkpoint = await this.dependencies.store.appendPage({
+          jobId,
+          billingSubjectId,
+          leaseToken,
+          expectedPage: job.pagesFetched + 1,
+          expectedCursor: job.nextCursor,
+          nextCursor: page.nextCursor ?? null,
+          hasMore: page.hasMore,
+          pageSize: page.pageSize,
+          creditsUsed: page.creditsUsed,
+          rows: page.followers,
+        });
+        job = checkpoint.job;
+
+        const afterCheckpoint = terminalDecision(job);
+        if (afterCheckpoint) {
+          const finalized = await this.dependencies.store.finalize({
+            jobId,
+            billingSubjectId,
+            ...afterCheckpoint,
+          });
+          leaseHeld = false;
+          return finalized;
+        }
+      }
+
+      await releaseLease();
+      return job;
+    } catch (error) {
+      await releaseLease();
+      throw error;
+    }
+  }
+
+  async downloadJob(jobId: string, billingSubjectId: string): Promise<ExportJobDownload> {
+    const job = await this.getOwnedJob(jobId, billingSubjectId);
+    const downloadExpiresAt = job.downloadExpiresAt === null
+      ? Number.NaN
+      : Date.parse(job.downloadExpiresAt);
+    if (
+      !["completed", "partial"].includes(job.status)
+      || job.uniqueRows <= 0
+      || !Number.isFinite(downloadExpiresAt)
+      || downloadExpiresAt <= this.dependencies.now()
+    ) {
+      throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
+    }
+
+    const followers: InstagramFollower[] = [];
+    while (followers.length < job.uniqueRows) {
+      const remaining = job.uniqueRows - followers.length;
+      const chunk = await this.dependencies.store.getRows(
+        job.id,
+        followers.length,
+        Math.min(this.dependencies.downloadRowChunkSize, remaining),
+      );
+      if (chunk.length === 0) throw new AppError("EXPORT_FAILED", 500);
+      followers.push(...chunk);
+    }
+
+    if (followers.length !== job.uniqueRows) throw new AppError("EXPORT_FAILED", 500);
+    return {
+      job,
+      csv: generateFollowersCsv(followers),
+      filename: `${job.instagramHandle}-followers.csv`,
+    };
+  }
+}
+
+export function createExportJobService(
+  dependencies: Partial<ExportJobServiceDependencies> = {},
+): ExportJobService {
+  return new ExportJobService({
+    store: dependencies.store ?? getExportJobStore(),
+    fetchFollowerPage: dependencies.fetchFollowerPage ?? fetchInstagramFollowerPage,
+    getApiKey: dependencies.getApiKey ?? (() => getServerConfig().apiKey),
+    now: dependencies.now ?? Date.now,
+    pagesPerBatch: dependencies.pagesPerBatch ?? EXPORT_JOB_PAGES_PER_BATCH,
+    batchTimeBudgetMs:
+      dependencies.batchTimeBudgetMs ?? EXPORT_JOB_BATCH_TIME_BUDGET_MS,
+    downloadRowChunkSize: dependencies.downloadRowChunkSize ?? DOWNLOAD_ROW_CHUNK_SIZE,
+  });
+}

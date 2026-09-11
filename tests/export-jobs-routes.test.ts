@@ -1,0 +1,269 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { GET as getJob, DELETE as deleteJob } from "@/app/api/instagram/export-jobs/[jobId]/route";
+import { POST as continueJob } from "@/app/api/instagram/export-jobs/[jobId]/continue/route";
+import { GET as downloadJob } from "@/app/api/instagram/export-jobs/[jobId]/download/route";
+import { POST as postJobs } from "@/app/api/instagram/export-jobs/route";
+import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
+import { getTurnstileSecretKey } from "@/lib/config";
+import type { InternalExportJob } from "@/lib/export-jobs/types";
+import { fetchInstagramFollowerPage } from "@/lib/instagram/follower-page";
+import { fetchInstagramFollowers } from "@/lib/instagram/followers";
+import { verifyTurnstileToken } from "@/lib/security/turnstile";
+import { AppError } from "@/lib/socialcrawl/errors";
+
+const SUBJECT_A = "00000000-0000-4000-8000-0000000000a1";
+const SUBJECT_B = "00000000-0000-4000-8000-0000000000b2";
+
+vi.mock("@/lib/billing/store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/billing/store")>();
+  return {
+    ...original,
+    getBillingStore: vi.fn(() => ({
+      ensureBillingSubject: vi.fn(),
+      resolveCanonicalSubject: vi.fn(),
+    })),
+  };
+});
+
+vi.mock("@/lib/billing/identity", () => ({
+  getOrCreateBillingIdentity: vi.fn(),
+  billingCookieHeader: vi.fn(),
+}));
+
+vi.mock("@/lib/export-jobs/store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/export-jobs/store")>();
+  return {
+    ...original,
+    getExportJobStore: vi.fn(() => exportJobStore),
+  };
+});
+
+vi.mock("@/lib/security/turnstile", () => ({
+  TURNSTILE_EXPORT_ACTION: "instagram_export",
+  verifyTurnstileToken: vi.fn(),
+}));
+
+vi.mock("@/lib/config", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/config")>();
+  return {
+    ...original,
+    getTurnstileSecretKey: vi.fn(),
+  };
+});
+
+vi.mock("@/lib/instagram/followers", () => ({
+  fetchInstagramFollowers: vi.fn(),
+}));
+
+vi.mock("@/lib/instagram/follower-page", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/instagram/follower-page")>();
+  return {
+    ...original,
+    fetchInstagramFollowerPage: vi.fn(),
+  };
+});
+
+const exportJobStore = {
+  createJob: vi.fn(),
+  getJob: vi.fn(),
+  getOwnedJob: vi.fn(),
+  listJobs: vi.fn(),
+  cancel: vi.fn(),
+  claimBatch: vi.fn(),
+  appendPage: vi.fn(),
+  releaseBatchLease: vi.fn(),
+  finalize: vi.fn(),
+  getRows: vi.fn(),
+  expire: vi.fn(),
+};
+
+const internalJob: InternalExportJob = {
+  id: "00000000-0000-4000-8000-0000000000e1",
+  billingSubjectId: SUBJECT_A,
+  usageId: "00000000-0000-4000-8000-0000000000u1",
+  instagramHandle: "example.user",
+  status: "ready",
+  reservedRows: 10_000,
+  uniqueRows: 0,
+  pagesFetched: 0,
+  creditsUsed: 0,
+  nextCursor: "server-only-cursor",
+  hasMore: true,
+  maxTotalPages: 200,
+  stopReason: null,
+  errorCode: null,
+  leaseToken: "server-only-lease",
+  leaseExpiresAt: "2026-09-11T00:01:15.000Z",
+  activeExpiresAt: "2026-09-11T01:00:00.000Z",
+  downloadExpiresAt: null,
+  createdAt: "2026-09-11T00:00:00.000Z",
+  updatedAt: "2026-09-11T00:00:00.000Z",
+  completedAt: null,
+};
+
+function identityFor(subjectId: string) {
+  return { cookieSubjectId: subjectId, subjectId, shouldSetCookie: false };
+}
+
+function jsonRequest(body: Record<string, unknown>): Request {
+  return new Request("http://localhost/api/instagram/export-jobs", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function jobRequest(method = "GET"): Request {
+  return new Request(`http://localhost/api/instagram/export-jobs/${internalJob.id}`, { method });
+}
+
+describe("POST /api/instagram/export-jobs", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getTurnstileSecretKey).mockReturnValue("test-secret");
+    vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_A));
+    vi.mocked(billingCookieHeader).mockReturnValue(undefined);
+    exportJobStore.createJob.mockResolvedValue(internalJob);
+    exportJobStore.getJob.mockResolvedValue(internalJob);
+    exportJobStore.getOwnedJob.mockImplementation(
+      async (_jobId: string, subjectId: string) => subjectId === SUBJECT_A ? internalJob : null,
+    );
+    exportJobStore.listJobs.mockResolvedValue([]);
+    exportJobStore.cancel.mockResolvedValue({ ...internalJob, status: "canceled" });
+  });
+
+  it("does not create a job when Turnstile verification fails", async () => {
+    vi.mocked(verifyTurnstileToken).mockRejectedValue(
+      new AppError("BOT_VERIFICATION_FAILED", 403),
+    );
+
+    const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "bad" }));
+
+    expect(response.status).toBe(403);
+    expect(exportJobStore.createJob).not.toHaveBeenCalled();
+  });
+
+  it("normalizes the handle and creates a job", async () => {
+    const response = await postJobs(jsonRequest({ handle: "@example.user", turnstileToken: "valid" }));
+
+    expect(response.status).toBe(201);
+    expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
+    expect(exportJobStore.createJob).toHaveBeenCalledWith({
+      billingSubjectId: SUBJECT_A,
+      instagramHandle: "example.user",
+      requestedRows: 10_000,
+      maxTotalPages: 200,
+    });
+  });
+
+  it("does not call SocialCrawl during job creation", async () => {
+    await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
+
+    expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
+    expect(fetchInstagramFollowers).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/instagram/export-jobs/[jobId]", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_A));
+    vi.mocked(billingCookieHeader).mockReturnValue(undefined);
+    exportJobStore.getJob.mockResolvedValue(internalJob);
+    exportJobStore.getOwnedJob.mockImplementation(
+      async (_jobId: string, subjectId: string) => subjectId === SUBJECT_A ? internalJob : null,
+    );
+  });
+
+  it("does not return job data to a different billing subject", async () => {
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_B));
+
+    const response = await getJob(jobRequest(), {
+      params: Promise.resolve({ jobId: internalJob.id }),
+    });
+
+    expect(response.status).toBe(404);
+    const body = await response.json();
+    expect(body).toMatchObject({ error: { code: "EXPORT_JOB_NOT_FOUND" } });
+    expect(body).not.toHaveProperty("id");
+  });
+
+  it("returns a browser-safe DTO that hides internal fields", async () => {
+    const response = await getJob(jobRequest(), {
+      params: Promise.resolve({ jobId: internalJob.id }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ id: internalJob.id, status: "ready" });
+    expect(body).not.toHaveProperty("billingSubjectId");
+    expect(body).not.toHaveProperty("usageId");
+    expect(body).not.toHaveProperty("instagramHandle");
+    expect(body).not.toHaveProperty("nextCursor");
+    expect(body).not.toHaveProperty("leaseToken");
+    expect(body).not.toHaveProperty("maxTotalPages");
+  });
+});
+
+describe("DELETE /api/instagram/export-jobs/[jobId]", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_A));
+    vi.mocked(billingCookieHeader).mockReturnValue(undefined);
+    exportJobStore.getJob.mockResolvedValue(internalJob);
+    exportJobStore.getOwnedJob.mockImplementation(
+      async (_jobId: string, subjectId: string) => subjectId === SUBJECT_A ? internalJob : null,
+    );
+    exportJobStore.cancel.mockResolvedValue({ ...internalJob, status: "canceled" });
+  });
+
+  it("cancels an owned job through the store", async () => {
+    const response = await deleteJob(jobRequest("DELETE"), {
+      params: Promise.resolve({ jobId: internalJob.id }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(exportJobStore.cancel).toHaveBeenCalledWith(internalJob.id, SUBJECT_A);
+  });
+
+  it("does not cancel a different owner's job", async () => {
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_B));
+
+    const response = await deleteJob(jobRequest("DELETE"), {
+      params: Promise.resolve({ jobId: internalJob.id }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(exportJobStore.cancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("owner enforcement for continue and download", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_B));
+    vi.mocked(billingCookieHeader).mockReturnValue(undefined);
+    exportJobStore.getOwnedJob.mockResolvedValue(null);
+  });
+
+  it("rejects an unauthorized continue before SocialCrawl", async () => {
+    const response = await continueJob(jobRequest("POST"), {
+      params: Promise.resolve({ jobId: internalJob.id }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(fetchInstagramFollowerPage).not.toHaveBeenCalled();
+    expect(exportJobStore.claimBatch).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unauthorized download without reading rows", async () => {
+    const response = await downloadJob(jobRequest(), {
+      params: Promise.resolve({ jobId: internalJob.id }),
+    });
+
+    expect(response.status).toBe(404);
+    expect(exportJobStore.getRows).not.toHaveBeenCalled();
+  });
+});

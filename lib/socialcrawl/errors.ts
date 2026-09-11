@@ -14,6 +14,9 @@ const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   EXPORT_FAILED: "The export could not be completed.",
   NETWORK_ERROR: "A network error interrupted the request.",
   CONFIGURATION_ERROR: "The server is not fully configured yet.",
+  EXPORT_JOB_NOT_FOUND: "Export job not found.",
+  EXPORT_JOB_BUSY: "This export job is already being continued. Try again shortly.",
+  EXPORT_JOB_NOT_DOWNLOADABLE: "This export job is not ready to download.",
 };
 
 export class AppError extends Error {

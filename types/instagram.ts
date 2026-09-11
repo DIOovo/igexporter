@@ -64,7 +64,10 @@ export type AppErrorCode =
   | "UPSTREAM_INVALID_RESPONSE"
   | "EXPORT_FAILED"
   | "NETWORK_ERROR"
-  | "CONFIGURATION_ERROR";
+  | "CONFIGURATION_ERROR"
+  | "EXPORT_JOB_NOT_FOUND"
+  | "EXPORT_JOB_BUSY"
+  | "EXPORT_JOB_NOT_DOWNLOADABLE";
 
 export interface ErrorResponse {
   error: {

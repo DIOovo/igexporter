@@ -12,6 +12,9 @@ export const FOLLOWERS_CREDITS_PER_PAGE = 5;
 export const ESTIMATED_FOLLOWERS_PAGE_SIZE = 50;
 
 export const DEFAULT_MAX_PAGES = 100;
+export const EXPORT_JOB_MAX_TOTAL_PAGES = 200;
+export const EXPORT_JOB_PAGES_PER_BATCH = 2;
+export const EXPORT_JOB_BATCH_TIME_BUDGET_MS = 40_000;
 export const MAX_RETRIES = 2;
 export const REQUEST_TIMEOUT_MS = 20_000;
 export const EXPORT_TIME_BUDGET_MS = 120_000;

@@ -1,0 +1,103 @@
+import { NextResponse } from "next/server";
+
+import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
+import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
+import { ESTIMATED_FOLLOWERS_PAGE_SIZE, EXPORT_JOB_MAX_TOTAL_PAGES, getTurnstileSecretKey } from "@/lib/config";
+import { getExportJobStore } from "@/lib/export-jobs/store";
+import { toPublicExportJob } from "@/lib/export-jobs/types";
+import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
+import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
+import { TURNSTILE_EXPORT_ACTION, verifyTurnstileToken } from "@/lib/security/turnstile";
+import { AppError, toErrorResponse } from "@/lib/socialcrawl/errors";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+function normalizeError(error: unknown): unknown {
+  if (error instanceof InvalidInstagramHandleError) {
+    return new AppError("INVALID_USERNAME", 400, { cause: error });
+  }
+  if (error instanceof BillingConfigurationError) {
+    return new AppError("CONFIGURATION_ERROR", 503, { cause: error });
+  }
+  return error;
+}
+
+export async function POST(request: Request) {
+  let identity: BillingIdentity | undefined;
+
+  try {
+    const body: unknown = await request.json();
+    const rawHandle = typeof body === "object" && body !== null && "handle" in body
+      ? (body as { handle: unknown }).handle
+      : undefined;
+    const turnstileToken = typeof body === "object" && body !== null && "turnstileToken" in body
+      ? (body as { turnstileToken: unknown }).turnstileToken
+      : undefined;
+
+    const handle = normalizeInstagramHandle(rawHandle);
+
+    // Turnstile must fail closed before any billing identity or job is created.
+    await verifyTurnstileToken(turnstileToken, getTurnstileSecretKey(), {
+      expectedAction: TURNSTILE_EXPORT_ACTION,
+    });
+
+    const store = getBillingStore();
+    identity = await getOrCreateBillingIdentity(request, store);
+
+    const job = await getExportJobStore().createJob({
+      billingSubjectId: identity.subjectId,
+      instagramHandle: handle,
+      requestedRows: EXPORT_JOB_MAX_TOTAL_PAGES * ESTIMATED_FOLLOWERS_PAGE_SIZE,
+      maxTotalPages: EXPORT_JOB_MAX_TOTAL_PAGES,
+    });
+
+    const response = NextResponse.json(toPublicExportJob(job), {
+      status: 201,
+      headers: NO_STORE_HEADERS,
+    });
+    const setCookie = billingCookieHeader(identity);
+    if (setCookie) response.headers.append("Set-Cookie", setCookie);
+    return response;
+  } catch (error) {
+    const result = toErrorResponse(normalizeError(error));
+    const response = NextResponse.json(result.body, {
+      status: result.status,
+      headers: { ...NO_STORE_HEADERS, ...result.headers },
+    });
+    if (identity) {
+      const setCookie = billingCookieHeader(identity);
+      if (setCookie) response.headers.append("Set-Cookie", setCookie);
+    }
+    return response;
+  }
+}
+
+export async function GET(request: Request) {
+  let identity: BillingIdentity | undefined;
+
+  try {
+    const store = getBillingStore();
+    identity = await getOrCreateBillingIdentity(request, store);
+    const jobs = await getExportJobStore().listJobs(identity.subjectId);
+
+    const response = NextResponse.json({ jobs: jobs.map(toPublicExportJob) }, {
+      headers: NO_STORE_HEADERS,
+    });
+    const setCookie = billingCookieHeader(identity);
+    if (setCookie) response.headers.append("Set-Cookie", setCookie);
+    return response;
+  } catch (error) {
+    const result = toErrorResponse(normalizeError(error));
+    const response = NextResponse.json(result.body, {
+      status: result.status,
+      headers: { ...NO_STORE_HEADERS, ...result.headers },
+    });
+    if (identity) {
+      const setCookie = billingCookieHeader(identity);
+      if (setCookie) response.headers.append("Set-Cookie", setCookie);
+    }
+    return response;
+  }
+}
