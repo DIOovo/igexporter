@@ -1,14 +1,15 @@
 "use client";
 
 import {
-  ArrowDown,
   CheckCircle,
   DownloadSimple,
   Export,
   InstagramLogo,
   LockSimple,
   MagnifyingGlass,
+  SpinnerGap,
   WarningCircle,
+  X,
 } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -16,36 +17,20 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ExportCredits } from "@/components/export-credits";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
+import { toExportView } from "@/lib/export-jobs/view";
+import { useExportController } from "@/lib/export-jobs/use-export-controller";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
-import type { ErrorResponse, ProfileResponse, StopReason } from "@/types/instagram";
+import type { ErrorResponse, ProfileResponse } from "@/types/instagram";
 
-type Status =
-  | "idle"
-  | "loadingProfile"
-  | "profileReady"
-  | "exporting"
-  | "exportSucceeded"
-  | "exportPartial"
-  | "error";
-
-interface ExportResult {
-  downloadUrl: string;
-  filename: string;
-  pagesFetched: number;
-  followersExported: number;
-  creditsUsed: number;
-  partial: boolean;
-  stopReason: StopReason;
-  pageSizes: number[];
-}
+type ProfilePhase = "idle" | "loading" | "ready" | "error";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 
 type UsageEvent = "profile_check" | "export_start" | "export_success" | "export_partial" | "export_error";
 
-function trackUsageEvent(name: UsageEvent, properties?: Record<string, string | number | boolean>) {
+function trackUsageEvent(name: UsageEvent) {
   try {
-    track(name, properties);
+    track(name);
   } catch {
     // Analytics must never interrupt profile checks or exports.
   }
@@ -60,33 +45,22 @@ async function readError(response: Response): Promise<string> {
   }
 }
 
-function getFilename(response: Response, handle: string): string {
-  const disposition = response.headers.get("content-disposition") ?? "";
-  const match = disposition.match(/filename="([^"]+)"/i);
-  return match?.[1] ?? `${handle}-followers.csv`;
-}
-
-function stopReasonCopy(reason: StopReason): string {
-  if (reason === "max_pages") return "The server export limit was reached.";
-  if (reason === "time_budget") return "The export stopped before the server time limit.";
-  if (reason === "allowance_limit") return "The available follower row allowance was reached.";
-  if (reason === "upstream_error") return "The data provider interrupted the export.";
-  return "All available pages were exported.";
-}
-
 export function InstagramExporter() {
   const [input, setInput] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
+  const [profilePhase, setProfilePhase] = useState<ProfilePhase>("idle");
   const [profileResponse, setProfileResponse] = useState<ProfileResponse | null>(null);
-  const [exportResult, setExportResult] = useState<ExportResult | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileConfigLoaded, setTurnstileConfigLoaded] = useState(false);
   const [creditsRefreshKey, setCreditsRefreshKey] = useState(0);
   const profileInFlightRef = useRef(false);
-  const exportInFlightRef = useRef(false);
+  const terminalTrackedRef = useRef(false);
+
+  const { state, start, cancel, forgetActiveJob } = useExportController();
+  const view = toExportView(state);
+  const isExportActive = view.kind === "creating" || view.kind === "working";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,30 +98,40 @@ export function InstagramExporter() {
     const restoreTask = window.setTimeout(() => {
       setInput(restoredProfile.profile.handle);
       setProfileResponse(restoredProfile);
-      setStatus("profileReady");
+      setProfilePhase("ready");
     }, 0);
 
     return () => window.clearTimeout(restoreTask);
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (exportResult?.downloadUrl) URL.revokeObjectURL(exportResult.downloadUrl);
-    };
-  }, [exportResult]);
+    if (terminalTrackedRef.current) return;
+
+    if (view.kind === "settled") {
+      terminalTrackedRef.current = true;
+      trackUsageEvent(
+        view.status === "completed" ? "export_success"
+        : view.status === "partial" ? "export_partial"
+        : "export_error",
+      );
+    } else if (view.kind === "error") {
+      terminalTrackedRef.current = true;
+      trackUsageEvent("export_error");
+    }
+  }, [view.kind, view.status]);
 
   function clearResult() {
     setProfileResponse(null);
-    setExportResult(null);
-    setErrorMessage(null);
+    setProfileError(null);
     setTurnstileToken(null);
     setTurnstileReset((value) => value + 1);
-    setStatus("idle");
+    setProfilePhase("idle");
+    forgetActiveJob();
   }
 
   function handleInputChange(value: string) {
     setInput(value);
-    if (status !== "idle" || profileResponse || exportResult || errorMessage) {
+    if (profilePhase !== "idle" || profileResponse || profileError) {
       clearResult();
     }
   }
@@ -155,8 +139,7 @@ export function InstagramExporter() {
   async function handleProfileSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (profileInFlightRef.current) return;
-    setErrorMessage(null);
-    setExportResult(null);
+    setProfileError(null);
 
     let handle: string;
     try {
@@ -165,14 +148,15 @@ export function InstagramExporter() {
       const message = error instanceof InvalidInstagramHandleError
         ? error.message
         : "Enter a valid Instagram username.";
-      setErrorMessage(message);
-      setStatus("error");
+      setProfileError(message);
+      setProfilePhase("error");
       return;
     }
 
     setInput(handle);
-    setStatus("loadingProfile");
+    setProfilePhase("loading");
     profileInFlightRef.current = true;
+    forgetActiveJob();
     trackUsageEvent("profile_check");
 
     try {
@@ -191,75 +175,34 @@ export function InstagramExporter() {
       saveLastProfile(payload, window.localStorage);
       setTurnstileToken(null);
       setTurnstileReset((value) => value + 1);
-      setStatus("profileReady");
+      setProfilePhase("ready");
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Profile lookup failed.");
-      setStatus("error");
+      setProfileError(error instanceof Error ? error.message : "Profile lookup failed.");
+      setProfilePhase("error");
     } finally {
       profileInFlightRef.current = false;
     }
   }
 
-  async function handleExport() {
+  function handleExport() {
     if (
       !profileResponse
       || profileResponse.profile.isPrivate
       || !turnstileToken
-      || status === "exporting"
-      || exportInFlightRef.current
+      || isExportActive
     ) return;
 
     const token = turnstileToken;
-    exportInFlightRef.current = true;
+    terminalTrackedRef.current = false;
     setTurnstileToken(null);
-    setStatus("exporting");
-    setErrorMessage(null);
-    setExportResult(null);
+    setTurnstileReset((value) => value + 1);
     trackUsageEvent("export_start");
+    void start({ handle: profileResponse.profile.handle, turnstileToken: token })
+      .finally(() => setCreditsRefreshKey((value) => value + 1));
+  }
 
-    try {
-      const response = await fetch("/api/instagram/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          handle: profileResponse.profile.handle,
-          turnstileToken: token,
-        }),
-      });
-
-      if (!response.ok) throw new Error(await readError(response));
-      const blob = await response.blob();
-      const partial = response.headers.get("x-export-partial") === "true";
-      const result: ExportResult = {
-        downloadUrl: URL.createObjectURL(blob),
-        filename: getFilename(response, profileResponse.profile.handle),
-        pagesFetched: Number(response.headers.get("x-export-pages") ?? 0),
-        followersExported: Number(response.headers.get("x-export-followers") ?? 0),
-        creditsUsed: Number(response.headers.get("x-export-credits") ?? 0),
-        partial,
-        stopReason: (response.headers.get("x-export-stop-reason") ?? "complete") as StopReason,
-        pageSizes: (response.headers.get("x-export-page-sizes") ?? "")
-          .split(",")
-          .filter(Boolean)
-          .map(Number),
-      };
-      setExportResult(result);
-      setCreditsRefreshKey((value) => value + 1);
-      setStatus(partial ? "exportPartial" : "exportSucceeded");
-      trackUsageEvent(partial ? "export_partial" : "export_success", {
-        pagesFetched: result.pagesFetched,
-        followersExported: result.followersExported,
-        partial: result.partial,
-        stopReason: result.stopReason,
-      });
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Export failed.");
-      setStatus("error");
-      trackUsageEvent("export_error");
-    } finally {
-      exportInFlightRef.current = false;
-      setTurnstileReset((value) => value + 1);
-    }
+  function handleCancel() {
+    void cancel();
   }
 
   const handleTurnstileTokenChange = useCallback((token: string | null) => {
@@ -268,7 +211,13 @@ export function InstagramExporter() {
 
   const profile = profileResponse?.profile;
   const estimate = profileResponse?.estimate;
-  const busy = status === "loadingProfile" || status === "exporting";
+  const busy = profilePhase === "loading" || isExportActive;
+
+  const exportButtonLabel = view.kind === "creating"
+    ? "Creating export"
+    : view.kind === "working"
+      ? "Exporting followers"
+      : "Start export";
 
   return (
     <div className="mt-7 w-full max-w-xl">
@@ -298,23 +247,23 @@ export function InstagramExporter() {
             className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
           >
             <MagnifyingGlass aria-hidden size={19} weight="bold" />
-            {status === "loadingProfile" ? "Checking profile" : "Try it free"}
+            {profilePhase === "loading" ? "Checking profile" : "Try it free"}
           </button>
         </div>
         <p id="handle-help" className="text-sm leading-6 text-[var(--muted)]">
           Start with a free profile check. Followers are not fetched until you confirm.
         </p>
-        {errorMessage && (
+        {profileError && (
           <p id="handle-error" role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
             <WarningCircle aria-hidden size={19} weight="fill" className="mt-0.5 shrink-0" />
-            {errorMessage}
+            {profileError}
           </p>
         )}
       </form>
 
       <ExportCredits refreshKey={creditsRefreshKey} />
 
-      {status === "loadingProfile" && (
+      {profilePhase === "loading" && (
         <div aria-live="polite" className="mt-6 animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
           <div className="h-5 w-32 rounded bg-[var(--surface-strong)]" />
           <div className="mt-5 h-10 w-52 rounded bg-[var(--surface-strong)]" />
@@ -390,12 +339,12 @@ export function InstagramExporter() {
                 <button
                   type="button"
                   onClick={handleExport}
-                  disabled={status === "exporting" || !turnstileToken}
+                  disabled={isExportActive || !turnstileToken}
                   aria-describedby="turnstile-help"
                   className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
                 >
                   <Export aria-hidden size={20} weight="bold" />
-                  {status === "exporting" ? "Exporting followers" : "Start export"}
+                  {exportButtonLabel}
                 </button>
               </div>
             )}
@@ -403,46 +352,84 @@ export function InstagramExporter() {
         </section>
       )}
 
-      {status === "exporting" && estimate && (
-        <div role="status" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
+      {isExportActive && (
+        <div role="status" aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
           <div className="flex items-center gap-3">
-            <ArrowDown aria-hidden size={22} className="animate-bounce text-[var(--accent)]" />
-            <div>
-              <p className="font-semibold">Exporting followers...</p>
-              <p className="mt-1 text-sm text-[var(--muted)]">Estimated up to {estimate.estimatedPages} pages. Live page counts are not simulated.</p>
+            <SpinnerGap aria-hidden size={22} className="shrink-0 animate-spin text-[var(--accent)]" />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{view.headline ?? "Exporting followers"}</p>
+              {view.progress && (
+                <p className="mt-1 text-sm tabular-nums text-[var(--muted)]">
+                  {numberFormatter.format(view.progress.currentRows)} / {numberFormatter.format(view.progress.targetRows)} rows · {view.progress.percentage}%
+                </p>
+              )}
             </div>
+            {view.canCancel && (
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:text-[var(--text)]"
+              >
+                <X aria-hidden size={16} />
+                Cancel
+              </button>
+            )}
+          </div>
+          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-strong)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-[width]"
+              style={{ width: `${view.progress?.percentage ?? 0}%` }}
+            />
           </div>
         </div>
       )}
 
-      {exportResult && (status === "exportSucceeded" || status === "exportPartial") && (
+      {view.kind === "settled" && view.canDownload && (
         <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_60px_var(--shadow)] sm:p-6">
           <div className="flex items-start gap-3">
-            {exportResult.partial
+            {view.status === "partial"
               ? <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
               : <CheckCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />}
             <div>
-              <h2 className="text-lg font-semibold">{exportResult.partial ? "Partial export ready" : "Export ready"}</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{stopReasonCopy(exportResult.stopReason)}</p>
+              <h2 className="text-lg font-semibold">{view.headline}</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
             </div>
           </div>
-          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--line)] pt-5 sm:grid-cols-3">
-            <div><dt className="text-sm text-[var(--muted)]">Pages fetched</dt><dd className="mt-1 text-xl font-semibold">{exportResult.pagesFetched}</dd></div>
-            <div><dt className="text-sm text-[var(--muted)]">Followers</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(exportResult.followersExported)}</dd></div>
-            <div><dt className="text-sm text-[var(--muted)]">Actual credits</dt><dd className="mt-1 text-xl font-semibold">{exportResult.creditsUsed}</dd></div>
+          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--line)] pt-5">
+            <div><dt className="text-sm text-[var(--muted)]">Followers exported</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(view.progress?.currentRows ?? 0)}</dd></div>
           </dl>
-          {exportResult.pageSizes.length > 0 && (
-            <p className="mt-4 text-sm text-[var(--muted)]">Reported page sizes: {exportResult.pageSizes.join(", ")}</p>
+          {view.downloadUrl && (
+            <a
+              href={view.downloadUrl}
+              className="focus-ring mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
+            >
+              <DownloadSimple aria-hidden size={20} weight="bold" />
+              Download CSV
+            </a>
           )}
-          <a
-            href={exportResult.downloadUrl}
-            download={exportResult.filename}
-            className="focus-ring mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
-          >
-            <DownloadSimple aria-hidden size={20} weight="bold" />
-            Download CSV
-          </a>
         </section>
+      )}
+
+      {view.kind === "settled" && !view.canDownload && (
+        <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--muted)]" />
+            <div>
+              <h2 className="text-lg font-semibold">{view.headline}</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {view.kind === "error" && (
+        <div role="alert" className="mt-5 flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--danger-soft)] p-5">
+          <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--danger)]" />
+          <div>
+            <h2 className="text-lg font-semibold text-[var(--danger)]">{view.headline ?? "Export failed"}</h2>
+            {view.detail && <p className="mt-1 text-sm leading-6 text-[var(--danger)]">{view.detail}</p>}
+          </div>
+        </div>
       )}
     </div>
   );
