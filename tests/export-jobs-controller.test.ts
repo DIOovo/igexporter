@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   ExportJobController,
+  RUNNING_RECOVERY_WINDOW_MS,
   type ExportControllerState,
   type ExportJobControllerClient,
 } from "@/lib/export-jobs/controller";
@@ -141,6 +142,65 @@ describe("normal continue loop", () => {
       expect(state.job?.status).toBe(status);
       expect(state.canDownload).toBe(false);
       expect(client.continueExportJob).toHaveBeenCalledTimes(1);
+    },
+  );
+});
+
+describe("large resumable exports", () => {
+  it.each([
+    { reservedRows: 3_000, rowsPerPage: 50, expectedPages: 60 },
+    { reservedRows: 8_000, rowsPerPage: 45, expectedPages: 178 },
+  ])(
+    "drives a $reservedRows-row mocked export to its exact terminal allowance",
+    async ({ reservedRows, rowsPerPage, expectedPages }) => {
+      const client = mockClient();
+      let pagesFetched = 0;
+      let exportedRows = 0;
+      const observedPageDeltas: number[] = [];
+
+      client.createExportJob.mockResolvedValue(publicJob({ reservedRows }));
+      client.continueExportJob.mockImplementation(async () => {
+        const previousPages = pagesFetched;
+        pagesFetched = Math.min(expectedPages, pagesFetched + 2);
+        exportedRows = Math.min(reservedRows, pagesFetched * rowsPerPage);
+        observedPageDeltas.push(pagesFetched - previousPages);
+
+        if (exportedRows === reservedRows) {
+          return terminalJob("completed", {
+            reservedRows,
+            exportedRows,
+            pagesFetched,
+            stopReason: "allowance_reached",
+          });
+        }
+
+        return publicJob({
+          status: "running",
+          reservedRows,
+          exportedRows,
+          pagesFetched,
+        });
+      });
+      const exportController = controller(client);
+
+      const state = await exportController.createAndRun(CREATE_INPUT);
+
+      expect(state).toMatchObject({
+        operation: "settled",
+        job: {
+          status: "completed",
+          reservedRows,
+          exportedRows: reservedRows,
+          pagesFetched: expectedPages,
+        },
+      });
+      const continuedJobIds = client.continueExportJob.mock.calls.map(([jobId]) => jobId);
+      expect(client.createExportJob).toHaveBeenCalledTimes(1);
+      expect(client.continueExportJob).toHaveBeenCalledTimes(Math.ceil(expectedPages / 2));
+      expect(new Set(continuedJobIds)).toEqual(new Set([JOB_ID]));
+      expect(continuedJobIds.every((jobId) => jobId === JOB_ID)).toBe(true);
+      expect(Math.max(...observedPageDeltas)).toBeLessThanOrEqual(2);
+      expect(client.getExportJob).not.toHaveBeenCalled();
     },
   );
 });
@@ -381,7 +441,73 @@ describe("refresh recovery and retry bounds", () => {
     expect(client.getExportJob).toHaveBeenCalledTimes(3);
   });
 
-  it("stops retrying after the finite busy/running boundary", async () => {
+  it.each([
+    {
+      label: "network error",
+      makeError: () => new TypeError("persistent network failure"),
+      expectedCode: "NETWORK_ERROR" as const,
+      expectedMessage: "persistent network failure",
+    },
+    {
+      label: "retryable 5xx",
+      makeError: () => new ExportJobApiError(
+        "UPSTREAM_UNAVAILABLE",
+        503,
+        "persistent upstream failure",
+      ),
+      expectedCode: "UPSTREAM_UNAVAILABLE" as const,
+      expectedMessage: "persistent upstream failure",
+    },
+  ])(
+    "keeps the ordinary failure budget across no-progress ready GETs: $label",
+    async ({ makeError, expectedCode, expectedMessage }) => {
+      const client = mockClient();
+      client.createExportJob.mockResolvedValue(publicJob());
+      client.continueExportJob.mockImplementation(async () => {
+        throw makeError();
+      });
+      client.getExportJob.mockResolvedValue(publicJob({ status: "ready" }));
+      const exportController = controller(client);
+      const startedAt = Date.now();
+
+      const state = await flushRun(exportController.createAndRun(CREATE_INPUT));
+
+      expect(state.operation).toBe("error");
+      if (state.operation === "error") {
+        expect(state.error.code).toBe(expectedCode);
+        expect(state.error.message).toBe(expectedMessage);
+      }
+      expect(Date.now() - startedAt).toBeLessThan(RUNNING_RECOVERY_WINDOW_MS);
+      expect(client.createExportJob).toHaveBeenCalledTimes(1);
+      expect(client.continueExportJob).toHaveBeenCalledTimes(4);
+      expect(client.getExportJob).toHaveBeenCalledTimes(3);
+      expect(client.continueExportJob.mock.calls.every(([jobId]) => jobId === JOB_ID)).toBe(true);
+      expect(client.getExportJob.mock.calls.every(([jobId]) => jobId === JOB_ID)).toBe(true);
+    },
+  );
+
+  it("keeps BUSY outside the ordinary failure budget for the live lease window", async () => {
+    const client = mockClient();
+    client.createExportJob.mockResolvedValue(publicJob());
+    client.continueExportJob.mockRejectedValue(
+      new ExportJobApiError("EXPORT_JOB_BUSY", 409, "busy"),
+    );
+    client.getExportJob.mockResolvedValue(publicJob({ status: "running" }));
+    client.cancelExportJob.mockResolvedValue(terminalJob("canceled"));
+    const exportController = controller(client);
+
+    const run = exportController.createAndRun(CREATE_INPUT);
+    await flushMicrotasks();
+    await vi.advanceTimersByTimeAsync(75_000);
+
+    expect(exportController.getState().operation).not.toBe("error");
+    expect(client.continueExportJob.mock.calls.length).toBeGreaterThan(3);
+    const canceled = await exportController.cancel();
+    await run;
+    expect(canceled.job?.status).toBe("canceled");
+  });
+
+  it("stops busy/running recovery only after the lease-safe window", async () => {
     const client = mockClient();
     client.createExportJob.mockResolvedValue(publicJob());
     client.continueExportJob.mockRejectedValue(
@@ -389,13 +515,15 @@ describe("refresh recovery and retry bounds", () => {
     );
     client.getExportJob.mockResolvedValue(publicJob({ status: "running" }));
     const exportController = controller(client, 1);
+    const startedAt = Date.now();
 
     const state = await flushRun(exportController.createAndRun(CREATE_INPUT));
 
     expect(state.operation).toBe("error");
     if (state.operation === "error") expect(state.error.code).toBe("EXPORT_JOB_BUSY");
-    expect(client.continueExportJob).toHaveBeenCalledTimes(4);
-    expect(client.getExportJob).toHaveBeenCalledTimes(3);
+    expect(Date.now() - startedAt).toBeGreaterThanOrEqual(RUNNING_RECOVERY_WINDOW_MS);
+    expect(client.continueExportJob.mock.calls.length).toBeLessThan(20);
+    expect(client.getExportJob.mock.calls.length).toBeLessThan(20);
   });
 
   it("does not retry a not-found recovery", async () => {

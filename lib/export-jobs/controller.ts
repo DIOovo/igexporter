@@ -16,6 +16,11 @@ import type { AppErrorCode } from "@/types/instagram";
 
 const DEFAULT_RETRY_DELAYS_MS = [1_000, 2_000, 4_000] as const;
 const DEFAULT_MAX_RUNNING_POLLS = 3;
+// The server lease is currently 75 seconds. Keep the browser recovery window
+// longer than that lease so a healthy in-flight batch is never treated as a
+// permanent request failure while it can still checkpoint or release its lease.
+export const RUNNING_RECOVERY_WINDOW_MS = 90_000;
+const RUNNING_RECOVERY_POLL_INTERVAL_MS = 6_000;
 
 export type ExportControllerOperation =
   | "idle"
@@ -75,7 +80,10 @@ export interface ExportJobControllerOptions {
   client?: ExportJobControllerClient;
   retryDelaysMs?: readonly number[];
   maxRunningPolls?: number;
+  runningRecoveryWindowMs?: number;
+  runningRecoveryPollIntervalMs?: number;
   sleep?: (delayMs: number, signal: AbortSignal) => Promise<void>;
+  now?: () => number;
 }
 
 type StateListener = (state: ExportControllerState) => void;
@@ -157,11 +165,18 @@ function waitReason(error: unknown): ExportControllerWaitReason {
   return "network";
 }
 
+function isBusyError(error: unknown): error is ExportJobApiError {
+  return error instanceof ExportJobApiError && error.code === "EXPORT_JOB_BUSY";
+}
+
 export class ExportJobController {
   private readonly client: ExportJobControllerClient;
   private readonly retryDelaysMs: readonly number[];
   private readonly maxRunningPolls: number;
+  private readonly runningRecoveryWindowMs: number;
+  private readonly runningRecoveryPollIntervalMs: number;
   private readonly sleep: (delayMs: number, signal: AbortSignal) => Promise<void>;
+  private readonly now: () => number;
   private readonly listeners = new Set<StateListener>();
   private state: ExportControllerState = {
     operation: "idle",
@@ -180,7 +195,16 @@ export class ExportJobController {
       ? [...options.retryDelaysMs]
       : DEFAULT_RETRY_DELAYS_MS;
     this.maxRunningPolls = Math.max(1, options.maxRunningPolls ?? DEFAULT_MAX_RUNNING_POLLS);
+    this.runningRecoveryWindowMs = Math.max(
+      1,
+      options.runningRecoveryWindowMs ?? RUNNING_RECOVERY_WINDOW_MS,
+    );
+    this.runningRecoveryPollIntervalMs = Math.max(
+      1,
+      options.runningRecoveryPollIntervalMs ?? RUNNING_RECOVERY_POLL_INTERVAL_MS,
+    );
     this.sleep = options.sleep ?? defaultSleep;
+    this.now = options.now ?? Date.now;
   }
 
   getState(): ExportControllerState {
@@ -244,7 +268,6 @@ export class ExportJobController {
     const id = ++this.runId;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
-    this.activeRun = null;
     this.activeRun = null;
 
     if (!job) {
@@ -316,22 +339,53 @@ export class ExportJobController {
     let failures = 0;
     let runningPolls = 0;
     let pendingReason: ExportControllerWaitReason = "running";
+    let runningRecoveryDeadline: number | null = initialJob.status === "running"
+      ? this.now() + this.runningRecoveryWindowMs
+      : null;
+
+    const resetRunningRecoveryDeadline = () => {
+      runningRecoveryDeadline = this.now() + this.runningRecoveryWindowMs;
+    };
+
+    const ensureRunningRecoveryDeadline = () => {
+      if (runningRecoveryDeadline === null) resetRunningRecoveryDeadline();
+    };
+
+    const runningRecoveryExpired = () => (
+      runningRecoveryDeadline !== null && this.now() >= runningRecoveryDeadline
+    );
+
+    const setRunningRecoveryError = () => this.setError(job, new ExportJobApiError(
+      "EXPORT_JOB_BUSY",
+      409,
+      "The export is still busy after the recovery window. Please try again.",
+    ));
 
     while (this.isCurrent(id)) {
       if (isTerminal(job)) return this.setSettled(job);
 
       if (action === "get") {
-        const attempt = Math.min(
-          Math.max(1, failures, runningPolls + 1),
-          this.retryDelaysMs.length,
-        );
+        const recoveringRunningJob = pendingReason === "busy" || pendingReason === "running";
+        const attempt = recoveringRunningJob
+          ? runningPolls + 1
+          : Math.min(Math.max(1, failures), this.retryDelaysMs.length);
         try {
-          await this.waitForRetry(job, pendingReason, attempt, id);
+          await this.waitForRetry(
+            job,
+            pendingReason,
+            attempt,
+            id,
+            recoveringRunningJob ? this.runningRecoveryPollIntervalMs : undefined,
+          );
           this.setState({ ...this.stateFor("recovering", job), attempt });
           const current = await this.request(id, (options) => this.client.getExportJob(job.id, options));
           if (!this.isCurrent(id)) return this.state;
 
-          if (madeProgress(job, current)) failures = 0;
+          const progressed = madeProgress(job, current);
+          if (progressed) {
+            failures = 0;
+            resetRunningRecoveryDeadline();
+          }
           job = current;
           if (isTerminal(job)) return this.setSettled(job);
           if (job.status === "ready") {
@@ -340,6 +394,8 @@ export class ExportJobController {
             continue;
           }
 
+          ensureRunningRecoveryDeadline();
+          if (runningRecoveryExpired()) return setRunningRecoveryError();
           runningPolls += 1;
           pendingReason = "running";
           // The current backend keeps a released job in "running". After a
@@ -349,6 +405,14 @@ export class ExportJobController {
           continue;
         } catch (error) {
           if (!this.isCurrent(id) || isAbortError(error)) return this.state;
+          if (isBusyError(error)) {
+            ensureRunningRecoveryDeadline();
+            if (runningRecoveryExpired()) return setRunningRecoveryError();
+            pendingReason = "busy";
+            runningPolls = 0;
+            action = "get";
+            continue;
+          }
           if (!isRetryable(error) || failures >= this.retryDelaysMs.length) {
             return this.setError(job, error);
           }
@@ -366,7 +430,9 @@ export class ExportJobController {
           (options) => this.client.continueExportJob(job.id, options),
         );
         if (!this.isCurrent(id)) return this.state;
-        if (madeProgress(job, continued)) failures = 0;
+        const progressed = madeProgress(job, continued);
+        failures = 0;
+        if (progressed) resetRunningRecoveryDeadline();
         job = continued;
         runningPolls = 0;
         // A successful continue response is returned only after the backend has
@@ -374,6 +440,14 @@ export class ExportJobController {
         action = "continue";
       } catch (error) {
         if (!this.isCurrent(id) || isAbortError(error)) return this.state;
+        if (isBusyError(error)) {
+          ensureRunningRecoveryDeadline();
+          if (runningRecoveryExpired()) return setRunningRecoveryError();
+          pendingReason = "busy";
+          runningPolls = 0;
+          action = "get";
+          continue;
+        }
         if (!isRetryable(error) || failures >= this.retryDelaysMs.length) {
           return this.setError(job, error);
         }
@@ -394,8 +468,10 @@ export class ExportJobController {
     reason: ExportControllerWaitReason,
     attempt: number,
     id: number,
+    delayOverrideMs?: number,
   ): Promise<void> {
-    const delayMs = this.retryDelaysMs[Math.min(attempt - 1, this.retryDelaysMs.length - 1)];
+    const delayMs = delayOverrideMs
+      ?? this.retryDelaysMs[Math.min(attempt - 1, this.retryDelaysMs.length - 1)];
     this.setState({
       ...this.stateFor("waiting", job),
       waitReason: reason,
