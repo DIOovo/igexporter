@@ -14,6 +14,9 @@ const jobRow = {
   job_status: "running",
   reserved_rows: 500,
   unique_rows: 45,
+  provider_rows_received: 50,
+  duplicate_rows_dropped: 3,
+  quota_rows_skipped: 2,
   pages_fetched: 1,
   credits_used: 5,
   next_cursor: "server-only-cursor",
@@ -31,6 +34,23 @@ const jobRow = {
 } as const;
 
 describe("export job store", () => {
+  it("maps diagnostics from direct owned and list table reads", async () => {
+    const { job_id, job_status, ...columns } = jobRow;
+    const tableRow = { ...columns, id: job_id, status: job_status };
+    const maybeSingle = vi.fn().mockResolvedValue({ data: tableRow, error: null });
+    const limit = vi.fn().mockResolvedValue({ data: [tableRow], error: null });
+    const chain = {
+      eq: vi.fn(),
+      maybeSingle,
+      order: vi.fn(() => ({ limit })),
+    };
+    chain.eq.mockReturnValue(chain);
+    const store = new SupabaseExportJobStore({ from: vi.fn(() => ({ select: vi.fn(() => chain) })) } as never);
+    const expected = { providerRowsReceived: 50, duplicateRowsDropped: 3, quotaRowsSkipped: 2, uniqueRows: 45 };
+    expect(await store.getJob(job_id)).toMatchObject(expected);
+    expect(await store.getOwnedJob(job_id, jobRow.billing_subject_id)).toMatchObject(expected);
+    expect((await store.listJobs(jobRow.billing_subject_id))[0]).toMatchObject(expected);
+  });
   it("uses a dedicated total-page limit without changing the synchronous limit", () => {
     expect(EXPORT_JOB_MAX_TOTAL_PAGES).toBe(200);
   });
@@ -71,6 +91,9 @@ describe("export job store", () => {
     });
     expect(job).toMatchObject({
       id: jobRow.job_id,
+      providerRowsReceived: 50,
+      duplicateRowsDropped: 3,
+      quotaRowsSkipped: 2,
       usageId: jobRow.usage_id,
       nextCursor: "server-only-cursor",
     });

@@ -31,6 +31,9 @@ interface ExportJobRpcRow {
   job_status: ExportJobStatus;
   reserved_rows: number;
   unique_rows: number;
+  provider_rows_received: number;
+  duplicate_rows_dropped: number;
+  quota_rows_skipped: number;
   pages_fetched: number;
   credits_used: number;
   next_cursor: string | null;
@@ -57,6 +60,9 @@ interface ExportJobTableRow {
   status: ExportJobStatus;
   reserved_rows: number;
   unique_rows: number;
+  provider_rows_received: number;
+  duplicate_rows_dropped: number;
+  quota_rows_skipped: number;
   pages_fetched: number;
   credits_used: number;
   next_cursor: string | null;
@@ -113,6 +119,9 @@ function mapJob(row: ExportJobRpcRow): InternalExportJob {
     status: row.job_status,
     reservedRows: row.reserved_rows,
     uniqueRows: row.unique_rows,
+    providerRowsReceived: row.provider_rows_received,
+    duplicateRowsDropped: row.duplicate_rows_dropped,
+    quotaRowsSkipped: row.quota_rows_skipped,
     pagesFetched: row.pages_fetched,
     creditsUsed: row.credits_used,
     nextCursor: row.next_cursor,
@@ -139,6 +148,9 @@ function tableRowToRpcRow(row: ExportJobTableRow): ExportJobRpcRow {
     job_status: row.status,
     reserved_rows: row.reserved_rows,
     unique_rows: row.unique_rows,
+    provider_rows_received: row.provider_rows_received,
+    duplicate_rows_dropped: row.duplicate_rows_dropped,
+    quota_rows_skipped: row.quota_rows_skipped,
     pages_fetched: row.pages_fetched,
     credits_used: row.credits_used,
     next_cursor: row.next_cursor,

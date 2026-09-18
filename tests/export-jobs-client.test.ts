@@ -19,6 +19,7 @@ function publicJob(overrides: Partial<PublicExportJob> = {}): PublicExportJob {
     status: "ready",
     reservedRows: 10_000,
     exportedRows: 0,
+    diagnostics: { providerRowsReceived: 0, uniqueRowsStored: 0, duplicateRowsDropped: 0, quotaRowsSkipped: 0, pagesFetched: 0, creditsUsed: 0 },
     pagesFetched: 0,
     creditsUsed: 0,
     hasMore: true,

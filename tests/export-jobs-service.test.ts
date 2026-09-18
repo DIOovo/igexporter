@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ExportJobService } from "@/lib/export-jobs/service";
 import { ExportJobLeaseConflictError, type ExportJobStore } from "@/lib/export-jobs/store";
@@ -7,8 +7,10 @@ import type {
   FinalizeExportJobInput,
   InternalExportJob,
 } from "@/lib/export-jobs/types";
+import { toPublicExportJob } from "@/lib/export-jobs/types";
 import {
   FollowerPaginationIntegrityError,
+  fetchInstagramFollowerPage,
   type FetchInstagramFollowerPageOptions,
   type InstagramFollowerPage,
 } from "@/lib/instagram/follower-page";
@@ -32,6 +34,17 @@ class MemoryExportJobStore implements ExportJobStore {
   releaseCount = 0;
   cancelCount = 0;
   rowReads: Array<{ offset: number; limit: number }> = [];
+  pageDiagnostics: Array<{
+    page_number: number;
+    provider_items_count: number;
+    reported_page_size: number;
+    inserted_unique_rows: number;
+    duplicate_rows_dropped: number;
+    quota_rows_skipped: number;
+    credits_used: number;
+    has_more: boolean;
+  }> = [];
+  private lastInputCursor: string | null = null;
 
   constructor(reservedRows: number, overrides: Partial<InternalExportJob> = {}) {
     this.job = {
@@ -42,6 +55,9 @@ class MemoryExportJobStore implements ExportJobStore {
       status: "ready",
       reservedRows,
       uniqueRows: 0,
+      providerRowsReceived: 0,
+      duplicateRowsDropped: 0,
+      quotaRowsSkipped: 0,
       pagesFetched: 0,
       creditsUsed: 0,
       nextCursor: null,
@@ -95,6 +111,9 @@ class MemoryExportJobStore implements ExportJobStore {
 
   async appendPage(input: AppendExportJobPageInput) {
     if (this.job.leaseToken !== input.leaseToken) throw new Error("Lease mismatch.");
+    if (input.expectedPage === this.job.pagesFetched && input.expectedCursor === this.lastInputCursor) {
+      return { job: cloneJob(this.job), applied: false };
+    }
     if (
       input.expectedPage !== this.job.pagesFetched + 1
       || input.expectedCursor !== this.job.nextCursor
@@ -103,17 +122,40 @@ class MemoryExportJobStore implements ExportJobStore {
     }
 
     const usernames = new Set(this.rows.map((row) => row.username.toLowerCase()));
+    let processed = 0;
+    let inserted = 0;
+    let duplicates = 0;
     for (const row of input.rows) {
       if (this.rows.length >= this.job.reservedRows) break;
+      processed += 1;
       const normalized = row.username.toLowerCase();
-      if (usernames.has(normalized)) continue;
+      if (usernames.has(normalized)) {
+        duplicates += 1;
+        continue;
+      }
       usernames.add(normalized);
       this.rows.push({ ...row });
+      inserted += 1;
     }
+    const skipped = input.rows.length - processed;
+    this.lastInputCursor = input.expectedCursor;
+    this.pageDiagnostics.push({
+      page_number: input.expectedPage,
+      provider_items_count: input.rows.length,
+      reported_page_size: input.pageSize,
+      inserted_unique_rows: inserted,
+      duplicate_rows_dropped: duplicates,
+      quota_rows_skipped: skipped,
+      credits_used: input.creditsUsed,
+      has_more: input.hasMore,
+    });
 
     this.job = {
       ...this.job,
       uniqueRows: this.rows.length,
+      providerRowsReceived: this.job.providerRowsReceived + input.rows.length,
+      duplicateRowsDropped: this.job.duplicateRowsDropped + duplicates,
+      quotaRowsSkipped: this.job.quotaRowsSkipped + skipped,
       pagesFetched: this.job.pagesFetched + 1,
       creditsUsed: this.job.creditsUsed + input.creditsUsed,
       nextCursor: input.hasMore ? input.nextCursor : null,
@@ -203,6 +245,113 @@ function service(
 function csvDataRowCount(csv: string): number {
   return csv.split("\r\n").filter((line) => line.length > 0).length - 1;
 }
+
+describe("persisted export diagnostics (mock checkpoints only)", () => {
+  beforeEach(() => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      throw new Error("Real network requests are forbidden in diagnostic tests.");
+    });
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  async function append(store: MemoryExportJobStore, names: string[]) {
+    const claim = store.job.leaseToken === null
+      ? await store.claimBatch({ jobId: JOB_ID, billingSubjectId: SUBJECT_A })
+      : { leaseToken: store.job.leaseToken };
+    const input: AppendExportJobPageInput = {
+      jobId: JOB_ID,
+      billingSubjectId: SUBJECT_A,
+      leaseToken: claim.leaseToken,
+      expectedPage: store.job.pagesFetched + 1,
+      expectedCursor: store.job.nextCursor,
+      nextCursor: `cursor-${store.job.pagesFetched + 1}`,
+      hasMore: true,
+      pageSize: 50,
+      creditsUsed: 5,
+      rows: names.map((username) => ({ username })),
+    };
+    await store.appendPage(input);
+    return input;
+  }
+
+  it.each([
+    { label: "normal page", pages: [["alice", "bob", "carol"]], raw: 3, unique: 3, duplicates: 0, lastInserted: 3 },
+    { label: "same-page duplicate", pages: [["alice", "bob", "alice"]], raw: 3, unique: 2, duplicates: 1, lastInserted: 2 },
+    { label: "cross-page duplicate", pages: [["alice", "bob"], ["bob", "carol"]], raw: 4, unique: 3, duplicates: 1, lastInserted: 1 },
+    { label: "case-insensitive duplicate", pages: [["Alice"], ["alice"]], raw: 2, unique: 1, duplicates: 1, lastInserted: 0 },
+  ])("counts $label without confusing reported page size and items", async ({ pages, raw, unique, duplicates, lastInserted }) => {
+    const store = new MemoryExportJobStore(500);
+    for (const names of pages) await append(store, names);
+    expect(store.job).toMatchObject({
+      providerRowsReceived: raw, uniqueRows: unique,
+      duplicateRowsDropped: duplicates, quotaRowsSkipped: 0,
+    });
+    expect(store.pageDiagnostics).toHaveLength(pages.length);
+    expect(store.pageDiagnostics[pages.length - 1]).toMatchObject({
+      provider_items_count: pages.at(-1)!.length,
+      reported_page_size: 50,
+      inserted_unique_rows: lastInserted,
+      duplicate_rows_dropped: duplicates,
+      quota_rows_skipped: 0,
+      credits_used: 5,
+      has_more: true,
+    });
+  });
+
+  it("counts unattempted allowance rows as quota skips, not duplicates", async () => {
+    const store = new MemoryExportJobStore(3);
+    await append(store, ["first", "second"]);
+    await append(store, ["a", "b", "c"]);
+    expect(store.job).toMatchObject({ providerRowsReceived: 5, uniqueRows: 3, duplicateRowsDropped: 0, quotaRowsSkipped: 2 });
+    expect(store.pageDiagnostics[1]).toMatchObject({ provider_items_count: 3, inserted_unique_rows: 1, duplicate_rows_dropped: 0, quota_rows_skipped: 2 });
+  });
+
+  it("does not repeat any diagnostic, page or credit counter on checkpoint replay", async () => {
+    const store = new MemoryExportJobStore(500);
+    const input = await append(store, ["alice", "bob"]);
+    const before = cloneJob(store.job);
+    const result = await store.appendPage(input);
+    expect(result.applied).toBe(false);
+    expect(store.job).toEqual(before);
+    expect(store.job).toMatchObject({ providerRowsReceived: 2, pagesFetched: 1, creditsUsed: 5 });
+    expect(store.pageDiagnostics).toHaveLength(1);
+    expect(store.rows).toHaveLength(2);
+  });
+
+  it.each([
+    { rawCount: 170, duplicateCount: 1, pageCounts: [50, 50, 50, 20] },
+    { rawCount: 169, duplicateCount: 0, pageCounts: [50, 50, 50, 19] },
+  ])("distinguishes $rawCount raw items from 169 unique persisted followers", async ({ rawCount, duplicateCount, pageCounts }) => {
+    const names = Array.from({ length: 169 }, (_, index) => `user_${index}`);
+    if (duplicateCount) names.push("user_0");
+    const store = new MemoryExportJobStore(500);
+    let pageIndex = 0;
+    let offset = 0;
+    const fetchPage = vi.fn(async (path: string) => {
+      const query = new URL(path, "https://mock.invalid").searchParams;
+      expect(query.get("coverage")).toBe("full");
+      expect(query.get("cursor")).toBe(pageIndex === 0 ? null : `opaque+${pageIndex}=`);
+      const count = pageCounts[pageIndex];
+      const items = names.slice(offset, offset + count).map((username) => ({ author: { username } }));
+      offset += count;
+      pageIndex += 1;
+      return {
+        success: true,
+        data: { items },
+        credits_used: 5,
+        pagination: { page_size: 50, has_more: pageIndex < 4, next_cursor: pageIndex < 4 ? `opaque+${pageIndex}=` : undefined },
+      };
+    });
+    const exporter = service(store, (options) => fetchInstagramFollowerPage({ ...options, fetchPage }));
+    while (["ready", "running"].includes(store.job.status)) await exporter.continueJob(JOB_ID, SUBJECT_A);
+    expect(store.job).toMatchObject({ status: "completed", hasMore: false, stopReason: "complete", uniqueRows: 169, providerRowsReceived: rawCount, duplicateRowsDropped: duplicateCount, quotaRowsSkipped: 0 });
+    expect(store.pageDiagnostics.map((row) => row.provider_items_count)).toEqual(pageCounts);
+    expect(toPublicExportJob(store.job).diagnostics).toEqual({ providerRowsReceived: rawCount, uniqueRowsStored: 169, duplicateRowsDropped: duplicateCount, quotaRowsSkipped: 0, pagesFetched: 4, creditsUsed: 20 });
+    expect(fetchPage).toHaveBeenCalledTimes(4);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
 
 function pagedFollowerMock(totalRows: number, pageSizeFor: (page: number) => number) {
   const cursors: Array<string | undefined> = [];

@@ -23,6 +23,9 @@ export interface InternalExportJob {
   status: ExportJobStatus;
   reservedRows: number;
   uniqueRows: number;
+  providerRowsReceived: number;
+  duplicateRowsDropped: number;
+  quotaRowsSkipped: number;
   pagesFetched: number;
   creditsUsed: number;
   nextCursor: string | null;
@@ -43,6 +46,14 @@ export interface InternalExportJob {
  *  billing identities and usage identifiers are deliberately excluded so this
  *  shape can be returned to a browser without leaking server-only state. */
 export interface PublicExportJob {
+  diagnostics: {
+    providerRowsReceived: number;
+    uniqueRowsStored: number;
+    duplicateRowsDropped: number;
+    quotaRowsSkipped: number;
+    pagesFetched: number;
+    creditsUsed: number;
+  };
   id: string;
   status: ExportJobStatus;
   reservedRows: number;
@@ -112,6 +123,14 @@ export interface FinalizeExportJobInput {
  */
 export function toPublicExportJob(job: InternalExportJob): PublicExportJob {
   return {
+    diagnostics: {
+      providerRowsReceived: job.providerRowsReceived,
+      uniqueRowsStored: job.uniqueRows,
+      duplicateRowsDropped: job.duplicateRowsDropped,
+      quotaRowsSkipped: job.quotaRowsSkipped,
+      pagesFetched: job.pagesFetched,
+      creditsUsed: job.creditsUsed,
+    },
     id: job.id,
     status: job.status,
     reservedRows: job.reservedRows,

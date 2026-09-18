@@ -18,6 +18,9 @@ const internalJob: InternalExportJob = {
   status: "completed",
   reservedRows: 500,
   uniqueRows: 120,
+  providerRowsReceived: 0,
+  duplicateRowsDropped: 0,
+  quotaRowsSkipped: 0,
   pagesFetched: 3,
   creditsUsed: 15,
   nextCursor: "server-only-cursor",
@@ -60,6 +63,7 @@ describe("toPublicExportJob", () => {
       "activeExpiresAt",
       "completedAt",
       "creditsUsed",
+      "diagnostics",
       "downloadReady",
       "exportedRows",
       "hasMore",
@@ -92,6 +96,14 @@ describe("toPublicExportJob", () => {
     expect(dto.creditsUsed).toBe(internalJob.creditsUsed);
     expect(dto.stopReason).toBe("complete");
     expect(dto.downloadReady).toBe(true);
+    expect(dto.diagnostics).toEqual({
+      providerRowsReceived: 0,
+      uniqueRowsStored: 120,
+      duplicateRowsDropped: 0,
+      quotaRowsSkipped: 0,
+      pagesFetched: 3,
+      creditsUsed: 15,
+    });
   });
 
   it("reports the download as not ready before finalization", () => {

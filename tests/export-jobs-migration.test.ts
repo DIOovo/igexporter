@@ -10,6 +10,58 @@ async function readMigration(): Promise<string> {
   return readFile(migrationUrl, "utf8");
 }
 
+describe("additive export job diagnostics migration 005", () => {
+  async function diagnosticsMigration() {
+    return readFile(new URL("../supabase/migrations/005_export_job_diagnostics.sql", import.meta.url), "utf8");
+  }
+
+  it("adds nonnegative counters and private per-page storage without resetting data", async () => {
+    const sql = await diagnosticsMigration();
+    expect(sql).not.toMatch(/\b(?:truncate|drop)\b/i);
+    for (const field of ["provider_rows_received", "duplicate_rows_dropped", "quota_rows_skipped"]) {
+      expect(sql).toContain(`add column ${field} integer not null default 0 check (${field} >= 0)`);
+    }
+    expect(sql).toContain("primary key (job_id, page_number)");
+    expect(sql).toContain("references public.export_jobs(id) on delete cascade");
+    expect(sql).toContain("alter table public.export_job_page_diagnostics enable row level security");
+    expect(sql).toContain("revoke all on table public.export_job_page_diagnostics from public, anon, authenticated");
+    expect(sql).toContain("to service_role");
+    const table = sql.slice(sql.indexOf("create table"), sql.indexOf("alter table public.export_job_page_diagnostics"));
+    expect(table).not.toMatch(/cursor|token|secret|api_key/i);
+    for (const field of ["provider_items_count", "reported_page_size", "inserted_unique_rows", "duplicate_rows_dropped", "quota_rows_skipped", "credits_used"]) {
+      expect(table).toContain(`check (${field} >= 0)`);
+    }
+  });
+
+  it("preserves every existing checkpoint guard and transaction mutation", async () => {
+    const sql = await diagnosticsMigration();
+    const original = functionSection(await readMigration(), "append_export_job_page", "release_export_job_batch");
+    const guards = original.slice(original.indexOf("begin"), original.indexOf("  for v_row"));
+    expect(sql).toContain(guards.trimEnd());
+    expect(sql).toContain("exit when v_job.unique_rows + v_inserted >= v_job.reserved_rows");
+    expect(sql).toContain("on conflict do nothing");
+    expect(sql).toContain("pages_fetched = pages_fetched + 1");
+    expect(sql).toContain("credits_used = credits_used + p_credits_used");
+    expect(sql).toContain("next_cursor = case when p_has_more then p_next_cursor else null end");
+    expect(sql).toContain("set expires_at = greatest(expires_at, v_expiry)");
+  });
+
+  it("counts items, duplicates and unattempted quota rows atomically after replay protection", async () => {
+    const sql = await diagnosticsMigration();
+    expect(sql.indexOf("export_job_internal_result(v_job, false)")).toBeLessThan(sql.indexOf("v_provider_items :="));
+    expect(sql).toContain("v_provider_items := jsonb_array_length(p_rows)");
+    expect(sql.indexOf("exit when v_job.unique_rows")).toBeLessThan(sql.indexOf("v_processed := v_processed + 1"));
+    expect(sql).toContain("if v_affected = 0 then v_duplicates := v_duplicates + 1; end if");
+    expect(sql).toContain("v_quota_skipped := v_provider_items - v_processed");
+    expect(sql).toContain("provider_rows_received = provider_rows_received + v_provider_items");
+    expect(sql).toContain("duplicate_rows_dropped = duplicate_rows_dropped + v_duplicates");
+    expect(sql).toContain("quota_rows_skipped = quota_rows_skipped + v_quota_skipped");
+    expect(sql).toContain("v_job.id, p_expected_page, v_provider_items, p_page_size");
+    expect(sql.match(/insert into public\.export_job_page_diagnostics/g)).toHaveLength(1);
+    expect(sql.trim()).toMatch(/^--[\s\S]*begin;[\s\S]*commit;$/);
+  });
+});
+
 function functionSection(migration: string, name: string, next: string): string {
   return migration.slice(
     migration.indexOf(`create or replace function public.${name}`),

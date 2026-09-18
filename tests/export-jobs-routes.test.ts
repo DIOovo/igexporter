@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET as getJob, DELETE as deleteJob } from "@/app/api/instagram/export-jobs/[jobId]/route";
 import { POST as continueJob } from "@/app/api/instagram/export-jobs/[jobId]/continue/route";
 import { GET as downloadJob } from "@/app/api/instagram/export-jobs/[jobId]/download/route";
-import { POST as postJobs } from "@/app/api/instagram/export-jobs/route";
+import { POST as postJobs, GET as getJobs } from "@/app/api/instagram/export-jobs/route";
 import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
 import { getTurnstileSecretKey } from "@/lib/config";
 import type { InternalExportJob } from "@/lib/export-jobs/types";
@@ -86,6 +86,9 @@ const internalJob: InternalExportJob = {
   status: "ready",
   reservedRows: 10_000,
   uniqueRows: 0,
+  providerRowsReceived: 0,
+  duplicateRowsDropped: 0,
+  quotaRowsSkipped: 0,
   pagesFetched: 0,
   creditsUsed: 0,
   nextCursor: "server-only-cursor",
@@ -198,12 +201,33 @@ describe("GET /api/instagram/export-jobs/[jobId]", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body).toMatchObject({ id: internalJob.id, status: "ready" });
+    expect(body.diagnostics).toEqual({ providerRowsReceived: 0, uniqueRowsStored: 0, duplicateRowsDropped: 0, quotaRowsSkipped: 0, pagesFetched: 0, creditsUsed: 0 });
     expect(body).not.toHaveProperty("billingSubjectId");
     expect(body).not.toHaveProperty("usageId");
     expect(body).not.toHaveProperty("instagramHandle");
     expect(body).not.toHaveProperty("nextCursor");
     expect(body).not.toHaveProperty("leaseToken");
     expect(body).not.toHaveProperty("maxTotalPages");
+  });
+
+  it("returns aggregate diagnostics through the existing owner-scoped list route", async () => {
+    exportJobStore.listJobs.mockResolvedValue([{
+      ...internalJob,
+      uniqueRows: 169,
+      providerRowsReceived: 170,
+      duplicateRowsDropped: 1,
+      pagesFetched: 4,
+      creditsUsed: 20,
+    }]);
+    const response = await getJobs(new Request("http://localhost/api/instagram/export-jobs"));
+    expect(response.status).toBe(200);
+    expect(exportJobStore.listJobs).toHaveBeenCalledWith(SUBJECT_A);
+    const body = await response.json();
+    expect(body.jobs[0].diagnostics).toEqual({ providerRowsReceived: 170, uniqueRowsStored: 169, duplicateRowsDropped: 1, quotaRowsSkipped: 0, pagesFetched: 4, creditsUsed: 20 });
+    for (const field of ["nextCursor", "leaseToken", "billingSubjectId", "usageId"]) {
+      expect(body.jobs[0]).not.toHaveProperty(field);
+    }
+    expect(fetchInstagramFollowerPage).not.toHaveBeenCalled();
   });
 });
 
