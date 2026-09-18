@@ -30,10 +30,10 @@ export function PricingSection() {
           <div className="my-6 h-px bg-[var(--line)]" />
           <p className="flex items-start gap-2 font-semibold">
             <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-            Up to 500 follower rows
+            Up to 100 follower rows
           </p>
           <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">
-            Export up to 500 Instagram follower records to CSV for free and try the core IG Follower Exporter workflow.
+            Export up to 100 Instagram follower records to CSV for free and try the core IG Follower Exporter workflow.
           </p>
           <a
             href="#instagram-handle"

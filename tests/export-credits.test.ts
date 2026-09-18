@@ -9,10 +9,15 @@ import {
 
 describe("Export Credits", () => {
   it("shows the anonymous Free allowance", () => {
-    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 500 })).toEqual({
-      rowsLabel: "500 free rows available",
+    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 100 })).toEqual({
+      rowsLabel: "100 free rows available",
       planLabel: null,
     });
+  });
+
+  it("still displays a legacy user's actual Free 500 allowance", () => {
+    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 500 }).rowsLabel)
+      .toBe("500 free rows available");
   });
 
   it("shows paid remaining rows with the customer-facing plan name", () => {
