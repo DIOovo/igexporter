@@ -21,7 +21,7 @@ function page(
 describe("fetchInstagramFollowerPage", () => {
   it("sends no cursor on the first page", async () => {
     const fetchPage = vi.fn(async (path: string) => {
-      expect(path).toBe("/instagram/followers?handle=instagram");
+      expect(path).toBe("/instagram/followers?handle=instagram&coverage=full");
       return page([{ author: { username: "one" } }], { has_more: false, page_size: 50 });
     });
 
@@ -40,6 +40,7 @@ describe("fetchInstagramFollowerPage", () => {
   it("sends the supplied cursor exactly on the next page", async () => {
     const cursor = "opaque+cursor=";
     const fetchPage = vi.fn(async (path: string) => {
+      expect(path).toContain("coverage=full");
       expect(path).toContain("cursor=opaque%2Bcursor%3D");
       return page([{ author: { username: "two" } }], { has_more: false, page_size: 50 }, 0);
     });

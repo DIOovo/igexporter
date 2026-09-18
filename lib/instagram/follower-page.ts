@@ -128,7 +128,7 @@ export async function fetchInstagramFollowerPage(
     return socialCrawlRequest(path, { apiKey: options.apiKey, deadline: pageDeadline });
   });
 
-  const query = new URLSearchParams({ handle: options.handle });
+  const query = new URLSearchParams({ handle: options.handle, coverage: "full" });
   if (options.cursor !== undefined) query.set("cursor", options.cursor);
 
   const envelope = await fetchPage(`/instagram/followers?${query.toString()}`, options.deadline);

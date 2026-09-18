@@ -31,7 +31,7 @@ describe("fetchInstagramFollowers", () => {
 
     const result = await fetchInstagramFollowers("instagram", 10, { fetchPage, now: () => 0, deadline: 10_000 });
 
-    expect(paths[0]).toBe("/instagram/followers?handle=instagram");
+    expect(paths[0]).toBe("/instagram/followers?handle=instagram&coverage=full");
     expect(paths[1]).toContain("cursor=opaque%2Bcursor%3D");
     expect(result.pagesFetched).toBe(2);
     expect(result.creditsUsed).toBe(5);
