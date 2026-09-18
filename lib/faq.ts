@@ -69,6 +69,11 @@ export const faqItems = [
       "Every export follows a server-side page limit and time budget. If either limit is reached while more pages remain, the tool returns a partial CSV and explains why the export stopped instead of making unbounded requests.",
   },
   {
+    question: "Why is the exported follower count slightly different from the count shown on Instagram?",
+    answer:
+      "Instagram's displayed follower count and the follower records currently available for export can occasionally differ slightly due to synchronization delays, recent follower changes, or account availability. IG Follower Exporter does not artificially limit the export — we include all follower records available at the time of your request.",
+  },
+  {
     question: "How do you remember my purchases without an account?",
     answer:
       "We don't require an account to use IG Follower Exporter.\n\nWhen you purchase export credits, we securely link your purchase to your payment email and browser session.\n\nIf you change devices or browsers, simply sign in with the same email used for your purchase and we can restore your credits.\n\nIf you paid but your credits are not showing, contact support@igfollowerexporter.com and we'll help recover your purchase.",

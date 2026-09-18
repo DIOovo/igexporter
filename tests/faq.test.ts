@@ -56,6 +56,16 @@ describe("homepage FAQ", () => {
     expect(missingCredits?.answer).toContain("support@igfollowerexporter.com");
   });
 
+  it("includes the follower-count explanation once with identical schema text", () => {
+    const question = "Why is the exported follower count slightly different from the count shown on Instagram?";
+    const answer = "Instagram's displayed follower count and the follower records currently available for export can occasionally differ slightly due to synchronization delays, recent follower changes, or account availability. IG Follower Exporter does not artificially limit the export — we include all follower records available at the time of your request.";
+    expect(faqItems.filter((item) => item.question === question)).toEqual([{ question, answer }]);
+    const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
+    expect(schema?.mainEntity?.filter((item) => item.name === question)).toEqual([
+      { "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } },
+    ]);
+  });
+
   it("escapes HTML-opening characters when serializing JSON-LD", () => {
     expect(serializeJsonLd({ value: "</script>" })).toBe('{"value":"\\u003c/script>"}');
   });
