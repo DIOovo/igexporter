@@ -2,6 +2,8 @@ export interface TrackedAccount {
   id: string;
   billingSubjectId: string;
   instagramHandle: string;
+  displayName?: string | null;
+  avatarUrl?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -47,12 +49,16 @@ export interface FollowerTrackerHistory {
   isPro: boolean;
   found: boolean;
   trackedAt: string | null;
+  displayName: string | null;
+  avatarUrl: string | null;
   snapshotCount: number;
   snapshots: FollowerSnapshotDto[];
 }
 
 export interface TrackedAccountSummary {
   instagramHandle: string;
+  displayName: string | null;
+  avatarUrl: string | null;
   createdAt: string;
   latestSnapshot: {
     followersCount: number;
@@ -63,6 +69,8 @@ export interface TrackedAccountSummary {
 
 export interface TrackedAccountSummaryDto {
   handle: string;
+  displayName: string | null;
+  avatarUrl: string | null;
   trackedAt: string;
   latestFollowers: number | null;
   lastCheckedAt: string | null;

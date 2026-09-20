@@ -16,6 +16,10 @@ export interface TrackerStoreLike {
   findTrackedAccount(subjectId: string, handle: string): Promise<TrackedAccount | null>;
   createTrackedAccount(subjectId: string, handle: string): Promise<TrackedAccount>;
   countTrackedAccounts(subjectId: string): Promise<number>;
+  updateTrackedAccountProfile(
+    accountId: string,
+    profile: { displayName?: string; avatarUrl?: string },
+  ): Promise<void>;
   getLatestSnapshot(accountId: string): Promise<FollowerSnapshot | null>;
   insertSnapshot(
     accountId: string,
@@ -49,6 +53,15 @@ export async function recordSnapshot(
   profile: InstagramProfile,
 ): Promise<{ snapshots: FollowerSnapshot[]; snapshotCreated: boolean }> {
   const account = existing ?? await store.createTrackedAccount(subjectId, handle);
+
+  const displayName = profile.displayName?.trim();
+  const avatarUrl = profile.avatarUrl?.trim();
+  if (displayName || avatarUrl) {
+    await store.updateTrackedAccountProfile(account.id, {
+      ...(displayName ? { displayName } : {}),
+      ...(avatarUrl ? { avatarUrl } : {}),
+    });
+  }
 
   const followersCount = profile.followersCount;
   const followingCount = profile.followingCount ?? null;

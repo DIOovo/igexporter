@@ -111,6 +111,8 @@ export async function GET(request: Request) {
       isPro,
       found: account !== null,
       trackedAt: account?.createdAt ?? null,
+      displayName: account?.displayName ?? null,
+      avatarUrl: account?.avatarUrl ?? null,
       snapshotCount: snapshots.length,
       snapshots: snapshots.map(toSnapshotDto),
     };

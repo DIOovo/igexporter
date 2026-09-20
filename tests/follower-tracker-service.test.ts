@@ -51,6 +51,7 @@ function makeStore() {
     findTrackedAccount: vi.fn(),
     createTrackedAccount: vi.fn(),
     countTrackedAccounts: vi.fn(),
+    updateTrackedAccountProfile: vi.fn(),
     getLatestSnapshot: vi.fn(),
     insertSnapshot: vi.fn(),
     listSnapshots: vi.fn(),
@@ -111,6 +112,7 @@ describe("recordSnapshot", () => {
     const result = await recordSnapshot(store, null, subjectId, "instagram", profile());
 
     expect(store.createTrackedAccount).toHaveBeenCalledWith(subjectId, "instagram");
+    expect(store.updateTrackedAccountProfile).not.toHaveBeenCalled();
     expect(store.insertSnapshot).toHaveBeenCalledWith(accountId, {
       followersCount: 120,
       followingCount: 10,
@@ -130,6 +132,60 @@ describe("recordSnapshot", () => {
     expect(store.insertSnapshot).not.toHaveBeenCalled();
     expect(result.snapshotCreated).toBe(false);
     expect(result.snapshots).toHaveLength(1);
+  });
+
+  it("persists profile metadata returned by an explicit Track request", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+
+    await recordSnapshot(store, account(), subjectId, "instagram", profile({
+      displayName: "Instagram",
+      avatarUrl: "https://cdn.example.com/new-avatar.jpg",
+    }));
+
+    expect(store.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
+      displayName: "Instagram",
+      avatarUrl: "https://cdn.example.com/new-avatar.jpg",
+    });
+    expect(store.insertSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("does not clear a saved avatar when the upstream profile omits avatarUrl", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+
+    await recordSnapshot(store, account({
+      avatarUrl: "https://cdn.example.com/existing-avatar.jpg",
+    }), subjectId, "instagram", profile({ displayName: "Updated Name" }));
+
+    expect(store.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
+      displayName: "Updated Name",
+    });
+    expect(store.updateTrackedAccountProfile).not.toHaveBeenCalledWith(
+      accountId,
+      expect.objectContaining({ avatarUrl: expect.anything() }),
+    );
+  });
+
+  it("refreshes saved metadata when the same account is tracked again", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+
+    await recordSnapshot(store, account({
+      displayName: "Old Name",
+      avatarUrl: "https://cdn.example.com/old.jpg",
+    }), subjectId, "instagram", profile({
+      displayName: "New Name",
+      avatarUrl: "https://cdn.example.com/new.jpg",
+    }));
+
+    expect(store.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
+      displayName: "New Name",
+      avatarUrl: "https://cdn.example.com/new.jpg",
+    });
   });
 
   it("records a new snapshot when the follower count changes", async () => {

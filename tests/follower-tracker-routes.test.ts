@@ -29,6 +29,7 @@ const trackerStore = {
   findTrackedAccount: vi.fn(),
   createTrackedAccount: vi.fn(),
   countTrackedAccounts: vi.fn(),
+  updateTrackedAccountProfile: vi.fn(),
   getLatestSnapshot: vi.fn(),
   insertSnapshot: vi.fn(),
   listSnapshots: vi.fn(),
@@ -96,6 +97,8 @@ function trackedAccount() {
     id: accountId,
     billingSubjectId: subjectId,
     instagramHandle: "instagram",
+    displayName: "Instagram",
+    avatarUrl: "https://cdn.example.com/avatar.jpg",
     createdAt: "2026-09-01T00:00:00Z",
     updatedAt: "2026-09-01T00:00:00Z",
   };
@@ -123,6 +126,7 @@ describe("POST /api/follower-tracker", () => {
     trackerStore.findTrackedAccount.mockResolvedValue(null);
     trackerStore.countTrackedAccounts.mockResolvedValue(0);
     trackerStore.getLatestSnapshot.mockResolvedValue(null);
+    trackerStore.updateTrackedAccountProfile.mockResolvedValue(undefined);
     trackerStore.createTrackedAccount.mockResolvedValue(trackedAccount());
     trackerStore.insertSnapshot.mockResolvedValue(snapshotRow(1200, "2026-09-01T00:00:00Z"));
     trackerStore.listSnapshots.mockResolvedValue([snapshotRow(1200, "2026-09-01T00:00:00Z")]);
@@ -150,6 +154,24 @@ describe("POST /api/follower-tracker", () => {
       followersCount: 1200,
       followingCount: 5,
       postsCount: 10,
+    });
+  });
+
+  it("stores avatar and display name returned by the profile request", async () => {
+    vi.mocked(fetchInstagramProfile).mockResolvedValue({
+      ...profileResponse(),
+      profile: profile({
+        displayName: "Instagram",
+        avatarUrl: "https://cdn.example.com/avatar.jpg",
+      }),
+    });
+
+    const response = await postTracker(postRequest({ handle: "instagram" }));
+
+    expect(response.status).toBe(200);
+    expect(trackerStore.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
+      displayName: "Instagram",
+      avatarUrl: "https://cdn.example.com/avatar.jpg",
     });
   });
 
@@ -218,6 +240,8 @@ describe("GET /api/follower-tracker", () => {
     expect(body).toMatchObject({
       handle: "instagram",
       found: true,
+      displayName: "Instagram",
+      avatarUrl: "https://cdn.example.com/avatar.jpg",
       snapshotCount: 1,
     });
     expect(body.snapshots).toEqual([
@@ -245,6 +269,8 @@ describe("GET /api/follower-tracker/accounts", () => {
     billingStore.resolveCanonicalSubject.mockResolvedValue(subjectId);
     trackerStore.listTrackedAccounts.mockResolvedValue([{
       instagramHandle: "instagram",
+      displayName: "Instagram",
+      avatarUrl: "https://cdn.example.com/avatar.jpg",
       createdAt: "2026-09-01T00:00:00Z",
       latestSnapshot: {
         followersCount: 1_200,
@@ -263,6 +289,8 @@ describe("GET /api/follower-tracker/accounts", () => {
     expect(body).toEqual({
       accounts: [{
         handle: "instagram",
+        displayName: "Instagram",
+        avatarUrl: "https://cdn.example.com/avatar.jpg",
         trackedAt: "2026-09-01T00:00:00Z",
         latestFollowers: 1_200,
         lastCheckedAt: "2026-09-20T00:00:00Z",

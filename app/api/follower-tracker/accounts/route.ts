@@ -20,6 +20,8 @@ export async function GET(request: Request) {
     const trackedAccounts = await trackerStore.listTrackedAccounts(identity.subjectId);
     const accounts: TrackedAccountSummaryDto[] = trackedAccounts.map((account) => ({
       handle: account.instagramHandle,
+      displayName: account.displayName,
+      avatarUrl: account.avatarUrl,
       trackedAt: account.createdAt,
       latestFollowers: account.latestSnapshot?.followersCount ?? null,
       lastCheckedAt: account.latestSnapshot?.createdAt ?? null,

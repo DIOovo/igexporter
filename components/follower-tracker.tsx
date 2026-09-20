@@ -72,6 +72,8 @@ function isFollowerTrackerHistory(value: unknown): value is FollowerTrackerHisto
   return typeof value.handle === "string"
     && typeof value.isPro === "boolean"
     && value.found === true
+    && (typeof value.displayName === "string" || value.displayName === null)
+    && (typeof value.avatarUrl === "string" || value.avatarUrl === null)
     && typeof value.snapshotCount === "number"
     && Array.isArray(value.snapshots);
 }
@@ -80,6 +82,8 @@ function isTrackedAccountsResponse(value: unknown): value is { accounts: Tracked
   if (!isRecord(value) || !Array.isArray(value.accounts)) return false;
   return value.accounts.every((account) => isRecord(account)
     && typeof account.handle === "string"
+    && (typeof account.displayName === "string" || account.displayName === null)
+    && (typeof account.avatarUrl === "string" || account.avatarUrl === null)
     && typeof account.trackedAt === "string"
     && (typeof account.latestFollowers === "number" || account.latestFollowers === null)
     && (typeof account.lastCheckedAt === "string" || account.lastCheckedAt === null)
@@ -114,6 +118,42 @@ function formatSigned(value: number): string {
 
 function changeValue(snapshots: FollowerSnapshotDto[], durationMs: number): number | null {
   return computeChange(snapshots, durationMs);
+}
+
+function ProfileAvatar({
+  avatarUrl,
+  size = "large",
+}: {
+  avatarUrl: string | null | undefined;
+  size?: "small" | "large";
+}) {
+  const [failed, setFailed] = useState(false);
+  const imageClass = size === "small" ? "size-10" : "size-14";
+  const iconSize = size === "small" ? 40 : 56;
+
+  if (!avatarUrl || failed) {
+    return (
+      <UserCircle
+        aria-hidden
+        size={iconSize}
+        weight="duotone"
+        className="shrink-0 text-[var(--muted)]"
+      />
+    );
+  }
+
+  return (
+    // Remote Instagram/CDN URLs are intentionally rendered as-is and are not persisted locally.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={avatarUrl}
+      alt=""
+      aria-hidden="true"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className={`${imageClass} shrink-0 rounded-full border border-[var(--line)] object-cover`}
+    />
+  );
 }
 
 function GrowthChart({ snapshots }: { snapshots: FollowerSnapshotDto[] }) {
@@ -341,11 +381,12 @@ export function FollowerTracker() {
 
   const busy = phase === "loading" || historyLoadingHandle !== null;
   const liveProfile = result && "profile" in result ? result.profile : null;
+  const savedProfile = result && !("profile" in result) ? result : null;
   const latestSnapshot = result?.snapshots.at(-1) ?? null;
   const profile = result ? {
     username: liveProfile?.username ?? result.handle,
-    displayName: liveProfile?.displayName,
-    avatarUrl: liveProfile?.avatarUrl,
+    displayName: liveProfile?.displayName ?? savedProfile?.displayName ?? undefined,
+    avatarUrl: liveProfile?.avatarUrl ?? savedProfile?.avatarUrl ?? undefined,
     followersCount: liveProfile?.followersCount ?? latestSnapshot?.followers ?? null,
     followingCount: liveProfile?.followingCount ?? latestSnapshot?.following ?? null,
     postsCount: liveProfile?.postsCount ?? latestSnapshot?.posts ?? null,
@@ -406,16 +447,22 @@ export function FollowerTracker() {
           <div className="mt-3 divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
             {trackedAccounts.map((account) => (
               <div key={account.handle} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                <div className="min-w-0">
-                  <p className="truncate font-semibold text-[var(--text)]">@{account.handle}</p>
-                  <p className="mt-1 text-sm text-[var(--muted)]">
-                    {account.latestFollowers === null
-                      ? "No snapshots yet"
-                      : `${numberFormatter.format(account.latestFollowers)} followers`}
-                    {account.lastCheckedAt
-                      ? ` · Last checked ${dateFormatter.format(new Date(account.lastCheckedAt))}`
-                      : ""}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <ProfileAvatar key={account.avatarUrl ?? "fallback"} avatarUrl={account.avatarUrl} size="small" />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-[var(--text)]">@{account.handle}</p>
+                    {account.displayName ? (
+                      <p className="truncate text-sm text-[var(--muted)]">{account.displayName}</p>
+                    ) : null}
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      {account.latestFollowers === null
+                        ? "No snapshots yet"
+                        : `${numberFormatter.format(account.latestFollowers)} followers`}
+                      {account.lastCheckedAt
+                        ? ` · Last checked ${dateFormatter.format(new Date(account.lastCheckedAt))}`
+                        : ""}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -452,9 +499,7 @@ export function FollowerTracker() {
         <div className="mt-8 space-y-6">
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
             <div className="flex items-center gap-4">
-              {profile.avatarUrl
-                ? <img src={profile.avatarUrl} alt="" aria-hidden="true" className="size-14 shrink-0 rounded-full border border-[var(--line)] object-cover" />
-                : <UserCircle aria-hidden size={56} weight="duotone" className="shrink-0 text-[var(--muted)]" />}
+              <ProfileAvatar key={profile.avatarUrl ?? "fallback"} avatarUrl={profile.avatarUrl} />
               <div className="min-w-0">
                 <p className="truncate font-semibold text-[var(--text)]">@{profile.username}</p>
                 {profile.displayName && (

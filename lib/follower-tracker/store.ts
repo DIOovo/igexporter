@@ -34,6 +34,8 @@ interface AccountRow {
   id: string;
   billing_subject_id: string;
   instagram_handle: string;
+  display_name: string | null;
+  avatar_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -52,6 +54,8 @@ function mapAccount(row: AccountRow): TrackedAccount {
     id: row.id,
     billingSubjectId: row.billing_subject_id,
     instagramHandle: row.instagram_handle,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -73,7 +77,7 @@ export class FollowerTrackerStoreImpl {
 
   async findTrackedAccount(subjectId: string, handle: string): Promise<TrackedAccount | null> {
     const result = await this.admin.from("tracked_accounts")
-      .select("id,billing_subject_id,instagram_handle,created_at,updated_at")
+      .select("id,billing_subject_id,instagram_handle,display_name,avatar_url,created_at,updated_at")
       .eq("billing_subject_id", subjectId)
       .eq("instagram_handle", handle)
       .maybeSingle();
@@ -84,7 +88,7 @@ export class FollowerTrackerStoreImpl {
   async createTrackedAccount(subjectId: string, handle: string): Promise<TrackedAccount> {
     const inserted = await this.admin.from("tracked_accounts")
       .insert({ billing_subject_id: subjectId, instagram_handle: handle })
-      .select("id,billing_subject_id,instagram_handle,created_at,updated_at")
+      .select("id,billing_subject_id,instagram_handle,display_name,avatar_url,created_at,updated_at")
       .single();
     if (!inserted.error && inserted.data) return mapAccount(inserted.data as AccountRow);
     if (inserted.error?.code !== "23505") {
@@ -103,15 +107,36 @@ export class FollowerTrackerStoreImpl {
     return result.count ?? 0;
   }
 
+  async updateTrackedAccountProfile(
+    accountId: string,
+    profile: { displayName?: string; avatarUrl?: string },
+  ): Promise<void> {
+    const metadata = {
+      ...(profile.displayName ? { display_name: profile.displayName } : {}),
+      ...(profile.avatarUrl ? { avatar_url: profile.avatarUrl } : {}),
+    };
+    if (Object.keys(metadata).length === 0) return;
+
+    const result = await this.admin.from("tracked_accounts")
+      .update({ ...metadata, updated_at: new Date().toISOString() })
+      .eq("id", accountId)
+      .select("id")
+      .maybeSingle();
+    fail(result.error, "Tracked account profile could not be updated.");
+    if (!result.data) throw new Error("Tracked account profile could not be updated.");
+  }
+
   async listTrackedAccounts(subjectId: string): Promise<TrackedAccountSummary[]> {
     const accountsResult = await this.admin.from("tracked_accounts")
-      .select("id,instagram_handle,created_at")
+      .select("id,instagram_handle,display_name,avatar_url,created_at")
       .eq("billing_subject_id", subjectId);
     fail(accountsResult.error, "Tracked accounts could not be loaded.");
 
     const accounts = (accountsResult.data ?? []) as Array<{
       id: string;
       instagram_handle: string;
+      display_name: string | null;
+      avatar_url: string | null;
       created_at: string;
     }>;
     const summaries = await Promise.all(accounts.map(async (account) => {
@@ -128,6 +153,8 @@ export class FollowerTrackerStoreImpl {
 
       return {
         instagramHandle: account.instagram_handle,
+        displayName: account.display_name,
+        avatarUrl: account.avatar_url,
         createdAt: account.created_at,
         latestSnapshot: latest ? {
           followersCount: latest.followers_count,
