@@ -11,6 +11,7 @@ import type {
   BuyerIdentityObservation,
   BillingMode,
   BillingStatus,
+  CancellableWaffoSubscription,
   CheckoutReference,
   PaymentEventClaim,
   RowReservation,
@@ -20,6 +21,20 @@ export class BillingConfigurationError extends Error {
   constructor() {
     super("Durable billing storage is not configured.");
     this.name = "BillingConfigurationError";
+  }
+}
+
+export class NoActiveSubscriptionError extends Error {
+  constructor() {
+    super("No active subscription is available to cancel.");
+    this.name = "NoActiveSubscriptionError";
+  }
+}
+
+export class AmbiguousSubscriptionError extends Error {
+  constructor() {
+    super("Multiple active subscriptions require support review.");
+    this.name = "AmbiguousSubscriptionError";
   }
 }
 
@@ -338,6 +353,36 @@ export class SupabaseBillingStore {
     return result.data?.status ?? null;
   }
 
+  async findCancellableWaffoSubscription(
+    subjectId: string,
+  ): Promise<CancellableWaffoSubscription> {
+    const result = await this.admin.from("subscriptions")
+      .select("provider_subscription_id,status,current_period_end")
+      .eq("billing_subject_id", subjectId)
+      .eq("provider", "waffo")
+      .eq("product_key", "subscription")
+      .eq("status", "active")
+      .limit(2);
+    fail(result.error, "Subscription state could not be loaded.");
+
+    const subscriptions = result.data ?? [];
+    if (subscriptions.length === 0) throw new NoActiveSubscriptionError();
+    if (subscriptions.length > 1) throw new AmbiguousSubscriptionError();
+
+    const subscription = subscriptions[0];
+    if (
+      typeof subscription.provider_subscription_id !== "string"
+      || subscription.provider_subscription_id.trim().length === 0
+    ) {
+      throw new Error("Subscription state is invalid.");
+    }
+    return {
+      providerSubscriptionId: subscription.provider_subscription_id,
+      status: "active",
+      currentPeriodEnd: subscription.current_period_end ?? null,
+    };
+  }
+
   async markCheckoutStatus(referenceId: string, status: "completed" | "failed" | "refunded"): Promise<void> {
     const result = await this.admin.from("checkout_references").update({
       status,
@@ -436,6 +481,7 @@ export type BillingStore = Pick<SupabaseBillingStore,
   | "insertGrant"
   | "syncSubscription"
   | "getSubscriptionStatus"
+  | "findCancellableWaffoSubscription"
   | "markCheckoutStatus"
   | "recordRefund"
   | "reserveRows"

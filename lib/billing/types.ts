@@ -13,6 +13,12 @@ export interface BillingStatus {
   paymentProcessing: boolean;
 }
 
+export interface CancellableWaffoSubscription {
+  providerSubscriptionId: string;
+  status: "active";
+  currentPeriodEnd: string | null;
+}
+
 export interface CheckoutReference {
   id: string;
   billingSubjectId: string;

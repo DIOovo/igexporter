@@ -100,6 +100,28 @@ describe("GET /api/billing/status", () => {
       remainingRows: 6_800,
     });
   });
+
+  it("returns a scheduled cancellation with its unchanged billing period end", async () => {
+    getStatus.mockResolvedValue({
+      plan: "subscription",
+      subscriptionStatus: "canceling",
+      remainingRows: 7_250,
+      totalRows: 8_100,
+      billingPeriodEnd: "2026-10-09T00:00:00.000Z",
+      paymentConfirmed: true,
+      paymentProcessing: false,
+    });
+
+    const response = await GET(new Request("http://localhost/api/billing/status"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      plan: "subscription",
+      subscriptionStatus: "canceling",
+      billingPeriodEnd: "2026-10-09T00:00:00.000Z",
+      remainingRows: 7_250,
+    });
+  });
 });
 
 describe("payment success page safety", () => {

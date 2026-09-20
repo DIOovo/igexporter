@@ -8,6 +8,7 @@ import {
   isBillingStatus,
 } from "@/lib/export-credits";
 import type { BillingStatus } from "@/lib/billing/types";
+import { SubscriptionManagement } from "@/components/subscription-management";
 
 export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
   const [status, setStatus] = useState<BillingStatus | null>(null);
@@ -73,6 +74,18 @@ export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
           </p>
         ) : null}
       </div>
+      {status ? (
+        <SubscriptionManagement
+          status={status}
+          onStatusChange={(subscriptionStatus, billingPeriodEnd) => {
+            setStatus((current) => current ? {
+              ...current,
+              subscriptionStatus,
+              billingPeriodEnd,
+            } : current);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
