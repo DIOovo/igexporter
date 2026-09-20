@@ -7,12 +7,14 @@ import {
   ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
 import Image from "next/image";
+import Link from "next/link";
 
 import { InstagramExporter } from "@/components/instagram-exporter";
 import { PricingSection } from "@/components/pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import { faqItems } from "@/lib/faq";
+import { homepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
 
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
@@ -24,9 +26,14 @@ const longFormParagraphs = [
 export default function Home() {
   return (
     <main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homepageStructuredData) }}
+      />
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <SiteLogo />
         <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm font-medium text-[var(--muted)]">
+          <Link href="/follower-tracker" className="focus-ring transition hover:text-[var(--text)]">Follower Tracker</Link>
           <a href="#pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</a>
           <a href="#credits" className="focus-ring transition hover:text-[var(--text)]">Credits</a>
           <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>

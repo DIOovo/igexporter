@@ -37,7 +37,7 @@ describe("legal pages", () => {
     const entries = sitemap();
     const paths = entries.map((entry) => new URL(entry.url).pathname);
 
-    expect(paths).toEqual(["/", "/terms", "/privacy"]);
+    expect(paths).toEqual(["/", "/follower-tracker", "/following-viewer", "/terms", "/privacy"]);
     expect(entries.every((entry) => entry.url.startsWith("https://"))).toBe(true);
   });
 
