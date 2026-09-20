@@ -34,9 +34,12 @@ declare global {
 interface TurnstileWidgetProps {
   siteKey: string;
   onTokenChange: (token: string | null) => void;
+  action?: string;
+  copy?: Partial<Record<WidgetState, string>>;
 }
 
-function stateCopy(state: WidgetState): string {
+function stateCopy(state: WidgetState, copy?: Partial<Record<WidgetState, string>>): string {
+  if (copy?.[state]) return copy[state];
   if (state === "verified") return "Verification complete. You can start the export.";
   if (state === "expired") return "Verification expired. Complete the refreshed challenge.";
   if (state === "error") return "Verification could not load. Refresh the page and try again.";
@@ -44,7 +47,12 @@ function stateCopy(state: WidgetState): string {
   return "Loading bot protection...";
 }
 
-export function TurnstileWidget({ siteKey, onTokenChange }: TurnstileWidgetProps) {
+export function TurnstileWidget({
+  siteKey,
+  onTokenChange,
+  action = TURNSTILE_EXPORT_ACTION,
+  copy,
+}: TurnstileWidgetProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenChangeRef = useRef(onTokenChange);
@@ -60,7 +68,7 @@ export function TurnstileWidget({ siteKey, onTokenChange }: TurnstileWidgetProps
     try {
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        action: TURNSTILE_EXPORT_ACTION,
+        action,
         theme: "auto",
         size: "flexible",
         retry: "auto",
@@ -87,7 +95,7 @@ export function TurnstileWidget({ siteKey, onTokenChange }: TurnstileWidgetProps
       onTokenChangeRef.current(null);
       setState("error");
     }
-  }, [siteKey]);
+  }, [action, siteKey]);
 
   useEffect(() => {
     return () => {
@@ -112,7 +120,7 @@ export function TurnstileWidget({ siteKey, onTokenChange }: TurnstileWidgetProps
       />
       <div ref={containerRef} className="min-h-[65px] w-full" />
       <p id="turnstile-help" role="status" className="mt-2 text-sm leading-6 text-[var(--muted)]">
-        {stateCopy(state)}
+        {stateCopy(state, copy)}
       </p>
     </div>
   );
