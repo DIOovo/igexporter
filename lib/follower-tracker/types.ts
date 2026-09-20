@@ -50,3 +50,21 @@ export interface FollowerTrackerHistory {
   snapshotCount: number;
   snapshots: FollowerSnapshotDto[];
 }
+
+export interface TrackedAccountSummary {
+  instagramHandle: string;
+  createdAt: string;
+  latestSnapshot: {
+    followersCount: number;
+    createdAt: string;
+  } | null;
+  snapshotCount: number;
+}
+
+export interface TrackedAccountSummaryDto {
+  handle: string;
+  trackedAt: string;
+  latestFollowers: number | null;
+  lastCheckedAt: string | null;
+  snapshotCount: number;
+}

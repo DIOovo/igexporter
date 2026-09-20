@@ -14,7 +14,7 @@ import {
 
 import { FollowerTracker } from "@/components/follower-tracker";
 import { FollowerTrackerCta } from "@/components/follower-tracker-cta";
-import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
+import { FollowerTrackerProPlan } from "@/components/follower-tracker-pro-plan";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import {
@@ -196,10 +196,10 @@ export default function FollowerTrackerPage() {
             <ul className="flex-1 space-y-2 text-sm leading-6 text-[var(--muted)]">
               <li>Track multiple public accounts</li>
               <li>Export snapshot history to CSV</li>
-              <li className="pt-2 font-medium text-[var(--text)]">Includes {pro.allowanceLabel.toLowerCase()}</li>
+              <li className="pt-2 font-medium text-[var(--text)]">8,000 data rows/month for follower &amp; following research</li>
             </ul>
             <div className="mt-7">
-              <PricingCheckoutButton plan="subscription" label="Upgrade to Pro" emphasized />
+              <FollowerTrackerProPlan />
             </div>
           </article>
         </div>

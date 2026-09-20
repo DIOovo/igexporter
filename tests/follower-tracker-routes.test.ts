@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getTrackerExport } from "@/app/api/follower-tracker/export/route";
+import { GET as getTrackedAccounts } from "@/app/api/follower-tracker/accounts/route";
 import { GET as getTracker, POST as postTracker } from "@/app/api/follower-tracker/route";
 import { getServerConfig } from "@/lib/config";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
@@ -31,6 +32,7 @@ const trackerStore = {
   getLatestSnapshot: vi.fn(),
   insertSnapshot: vi.fn(),
   listSnapshots: vi.fn(),
+  listTrackedAccounts: vi.fn(),
 };
 
 vi.mock("@/lib/billing/store", async (importOriginal) => {
@@ -233,6 +235,52 @@ describe("GET /api/follower-tracker", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ found: false, snapshotCount: 0 });
+  });
+});
+
+describe("GET /api/follower-tracker/accounts", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    billingStore.ensureBillingSubject.mockResolvedValue(undefined);
+    billingStore.resolveCanonicalSubject.mockResolvedValue(subjectId);
+    trackerStore.listTrackedAccounts.mockResolvedValue([{
+      instagramHandle: "instagram",
+      createdAt: "2026-09-01T00:00:00Z",
+      latestSnapshot: {
+        followersCount: 1_200,
+        createdAt: "2026-09-20T00:00:00Z",
+      },
+      snapshotCount: 3,
+    }]);
+  });
+
+  it("lists only the canonical subject's accounts without exposing database identity fields", async () => {
+    const response = await getTrackedAccounts(getRequest("/api/follower-tracker/accounts"));
+
+    expect(response.status).toBe(200);
+    expect(trackerStore.listTrackedAccounts).toHaveBeenCalledWith(subjectId);
+    const body = await response.json();
+    expect(body).toEqual({
+      accounts: [{
+        handle: "instagram",
+        trackedAt: "2026-09-01T00:00:00Z",
+        latestFollowers: 1_200,
+        lastCheckedAt: "2026-09-20T00:00:00Z",
+        snapshotCount: 3,
+      }],
+    });
+    expect(JSON.stringify(body)).not.toMatch(/billing_subject_id|tracked_account_id|accountId|subjectId/);
+    expect(fetchInstagramProfile).not.toHaveBeenCalled();
+  });
+
+  it("returns an empty array when the current subject has no tracked accounts", async () => {
+    trackerStore.listTrackedAccounts.mockResolvedValue([]);
+
+    const response = await getTrackedAccounts(getRequest("/api/follower-tracker/accounts"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ accounts: [] });
+    expect(fetchInstagramProfile).not.toHaveBeenCalled();
   });
 });
 

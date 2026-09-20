@@ -13,7 +13,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   CHANGE_WINDOWS,
@@ -21,7 +21,9 @@ import {
 } from "@/lib/follower-tracker/changes";
 import type {
   FollowerSnapshotDto,
+  FollowerTrackerHistory,
   FollowerTrackerState,
+  TrackedAccountSummaryDto,
 } from "@/lib/follower-tracker/types";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 
@@ -63,6 +65,25 @@ function isFollowerTrackerState(value: unknown): value is FollowerTrackerState {
   if (!isRecord(value.profile) || typeof value.profile.username !== "string") return false;
   if (!Array.isArray(value.snapshots)) return false;
   return true;
+}
+
+function isFollowerTrackerHistory(value: unknown): value is FollowerTrackerHistory {
+  if (!isRecord(value)) return false;
+  return typeof value.handle === "string"
+    && typeof value.isPro === "boolean"
+    && value.found === true
+    && typeof value.snapshotCount === "number"
+    && Array.isArray(value.snapshots);
+}
+
+function isTrackedAccountsResponse(value: unknown): value is { accounts: TrackedAccountSummaryDto[] } {
+  if (!isRecord(value) || !Array.isArray(value.accounts)) return false;
+  return value.accounts.every((account) => isRecord(account)
+    && typeof account.handle === "string"
+    && typeof account.trackedAt === "string"
+    && (typeof account.latestFollowers === "number" || account.latestFollowers === null)
+    && (typeof account.lastCheckedAt === "string" || account.lastCheckedAt === null)
+    && typeof account.snapshotCount === "number");
 }
 
 async function readTrackerError(response: Response): Promise<{
@@ -168,10 +189,34 @@ function GrowthChart({ snapshots }: { snapshots: FollowerSnapshotDto[] }) {
 export function FollowerTracker() {
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
-  const [result, setResult] = useState<FollowerTrackerState | null>(null);
+  const [result, setResult] = useState<FollowerTrackerState | FollowerTrackerHistory | null>(null);
+  const [trackedAccounts, setTrackedAccounts] = useState<TrackedAccountSummaryDto[]>([]);
+  const [historyLoadingHandle, setHistoryLoadingHandle] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const inFlightRef = useRef(false);
+
+  const fetchTrackedAccounts = useCallback(async (): Promise<TrackedAccountSummaryDto[] | null> => {
+    try {
+      const response = await fetch("/api/follower-tracker/accounts", { cache: "no-store" });
+      if (!response.ok) return null;
+      const payload: unknown = await response.json();
+      return isTrackedAccountsResponse(payload) ? payload.accounts : null;
+    } catch {
+      // The list is supplementary and must not block the tracking workflow.
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchTrackedAccounts().then((accounts) => {
+      if (!cancelled && accounts) setTrackedAccounts(accounts);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchTrackedAccounts]);
 
   function resetResult() {
     setResult(null);
@@ -230,6 +275,9 @@ export function FollowerTracker() {
       }
       setResult(payload);
       setPhase("ready");
+      void fetchTrackedAccounts().then((accounts) => {
+        if (accounts) setTrackedAccounts(accounts);
+      });
       if (payload.snapshotCreated) {
         trackTrackerEvent("follower_tracker_snapshot_created", {
           plan: planLabel(payload.isPro),
@@ -241,6 +289,38 @@ export function FollowerTracker() {
       setResult(null);
       setPhase("error");
     } finally {
+      inFlightRef.current = false;
+    }
+  }
+
+  async function handleViewHistory(handle: string) {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    setHistoryLoadingHandle(handle);
+    setErrorMessage(null);
+    setUpgradeRequired(false);
+
+    try {
+      const response = await fetch(
+        `/api/follower-tracker?handle=${encodeURIComponent(handle)}`,
+        { method: "GET", cache: "no-store" },
+      );
+      if (!response.ok) {
+        const error = await readTrackerError(response);
+        throw new Error(error.message);
+      }
+      const payload: unknown = await response.json();
+      if (!isFollowerTrackerHistory(payload)) {
+        throw new Error("The saved history response was invalid. Please try again.");
+      }
+      setInput(handle);
+      setResult(payload);
+      setPhase("ready");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Saved history could not be loaded.");
+      setPhase("error");
+    } finally {
+      setHistoryLoadingHandle(null);
       inFlightRef.current = false;
     }
   }
@@ -259,9 +339,18 @@ export function FollowerTracker() {
     document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
   }
 
-  const busy = phase === "loading";
-  const profile = result?.profile;
-  const firstSnapshot = result?.firstSnapshot ?? false;
+  const busy = phase === "loading" || historyLoadingHandle !== null;
+  const liveProfile = result && "profile" in result ? result.profile : null;
+  const latestSnapshot = result?.snapshots.at(-1) ?? null;
+  const profile = result ? {
+    username: liveProfile?.username ?? result.handle,
+    displayName: liveProfile?.displayName,
+    avatarUrl: liveProfile?.avatarUrl,
+    followersCount: liveProfile?.followersCount ?? latestSnapshot?.followers ?? null,
+    followingCount: liveProfile?.followingCount ?? latestSnapshot?.following ?? null,
+    postsCount: liveProfile?.postsCount ?? latestSnapshot?.posts ?? null,
+  } : null;
+  const firstSnapshot = result && "firstSnapshot" in result ? result.firstSnapshot : false;
 
   return (
     <div className="mt-7 w-full max-w-2xl">
@@ -308,6 +397,39 @@ export function FollowerTracker() {
           </div>
         )}
       </form>
+
+      {trackedAccounts.length > 0 && (
+        <section aria-labelledby="tracked-accounts-heading" className="mt-6">
+          <h2 id="tracked-accounts-heading" className="text-lg font-semibold tracking-tight">
+            Tracked Accounts
+          </h2>
+          <div className="mt-3 divide-y divide-[var(--line)] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+            {trackedAccounts.map((account) => (
+              <div key={account.handle} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[var(--text)]">@{account.handle}</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    {account.latestFollowers === null
+                      ? "No snapshots yet"
+                      : `${numberFormatter.format(account.latestFollowers)} followers`}
+                    {account.lastCheckedAt
+                      ? ` · Last checked ${dateFormatter.format(new Date(account.lastCheckedAt))}`
+                      : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void handleViewHistory(account.handle)}
+                  className="focus-ring self-start text-sm font-semibold text-[var(--accent-strong)] underline-offset-4 transition hover:underline disabled:cursor-not-allowed disabled:opacity-60 dark:text-[var(--accent)] sm:self-auto"
+                >
+                  {historyLoadingHandle === account.handle ? "Loading history" : "View history"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {upgradeRequired && (
         <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
@@ -478,7 +600,9 @@ export function FollowerTracker() {
       {busy && (
         <div className="mt-6 flex items-center justify-center gap-2 text-sm text-[var(--muted)]">
           <SpinnerGap aria-hidden size={18} weight="bold" className="animate-spin" />
-          Checking the profile and recording a snapshot…
+          {historyLoadingHandle
+            ? `Loading @${historyLoadingHandle} history…`
+            : "Checking the profile and recording a snapshot…"}
         </div>
       )}
     </div>

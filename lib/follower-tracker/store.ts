@@ -2,7 +2,11 @@ import "server-only";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import type { FollowerSnapshot, TrackedAccount } from "@/lib/follower-tracker/types";
+import type {
+  FollowerSnapshot,
+  TrackedAccount,
+  TrackedAccountSummary,
+} from "@/lib/follower-tracker/types";
 
 export class FollowerTrackerConfigurationError extends Error {
   constructor() {
@@ -97,6 +101,47 @@ export class FollowerTrackerStoreImpl {
       .eq("billing_subject_id", subjectId);
     fail(result.error, "Tracked accounts could not be counted.");
     return result.count ?? 0;
+  }
+
+  async listTrackedAccounts(subjectId: string): Promise<TrackedAccountSummary[]> {
+    const accountsResult = await this.admin.from("tracked_accounts")
+      .select("id,instagram_handle,created_at")
+      .eq("billing_subject_id", subjectId);
+    fail(accountsResult.error, "Tracked accounts could not be loaded.");
+
+    const accounts = (accountsResult.data ?? []) as Array<{
+      id: string;
+      instagram_handle: string;
+      created_at: string;
+    }>;
+    const summaries = await Promise.all(accounts.map(async (account) => {
+      const snapshotsResult = await this.admin.from("follower_snapshots")
+        .select("followers_count,created_at", { count: "exact" })
+        .eq("tracked_account_id", account.id)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      fail(snapshotsResult.error, "Tracked account snapshots could not be loaded.");
+      const latest = snapshotsResult.data?.[0] as {
+        followers_count: number;
+        created_at: string;
+      } | undefined;
+
+      return {
+        instagramHandle: account.instagram_handle,
+        createdAt: account.created_at,
+        latestSnapshot: latest ? {
+          followersCount: latest.followers_count,
+          createdAt: latest.created_at,
+        } : null,
+        snapshotCount: snapshotsResult.count ?? 0,
+      };
+    }));
+
+    return summaries.sort((left, right) => {
+      const leftDate = left.latestSnapshot?.createdAt ?? left.createdAt;
+      const rightDate = right.latestSnapshot?.createdAt ?? right.createdAt;
+      return new Date(rightDate).getTime() - new Date(leftDate).getTime();
+    });
   }
 
   async getLatestSnapshot(accountId: string): Promise<FollowerSnapshot | null> {
