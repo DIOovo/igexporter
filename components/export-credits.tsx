@@ -44,29 +44,31 @@ export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
     <section
       aria-labelledby="export-credits-heading"
       aria-live="polite"
-      className="mt-4 border-t border-[var(--line)] pt-4"
+      className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-4 sm:px-5"
     >
-      <div className="flex min-h-11 items-center gap-3">
-        <Rows aria-hidden size={22} weight="duotone" className="shrink-0 text-[var(--accent)]" />
-        <div className="min-w-0 flex-1">
-          <h2 id="export-credits-heading" className="text-sm font-semibold text-[var(--text)]">
-            Export Credits
-          </h2>
-          {presentation ? (
-            <p className="mt-0.5 text-sm tabular-nums text-[var(--muted)]">
-              {presentation.rowsLabel}
-            </p>
-          ) : unavailable ? (
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
-              <WarningCircle aria-hidden size={16} className="shrink-0" />
-              Credits temporarily unavailable
-            </p>
-          ) : (
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
-              <SpinnerGap aria-hidden size={16} className="shrink-0 animate-spin" />
-              Checking available rows
-            </p>
-          )}
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <Rows aria-hidden size={22} weight="duotone" className="shrink-0 text-[var(--accent)]" />
+          <div className="min-w-0">
+            <h2 id="export-credits-heading" className="text-sm font-semibold text-[var(--text)]">
+              Export Credits
+            </h2>
+            {presentation ? (
+              <p className="mt-0.5 text-sm tabular-nums text-[var(--muted)]">
+                {presentation.rowsLabel}
+              </p>
+            ) : unavailable ? (
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
+                <WarningCircle aria-hidden size={16} className="shrink-0" />
+                Credits temporarily unavailable
+              </p>
+            ) : (
+              <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
+                <SpinnerGap aria-hidden size={16} className="shrink-0 animate-spin" />
+                Checking available rows
+              </p>
+            )}
+          </div>
         </div>
         {presentation?.planLabel ? (
           <p className="shrink-0 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-strong)] dark:text-[var(--accent)]">

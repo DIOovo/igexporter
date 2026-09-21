@@ -229,7 +229,7 @@ export function InstagramExporter() {
       : "Start export";
 
   return (
-    <div className="mt-7 w-full max-w-xl">
+    <div className="mx-auto mt-7 w-full max-w-2xl">
       <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
         <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
           Instagram username

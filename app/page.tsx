@@ -48,10 +48,10 @@ export default function Home() {
               Check a public profile, review estimated credits, then export Instagram followers to CSV with no login required.
             </p>
           </div>
-          <div className="mx-auto [&>div]:max-w-2xl">
+          <div className="mx-auto max-w-2xl">
             <InstagramExporter />
           </div>
-          <p className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
+          <p className="mx-auto mt-7 max-w-2xl text-center text-sm leading-6 text-[var(--muted)]">
             Public profiles only · Clean CSV export · No Instagram login required
           </p>
         </div>
