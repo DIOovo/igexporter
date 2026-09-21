@@ -38,14 +38,19 @@ describe("restore-access helpers", () => {
 });
 
 describe("restore access UI", () => {
-  it("exposes a low-interference entry from the pricing section only", async () => {
-    const [pricing, home] = await Promise.all([
+  it("reuses the same low-interference recovery entry across all three pricing sections", async () => {
+    const [pricing, home, followerTracker, followingViewer] = await Promise.all([
       readFile(new URL("../components/pricing-section.tsx", import.meta.url), "utf8"),
       readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/follower-tracker/page.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/following-viewer/page.tsx", import.meta.url), "utf8"),
     ]);
 
-    expect(pricing).toContain("<RestoreAccess />");
-    expect(pricing).toContain("Already purchased?");
+    for (const source of [pricing, followerTracker, followingViewer]) {
+      expect(source).toContain('import { RestoreAccess } from "@/components/restore-access";');
+      expect(source).toContain("<RestoreAccess />");
+      expect(source).toContain("Already purchased?");
+    }
     expect(pricing).not.toMatch(/<p[^>]*>[\s\S]*?<RestoreAccess \/>[\s\S]*?<\/p>/);
     // The entry must not become a homepage hero CTA.
     expect(home).not.toContain("Restore access");

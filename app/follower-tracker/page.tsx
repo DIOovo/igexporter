@@ -15,6 +15,7 @@ import {
 import { FollowerTracker } from "@/components/follower-tracker";
 import { FollowerTrackerCta } from "@/components/follower-tracker-cta";
 import { FollowerTrackerProPlan } from "@/components/follower-tracker-pro-plan";
+import { RestoreAccess } from "@/components/restore-access";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import {
@@ -202,6 +203,9 @@ export default function FollowerTrackerPage() {
               <FollowerTrackerProPlan />
             </div>
           </article>
+        </div>
+        <div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
+          <span>Already purchased?</span> <RestoreAccess />
         </div>
       </section>
 

@@ -15,7 +15,9 @@ import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { ExportCredits } from "@/components/export-credits";
+import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
 import { toExportView } from "@/lib/export-jobs/view";
 import { useExportController } from "@/lib/export-jobs/use-export-controller";
@@ -36,12 +38,12 @@ function trackUsageEvent(name: UsageEvent) {
   }
 }
 
-async function readError(response: Response): Promise<string> {
+async function readError(response: Response): Promise<{ code?: string; message: string }> {
   try {
     const payload = await response.json() as ErrorResponse;
-    return payload.error.message;
+    return { code: payload.error.code, message: payload.error.message };
   } catch {
-    return "The request could not be completed. Please try again.";
+    return { message: "The request could not be completed. Please try again." };
   }
 }
 
@@ -50,6 +52,7 @@ export function InstagramExporter() {
   const [profilePhase, setProfilePhase] = useState<ProfilePhase>("idle");
   const [profileResponse, setProfileResponse] = useState<ProfileResponse | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileErrorCode, setProfileErrorCode] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
@@ -123,6 +126,7 @@ export function InstagramExporter() {
   function clearResult() {
     setProfileResponse(null);
     setProfileError(null);
+    setProfileErrorCode(null);
     setTurnstileToken(null);
     setTurnstileReset((value) => value + 1);
     setProfilePhase("idle");
@@ -140,6 +144,7 @@ export function InstagramExporter() {
     event.preventDefault();
     if (profileInFlightRef.current) return;
     setProfileError(null);
+    setProfileErrorCode(null);
 
     let handle: string;
     try {
@@ -166,7 +171,11 @@ export function InstagramExporter() {
         body: JSON.stringify({ handle }),
       });
 
-      if (!response.ok) throw new Error(await readError(response));
+      if (!response.ok) {
+        const error = await readError(response);
+        setProfileErrorCode(error.code ?? null);
+        throw new Error(error.message);
+      }
       const payload: unknown = await response.json();
       if (!isProfileResponse(payload)) {
         throw new Error("The profile response was invalid. Please try again.");
@@ -253,12 +262,14 @@ export function InstagramExporter() {
         <p id="handle-help" className="text-sm leading-6 text-[var(--muted)]">
           Start with a free profile check. Followers are not fetched until you confirm.
         </p>
-        {profileError && (
+        {profileError && isLiveDataUnavailable(profileErrorCode) ? (
+          <LiveDataUnavailableNotice id="handle-error" />
+        ) : profileError ? (
           <p id="handle-error" role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
             <WarningCircle aria-hidden size={19} weight="fill" className="mt-0.5 shrink-0" />
             {profileError}
           </p>
-        )}
+        ) : null}
       </form>
 
       <ExportCredits refreshKey={creditsRefreshKey} />

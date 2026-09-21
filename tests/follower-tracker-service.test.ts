@@ -11,6 +11,7 @@ import type { InstagramProfile } from "@/types/instagram";
 
 const subjectId = "11111111-1111-4111-8111-111111111111";
 const accountId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+const september20 = new Date("2026-09-20T12:00:00.000Z");
 
 function account(overrides: Partial<TrackedAccount> = {}): TrackedAccount {
   return {
@@ -109,7 +110,7 @@ describe("recordSnapshot", () => {
     store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
     store.createTrackedAccount.mockResolvedValue(account());
 
-    const result = await recordSnapshot(store, null, subjectId, "instagram", profile());
+    const result = await recordSnapshot(store, null, subjectId, "instagram", profile(), september20);
 
     expect(store.createTrackedAccount).toHaveBeenCalledWith(subjectId, "instagram");
     expect(store.updateTrackedAccountProfile).not.toHaveBeenCalled();
@@ -122,12 +123,12 @@ describe("recordSnapshot", () => {
     expect(result.snapshots).toHaveLength(1);
   });
 
-  it("dedupes an unchanged snapshot and reports no new snapshot", async () => {
+  it("dedupes an unchanged snapshot on the same UTC calendar day", async () => {
     const store = makeStore();
-    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
-    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:01:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-20T00:01:00Z")]);
 
-    const result = await recordSnapshot(store, account(), subjectId, "instagram", profile());
+    const result = await recordSnapshot(store, account(), subjectId, "instagram", profile(), september20);
 
     expect(store.insertSnapshot).not.toHaveBeenCalled();
     expect(result.snapshotCreated).toBe(false);
@@ -136,13 +137,13 @@ describe("recordSnapshot", () => {
 
   it("persists profile metadata returned by an explicit Track request", async () => {
     const store = makeStore();
-    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
-    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:00:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-20T00:00:00Z")]);
 
     await recordSnapshot(store, account(), subjectId, "instagram", profile({
       displayName: "Instagram",
       avatarUrl: "https://cdn.example.com/new-avatar.jpg",
-    }));
+    }), september20);
 
     expect(store.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
       displayName: "Instagram",
@@ -153,12 +154,12 @@ describe("recordSnapshot", () => {
 
   it("does not clear a saved avatar when the upstream profile omits avatarUrl", async () => {
     const store = makeStore();
-    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
-    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:00:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-20T00:00:00Z")]);
 
     await recordSnapshot(store, account({
       avatarUrl: "https://cdn.example.com/existing-avatar.jpg",
-    }), subjectId, "instagram", profile({ displayName: "Updated Name" }));
+    }), subjectId, "instagram", profile({ displayName: "Updated Name" }), september20);
 
     expect(store.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
       displayName: "Updated Name",
@@ -171,8 +172,8 @@ describe("recordSnapshot", () => {
 
   it("refreshes saved metadata when the same account is tracked again", async () => {
     const store = makeStore();
-    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
-    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-01T00:00:00Z")]);
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:00:00Z"));
+    store.listSnapshots.mockResolvedValue([snapshot(120, "2026-09-20T00:00:00Z")]);
 
     await recordSnapshot(store, account({
       displayName: "Old Name",
@@ -180,7 +181,7 @@ describe("recordSnapshot", () => {
     }), subjectId, "instagram", profile({
       displayName: "New Name",
       avatarUrl: "https://cdn.example.com/new.jpg",
-    }));
+    }), september20);
 
     expect(store.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
       displayName: "New Name",
@@ -188,16 +189,23 @@ describe("recordSnapshot", () => {
     });
   });
 
-  it("records a new snapshot when the follower count changes", async () => {
+  it("records a new snapshot when the follower count changes on the same UTC day", async () => {
     const store = makeStore();
-    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-01T00:00:00Z"));
-    store.insertSnapshot.mockResolvedValue(snapshot(136, "2026-09-02T00:00:00Z"));
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:00:00Z"));
+    store.insertSnapshot.mockResolvedValue(snapshot(136, "2026-09-20T12:00:00Z"));
     store.listSnapshots.mockResolvedValue([
-      snapshot(120, "2026-09-01T00:00:00Z"),
-      snapshot(136, "2026-09-02T00:00:00Z"),
+      snapshot(120, "2026-09-20T00:00:00Z"),
+      snapshot(136, "2026-09-20T12:00:00Z"),
     ]);
 
-    const result = await recordSnapshot(store, account(), subjectId, "instagram", profile({ followersCount: 136 }));
+    const result = await recordSnapshot(
+      store,
+      account(),
+      subjectId,
+      "instagram",
+      profile({ followersCount: 136 }),
+      september20,
+    );
 
     expect(store.insertSnapshot).toHaveBeenCalledWith(accountId, {
       followersCount: 136,
@@ -206,6 +214,143 @@ describe("recordSnapshot", () => {
     });
     expect(result.snapshotCreated).toBe(true);
     expect(result.snapshots).toHaveLength(2);
+  });
+
+  it("records a new snapshot when the following count changes on the same UTC day", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:00:00Z"));
+    store.insertSnapshot.mockResolvedValue({
+      ...snapshot(120, "2026-09-20T12:00:00Z"),
+      followingCount: 11,
+    });
+    store.listSnapshots.mockResolvedValue([]);
+
+    const result = await recordSnapshot(
+      store,
+      account(),
+      subjectId,
+      "instagram",
+      profile({ followingCount: 11 }),
+      september20,
+    );
+
+    expect(store.insertSnapshot).toHaveBeenCalledWith(accountId, {
+      followersCount: 120,
+      followingCount: 11,
+      postsCount: 20,
+    });
+    expect(result.snapshotCreated).toBe(true);
+  });
+
+  it("records a new snapshot when the posts count changes on the same UTC day", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T00:00:00Z"));
+    store.insertSnapshot.mockResolvedValue({
+      ...snapshot(120, "2026-09-20T12:00:00Z"),
+      postsCount: 21,
+    });
+    store.listSnapshots.mockResolvedValue([]);
+
+    const result = await recordSnapshot(
+      store,
+      account(),
+      subjectId,
+      "instagram",
+      profile({ postsCount: 21 }),
+      september20,
+    );
+
+    expect(store.insertSnapshot).toHaveBeenCalledWith(accountId, {
+      followersCount: 120,
+      followingCount: 10,
+      postsCount: 21,
+    });
+    expect(result.snapshotCreated).toBe(true);
+  });
+
+  it("records an unchanged snapshot after crossing a UTC calendar-day boundary", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T23:59:59.999Z"));
+    store.insertSnapshot.mockResolvedValue(snapshot(120, "2026-09-21T00:00:00.000Z"));
+    store.listSnapshots.mockResolvedValue([]);
+
+    const result = await recordSnapshot(
+      store,
+      account(),
+      subjectId,
+      "instagram",
+      profile(),
+      new Date("2026-09-21T00:00:00.000Z"),
+    );
+
+    expect(store.insertSnapshot).toHaveBeenCalledOnce();
+    expect(result.snapshotCreated).toBe(true);
+  });
+
+  it("records a changed snapshot after crossing a UTC calendar-day boundary", async () => {
+    const store = makeStore();
+    store.getLatestSnapshot.mockResolvedValue(snapshot(120, "2026-09-20T23:59:59.999Z"));
+    store.insertSnapshot.mockResolvedValue(snapshot(121, "2026-09-21T00:00:00.000Z"));
+    store.listSnapshots.mockResolvedValue([]);
+
+    const result = await recordSnapshot(
+      store,
+      account(),
+      subjectId,
+      "instagram",
+      profile({ followersCount: 121 }),
+      new Date("2026-09-21T00:00:00.000Z"),
+    );
+
+    expect(store.insertSnapshot).toHaveBeenCalledWith(accountId, {
+      followersCount: 121,
+      followingCount: 10,
+      postsCount: 20,
+    });
+    expect(result.snapshotCreated).toBe(true);
+  });
+
+  it("keeps at most one unchanged snapshot per checked UTC day across multiple days", async () => {
+    const store = makeStore();
+    const persisted: ReturnType<typeof snapshot>[] = [];
+    let checkedAt = "2026-09-20T08:00:00.000Z";
+
+    store.getLatestSnapshot.mockImplementation(async () => persisted.at(-1) ?? null);
+    store.insertSnapshot.mockImplementation(async (_accountId, values) => {
+      const inserted = {
+        ...snapshot(values.followersCount, checkedAt),
+        followingCount: values.followingCount,
+        postsCount: values.postsCount,
+      };
+      persisted.push(inserted);
+      return inserted;
+    });
+    store.listSnapshots.mockImplementation(async () => [...persisted]);
+
+    for (const date of [
+      "2026-09-20T08:00:00.000Z",
+      "2026-09-20T18:00:00.000Z",
+      "2026-09-21T08:00:00.000Z",
+      "2026-09-21T18:00:00.000Z",
+      "2026-09-23T08:00:00.000Z",
+    ]) {
+      checkedAt = date;
+      await recordSnapshot(
+        store,
+        account(),
+        subjectId,
+        "instagram",
+        profile(),
+        new Date(date),
+      );
+    }
+
+    expect(persisted.map((item) => item.createdAt.slice(0, 10))).toEqual([
+      "2026-09-20",
+      "2026-09-21",
+      "2026-09-23",
+    ]);
+    expect(store.insertSnapshot).toHaveBeenCalledTimes(3);
   });
 });
 

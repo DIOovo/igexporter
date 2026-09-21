@@ -12,6 +12,10 @@ import type { InstagramProfile } from "@/types/instagram";
 
 export const FREE_TRACKED_ACCOUNT_LIMIT = 1;
 
+function utcCalendarDay(value: string | Date): string {
+  return new Date(value).toISOString().slice(0, 10);
+}
+
 export interface TrackerStoreLike {
   findTrackedAccount(subjectId: string, handle: string): Promise<TrackedAccount | null>;
   createTrackedAccount(subjectId: string, handle: string): Promise<TrackedAccount>;
@@ -51,6 +55,7 @@ export async function recordSnapshot(
   subjectId: string,
   handle: string,
   profile: InstagramProfile,
+  now: Date = new Date(),
 ): Promise<{ snapshots: FollowerSnapshot[]; snapshotCreated: boolean }> {
   const account = existing ?? await store.createTrackedAccount(subjectId, handle);
 
@@ -72,9 +77,11 @@ export async function recordSnapshot(
     && latest.followersCount === followersCount
     && latest.followingCount === followingCount
     && latest.postsCount === postsCount;
+  const sameUtcDay = latest !== null
+    && utcCalendarDay(latest.createdAt) === utcCalendarDay(now);
 
   let snapshotCreated = false;
-  if (!unchanged) {
+  if (!(sameUtcDay && unchanged)) {
     await store.insertSnapshot(account.id, { followersCount, followingCount, postsCount });
     snapshotCreated = true;
   }

@@ -15,6 +15,8 @@ import {
 import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
+import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import {
   CHANGE_WINDOWS,
   computeChange,
@@ -91,6 +93,7 @@ function isTrackedAccountsResponse(value: unknown): value is { accounts: Tracked
 }
 
 async function readTrackerError(response: Response): Promise<{
+  code?: string;
   message: string;
   upgradeRequired: boolean;
 }> {
@@ -100,7 +103,7 @@ async function readTrackerError(response: Response): Promise<{
     const message = typeof payload.error?.message === "string"
       ? payload.error.message
       : "The request could not be completed. Please try again.";
-    return { message, upgradeRequired: code === "UPGRADE_REQUIRED" };
+    return { code, message, upgradeRequired: code === "UPGRADE_REQUIRED" };
   } catch {
     return { message: "The request could not be completed. Please try again.", upgradeRequired: false };
   }
@@ -233,6 +236,7 @@ export function FollowerTracker() {
   const [trackedAccounts, setTrackedAccounts] = useState<TrackedAccountSummaryDto[]>([]);
   const [historyLoadingHandle, setHistoryLoadingHandle] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const inFlightRef = useRef(false);
 
@@ -261,6 +265,7 @@ export function FollowerTracker() {
   function resetResult() {
     setResult(null);
     setErrorMessage(null);
+    setErrorCode(null);
     setUpgradeRequired(false);
     setPhase("idle");
   }
@@ -276,6 +281,7 @@ export function FollowerTracker() {
     event.preventDefault();
     if (inFlightRef.current) return;
     setErrorMessage(null);
+    setErrorCode(null);
     setUpgradeRequired(false);
     trackTrackerEvent("follower_tracker_search");
 
@@ -294,6 +300,7 @@ export function FollowerTracker() {
     setInput(handle);
     setPhase("loading");
     inFlightRef.current = true;
+    let requestErrorCode: string | undefined;
 
     try {
       const response = await fetch("/api/follower-tracker", {
@@ -304,6 +311,8 @@ export function FollowerTracker() {
 
       if (!response.ok) {
         const error = await readTrackerError(response);
+        requestErrorCode = error.code;
+        setErrorCode(error.code ?? null);
         setUpgradeRequired(error.upgradeRequired);
         if (!error.upgradeRequired) trackTrackerEvent("follower_tracker_search", { success: false });
         throw new Error(error.message);
@@ -326,7 +335,7 @@ export function FollowerTracker() {
       }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Profile lookup failed.");
-      setResult(null);
+      if (!isLiveDataUnavailable(requestErrorCode)) setResult(null);
       setPhase("error");
     } finally {
       inFlightRef.current = false;
@@ -338,6 +347,7 @@ export function FollowerTracker() {
     inFlightRef.current = true;
     setHistoryLoadingHandle(handle);
     setErrorMessage(null);
+    setErrorCode(null);
     setUpgradeRequired(false);
 
     try {
@@ -427,7 +437,9 @@ export function FollowerTracker() {
         <p id="tracker-help" className="text-sm leading-6 text-[var(--muted)]">
           No login needed · No password · Nothing to install
         </p>
-        {errorMessage && (
+        {errorMessage && isLiveDataUnavailable(errorCode) ? (
+          <LiveDataUnavailableNotice id="tracker-error" savedHistoryAvailable />
+        ) : errorMessage ? (
           <div
             id="tracker-error"
             role="alert"
@@ -436,7 +448,7 @@ export function FollowerTracker() {
             <WarningCircle aria-hidden size={18} weight="fill" className="mt-0.5 shrink-0" />
             <span>{errorMessage}</span>
           </div>
-        )}
+        ) : null}
       </form>
 
       {trackedAccounts.length > 0 && (

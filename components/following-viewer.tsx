@@ -7,7 +7,9 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
+import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import type { FollowingViewerPublicResult } from "@/lib/following-viewer/types";
 import { normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { TURNSTILE_FOLLOWING_VIEWER_ACTION } from "@/lib/security/turnstile-shared";
@@ -42,6 +44,7 @@ export function FollowingViewer() {
   const [rows, setRows] = useState<FollowingViewerPublicResult["rows"]>([]);
   const [phase, setPhase] = useState<"idle" | "checking" | "ready" | "loading" | "shown" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -62,6 +65,7 @@ export function FollowingViewer() {
     setToken(null);
     setPhase("idle");
     setMessage(null);
+    setErrorCode(null);
   }
 
   async function checkProfile(submitEvent: FormEvent) {
@@ -72,6 +76,7 @@ export function FollowingViewer() {
     inFlight.current = true;
     setPhase("checking");
     setMessage(null);
+    setErrorCode(null);
     event("following_viewer_profile_check");
     try {
       const response = await fetch("/api/instagram/following-viewer/profile", {
@@ -89,7 +94,9 @@ export function FollowingViewer() {
       setToken(null);
       if (payload.cacheHit) event("following_viewer_cache_hit");
     } catch (error) {
-      setMessage(errorMessage(error instanceof Error ? error.message : undefined));
+      const code = error instanceof Error ? error.message : undefined;
+      setErrorCode(code ?? null);
+      setMessage(errorMessage(code));
       setPhase("error");
     } finally { inFlight.current = false; }
   }
@@ -99,6 +106,7 @@ export function FollowingViewer() {
     inFlight.current = true;
     setPhase("loading");
     setMessage(null);
+    setErrorCode(null);
     event("following_viewer_start");
     try {
       const response = await fetch("/api/instagram/following-viewer/start", {
@@ -115,7 +123,9 @@ export function FollowingViewer() {
       event("following_viewer_rows_unlocked", { row_count: Math.max(0, payload.rowsUnlocked - (result?.rowsUnlocked ?? 0)) });
       if (payload.providerComplete) event("following_viewer_full_completion", { rows: payload.rowsUnlocked });
     } catch (error) {
-      setMessage(errorMessage(error instanceof Error ? error.message : undefined));
+      const code = error instanceof Error ? error.message : undefined;
+      setErrorCode(code ?? null);
+      setMessage(errorMessage(code));
       setPhase("error");
       event("following_viewer_error");
     } finally { inFlight.current = false; }
@@ -126,6 +136,8 @@ export function FollowingViewer() {
     if (result.nextOffset === null) return startList();
     inFlight.current = true;
     setPhase("loading");
+    setMessage(null);
+    setErrorCode(null);
     try {
       const response = await fetch(`/api/instagram/following-viewer?handle=${encodeURIComponent(handle)}&offset=${result.nextOffset}&limit=50`, { cache: "no-store" });
       const payload = await response.json() as FollowingViewerPublicResult & { error?: { code?: string } };
@@ -134,7 +146,9 @@ export function FollowingViewer() {
       setResult(payload);
       setPhase("shown");
     } catch (error) {
-      setMessage(errorMessage(error instanceof Error ? error.message : undefined));
+      const code = error instanceof Error ? error.message : undefined;
+      setErrorCode(code ?? null);
+      setMessage(errorMessage(code));
       setPhase("error");
     } finally { inFlight.current = false; }
   }
@@ -159,7 +173,11 @@ export function FollowingViewer() {
       </form>
       <p className="mt-4 text-center text-xs font-medium text-[var(--muted)]">No login needed · No password · Nothing to install</p>
 
-      {message && <p role="alert" className="mt-4 flex gap-2 rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]"><WarningCircle aria-hidden className="mt-0.5 shrink-0" />{message}</p>}
+      {message && isLiveDataUnavailable(errorCode)
+        ? <LiveDataUnavailableNotice />
+        : message
+          ? <p role="alert" className="mt-4 flex gap-2 rounded-xl bg-[var(--danger-soft)] p-3 text-sm text-[var(--danger)]"><WarningCircle aria-hidden className="mt-0.5 shrink-0" />{message}</p>
+          : null}
 
       {result && (
         <div className="mt-6 border-t border-[var(--line)] pt-6">
