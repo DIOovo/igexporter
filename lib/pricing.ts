@@ -55,7 +55,7 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     rows: 8_000,
     repeatExports: "unlimited",
     description:
-      "Export up to 8,000 Instagram follower records per month, plus unlimited repeat exports. Designed for users who regularly research and analyze Instagram audiences.",
+      "Export up to 8,000 Instagram follower records per month. Completed CSV files stay available for download for 24 hours. Designed for users who regularly research and analyze Instagram audiences.",
     cta: "Subscribe",
     recommended: false,
   },

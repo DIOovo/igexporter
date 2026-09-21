@@ -418,6 +418,11 @@ export function InstagramExporter() {
               Download CSV
             </a>
           )}
+          {view.downloadUrl && (
+            <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
+              This CSV will remain available for download for 24 hours.
+            </p>
+          )}
         </section>
       )}
 

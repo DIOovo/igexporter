@@ -1,4 +1,4 @@
-import { Check, Export, Repeat, Rows } from "@phosphor-icons/react/dist/ssr";
+import { Check, Clock, Export, Rows } from "@phosphor-icons/react/dist/ssr";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
@@ -70,8 +70,8 @@ export function PricingSection() {
               </p>
               {plan.repeatExports === "unlimited" && (
                 <p className="mt-3 flex items-start gap-2 text-sm font-semibold">
-                  <Repeat aria-hidden size={19} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                  Unlimited repeat exports
+                  <Clock aria-hidden size={19} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                  Completed CSV files stay available for 24 hours
                 </p>
               )}
               <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">{plan.description}</p>
