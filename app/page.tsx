@@ -1,12 +1,10 @@
 import {
   ArrowRight,
   Export,
-  FileCsv,
   MagnifyingGlass,
   Receipt,
   ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
-import Image from "next/image";
 import Link from "next/link";
 
 import { InstagramExporter } from "@/components/instagram-exporter";
@@ -40,36 +38,22 @@ export default function Home() {
         </nav>
       </header>
 
-      <section id="top" className="mx-auto grid min-h-[calc(100dvh-4rem)] max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 md:grid-cols-[1.08fr_0.92fr] md:py-14 lg:gap-16 lg:px-8">
-        <div className="min-w-0">
-          <h1 className="max-w-3xl text-4xl font-semibold leading-[1.02] tracking-[-0.045em] sm:text-5xl lg:text-6xl">
-            IG Follower Export Tool
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg">
-            Check a public profile, review estimated credits, then export Instagram followers to CSV with no login required.
-          </p>
-          <InstagramExporter />
-        </div>
-
-        <div className="relative hidden min-h-[520px] overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[0_24px_80px_var(--shadow)] md:block">
-          <Image
-            src="/audience-export-visual.png"
-            alt="Public Instagram audience data organized into rows for CSV export"
-            fill
-            priority
-            quality={75}
-            sizes="(max-width: 1024px) 42vw, 540px"
-            className="object-cover"
-          />
-          <div className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/30 bg-[#f6f8f5]/88 p-4 text-[#16201b] shadow-[0_16px_48px_rgba(18,44,31,0.16)] backdrop-blur-md">
-            <div className="flex items-center gap-3">
-              <FileCsv aria-hidden size={24} weight="duotone" className="text-[#176b4d]" />
-              <div>
-                <p className="font-semibold">Public fields, clean CSV</p>
-                <p className="mt-0.5 text-sm text-[#526058]">Only data returned by the API is exported.</p>
-              </div>
-            </div>
+      <section id="top" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-7xl items-center px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+        <div className="mx-auto w-full max-w-4xl">
+          <div className="text-center">
+            <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
+              IG Follower Export Tool
+            </h1>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">
+              Check a public profile, review estimated credits, then export Instagram followers to CSV with no login required.
+            </p>
           </div>
+          <div className="mx-auto [&>div]:max-w-2xl">
+            <InstagramExporter />
+          </div>
+          <p className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
+            Public profiles only · Clean CSV export · No Instagram login required
+          </p>
         </div>
       </section>
 
