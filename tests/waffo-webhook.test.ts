@@ -15,6 +15,7 @@ import {
 const configuredProducts = {
   WAFFO_PRODUCT_ID_19: "PROD_starter_configured",
   WAFFO_PRODUCT_ID_39: "PROD_scale_configured",
+  WAFFO_PRODUCT_ID_SCALE_149: "PROD_scale_pack_configured",
   WAFFO_PRODUCT_ID_SUBSCRIPTION_29: "PROD_subscription_config",
 };
 
@@ -70,6 +71,18 @@ describe("Waffo webhook verification and dispatch", () => {
         billing: "one_time",
         repeatExports: "standard",
       },
+    });
+  });
+
+  it.each([
+    ["scale", configuredProducts.WAFFO_PRODUCT_ID_39, 8_000],
+    ["scale_pack", configuredProducts.WAFFO_PRODUCT_ID_SCALE_149, 50_000],
+  ] as const)("keeps %s bound to its own Waffo Product ID", async (plan, productId, rows) => {
+    await expect(dispatchWaffoEvent(event(WebhookEventType.OrderCompleted, {
+      plan,
+      productId,
+    }), { environment: configuredProducts })).resolves.toMatchObject({
+      purchase: { plan, rows, billing: "one_time" },
     });
   });
 

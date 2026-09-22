@@ -14,6 +14,7 @@ import {
 const productIds = {
   starter: "PROD_starter_configured",
   scale: "PROD_scale_configured",
+  scale_pack: "PROD_scale_pack_configured",
   subscription: "PROD_subscription_config",
 } as const;
 
@@ -30,6 +31,7 @@ function productionEnvironment(overrides: Record<string, string> = {}) {
     WAFFO_PRIVATE_KEY: fixturePrivateKey.replaceAll("\n", "\\n"),
     WAFFO_PRODUCT_ID_19: productIds.starter,
     WAFFO_PRODUCT_ID_39: productIds.scale,
+    WAFFO_PRODUCT_ID_SCALE_149: productIds.scale_pack,
     WAFFO_PRODUCT_ID_SUBSCRIPTION_29: productIds.subscription,
     SITE_URL: "https://igfollowerexporter.com",
     ...overrides,
@@ -52,6 +54,7 @@ describe("Waffo checkout", () => {
   it.each([
     ["starter", productIds.starter],
     ["scale", productIds.scale],
+    ["scale_pack", productIds.scale_pack],
     ["subscription", productIds.subscription],
   ] as const)("maps %s to its server-only Product ID", async (plan, productId) => {
     const { client, create } = checkoutClient();
@@ -72,6 +75,9 @@ describe("Waffo checkout", () => {
         integration: "igfollowerexporter",
         plan,
         productId,
+        ...(plan === "starter" || plan === "scale" || plan === "scale_pack"
+          ? { oneTimeExpiryPolicy: "12m-v1" }
+          : {}),
       },
     });
   });
@@ -92,6 +98,15 @@ describe("Waffo checkout", () => {
     await expect(createWaffoCheckout("scale", "checkout-reference-1", {
       client,
       environment: productionEnvironment({ WAFFO_PRODUCT_ID_39: "" }),
+    })).rejects.toBeInstanceOf(WaffoConfigurationError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a Scale Product ID that collides with legacy Advanced", async () => {
+    const { client, create } = checkoutClient();
+    await expect(createWaffoCheckout("scale_pack", "checkout-reference-1", {
+      client,
+      environment: productionEnvironment({ WAFFO_PRODUCT_ID_SCALE_149: productIds.scale }),
     })).rejects.toBeInstanceOf(WaffoConfigurationError);
     expect(create).not.toHaveBeenCalled();
   });

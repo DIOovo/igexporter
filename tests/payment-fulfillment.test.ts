@@ -23,6 +23,7 @@ const environment = {
   WAFFO_STORE_ID: "STO_production",
   WAFFO_PRODUCT_ID_19: "PROD_starter",
   WAFFO_PRODUCT_ID_39: "PROD_scale",
+  WAFFO_PRODUCT_ID_SCALE_149: "PROD_scale_pack",
   WAFFO_PRODUCT_ID_SUBSCRIPTION_29: "PROD_subscription",
   BILLING_IDENTITY_HMAC_SECRET: "billing-identity-test-secret",
 };
@@ -56,6 +57,7 @@ class InMemoryBillingStore {
   readonly usages = new Map<string, StoredUsage>();
   readonly checkoutStatuses: string[] = [];
   readonly refunds = new Set<string>();
+  readonly refundAdjustments: Array<{ providerOrderId: string; rows: number }> = [];
   readonly customers = new Map<string, { canonicalSubjectId: string }>();
   readonly identityMappings = new Map<string, "waffo_observed" | "verified">();
   readonly identityClaims = new Set<string>();
@@ -188,6 +190,7 @@ class InMemoryBillingStore {
     const providerOrderId = args[1];
     if (this.refunds.has(providerOrderId)) return "existing";
     this.refunds.add(providerOrderId);
+    this.refundAdjustments.push({ providerOrderId, rows: args[3] });
     return "adjusted";
   }
 
@@ -244,12 +247,16 @@ function event(input: {
   periodEnd?: string;
   refundStatus?: string;
   buyerEmail?: string;
+  paymentDate?: string;
+  oneTimeExpiryPolicy?: string;
 } = {}): VerifiedWaffoEvent {
   const plan = input.plan ?? "starter";
   const productId = plan === "starter"
     ? environment.WAFFO_PRODUCT_ID_19
     : plan === "scale"
       ? environment.WAFFO_PRODUCT_ID_39
+      : plan === "scale_pack"
+        ? environment.WAFFO_PRODUCT_ID_SCALE_149
       : environment.WAFFO_PRODUCT_ID_SUBSCRIPTION_29;
 
   return {
@@ -266,10 +273,11 @@ function event(input: {
       orderMerchantExternalId: checkoutId,
       buyerEmail: input.buyerEmail ?? "buyer@example.test",
       currency: "USD",
-      amount: plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : "29.00",
+      amount: plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : plan === "scale_pack" ? "149.00" : "29.00",
       taxAmount: "0.00",
       productName: plan,
       paymentStatus: input.paymentStatus,
+      paymentDate: input.paymentDate,
       billingPeriod: plan === "subscription" ? "monthly" : undefined,
       currentPeriodStart: input.periodStart,
       currentPeriodEnd: input.periodEnd,
@@ -280,6 +288,7 @@ function event(input: {
         integration: "igfollowerexporter",
         plan,
         productId,
+        ...(input.oneTimeExpiryPolicy ? { oneTimeExpiryPolicy: input.oneTimeExpiryPolicy } : {}),
       },
     },
   };
@@ -296,6 +305,39 @@ async function fulfill(
 }
 
 describe("durable Waffo fulfillment", () => {
+  it("uses the verified payment date for a marked new one-time purchase", async () => {
+    const store = new InMemoryBillingStore("starter");
+    await fulfill(store, event({
+      eventId: "new-policy-order",
+      paymentStatus: "succeeded",
+      paymentDate: "2026-09-22",
+      oneTimeExpiryPolicy: "12m-v1",
+    }));
+    expect(store.grants.get("order:order-1")).toMatchObject({
+      periodStart: "2026-09-22T00:00:00.000Z",
+      periodEnd: "2027-09-22T00:00:00.000Z",
+    });
+  });
+
+  it("uses the signed completed-event timestamp when Waffo omits paymentDate", async () => {
+    const store = new InMemoryBillingStore("starter");
+    await fulfill(store, event({
+      eventId: "new-policy-no-payment-date",
+      paymentStatus: "succeeded",
+      oneTimeExpiryPolicy: "12m-v1",
+    }));
+    expect(store.grants.get("order:order-1")).toMatchObject({
+      periodStart: "2026-09-08T12:00:00.000Z",
+      periodEnd: "2027-09-08T12:00:00.000Z",
+    });
+  });
+
+  it("leaves a replayed old one-time purchase permanently dated", async () => {
+    const store = new InMemoryBillingStore("starter");
+    await fulfill(store, event({ eventId: "legacy-order", paymentStatus: "succeeded", paymentDate: "2026-09-01" }));
+    expect(store.grants.get("order:order-1")?.periodEnd).toBeUndefined();
+  });
+
   it("creates one waffo-observed customer without persisting or logging raw email", async () => {
     const store = new InMemoryBillingStore("starter");
     const rawEmail = "  Buyer+Starter@Example.TEST  ";
@@ -427,6 +469,41 @@ describe("durable Waffo fulfillment", () => {
     expect([...store.grants.values()]).toEqual([
       expect.objectContaining({ plan: "scale", rows: 8_000, grantKey: "order:order-1" }),
     ]);
+  });
+
+  it("grants Scale 50,000 rows once with a 12-calendar-month expiry and buyer identity", async () => {
+    const store = new InMemoryBillingStore("scale_pack");
+    const scaleEvent = event({
+      plan: "scale_pack",
+      paymentStatus: "succeeded",
+      paymentDate: "2026-09-22",
+      oneTimeExpiryPolicy: "12m-v1",
+    });
+    await expect(fulfill(store, scaleEvent)).resolves.toEqual({ result: "granted", plan: "scale_pack" });
+    await expect(fulfill(store, scaleEvent)).resolves.toEqual({ result: "duplicate", plan: "scale_pack" });
+    expect([...store.grants.values()]).toEqual([
+      expect.objectContaining({
+        plan: "scale_pack",
+        rows: 50_000,
+        grantKey: "order:order-1",
+        periodStart: "2026-09-22T00:00:00.000Z",
+        periodEnd: "2027-09-22T00:00:00.000Z",
+      }),
+    ]);
+    expect(store.customers).toHaveLength(1);
+    expect(store.identityMappings.get(subjectId)).toBe("waffo_observed");
+  });
+
+  it("adjusts only the Scale order for a Scale refund", async () => {
+    const store = new InMemoryBillingStore("scale_pack");
+    await fulfill(store, event({ plan: "scale_pack", paymentStatus: "succeeded", oneTimeExpiryPolicy: "12m-v1" }));
+    await expect(fulfill(store, event({
+      plan: "scale_pack",
+      eventId: "scale-refund",
+      eventType: WebhookEventType.RefundSucceeded,
+      refundStatus: "succeeded",
+    }))).resolves.toEqual({ result: "refunded", plan: "scale_pack" });
+    expect(store.refundAdjustments).toEqual([{ providerOrderId: "order-1", rows: 50_000 }]);
   });
 
   it("grants Pro once per billing period and never grants for state-only events", async () => {

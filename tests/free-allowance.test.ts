@@ -8,7 +8,7 @@ import { paidPlans } from "@/lib/pricing";
 import { homepageStructuredData } from "@/lib/structured-data";
 
 const subjectId = "11111111-1111-4111-8111-111111111111";
-const migrationUrl = new URL("../supabase/migrations/006_reduce_free_rows.sql", import.meta.url);
+const migrationUrl = new URL("../supabase/migrations/011_restore_free_500_rows.sql", import.meta.url);
 
 interface Grant {
   plan: BillingPlan;
@@ -18,7 +18,7 @@ interface Grant {
 }
 
 // Injected persistence models the unchanged Free unique constraint / ON CONFLICT
-// behavior. The real status calculation is exercised; no database or network is used.
+// behavior for new subjects. Upgrade of existing subjects is tested in PostgreSQL.
 async function mockStore(existing: Grant[] = [], canonicalAlias = false) {
   const sql = await readFile(migrationUrl, "utf8");
   const match = sql.match(/values \(p_subject_id, 'free', (\d+)\) on conflict do nothing/);
@@ -27,8 +27,12 @@ async function mockStore(existing: Grant[] = [], canonicalAlias = false) {
   const grants = existing.map((grant) => ({ ...grant }));
   const subjects = new Set<string>();
   const rpc = vi.fn(async (name: string, input: { p_subject_id: string }) => {
-    expect(name).toBe("ensure_billing_subject");
     expect(input.p_subject_id).toBe(subjectId);
+    if (name === "billing_row_balance") {
+      const total = grants.reduce((sum, grant) => sum + grant.rows_total, 0);
+      return { data: [{ total_rows: total, remaining_rows: total }], error: null };
+    }
+    expect(name).toBe("ensure_billing_subject");
     subjects.add(input.p_subject_id);
     if (!canonicalAlias && !grants.some((grant) => grant.plan === "free")) {
       grants.push({ plan: "free", rows_total: freeRows });
@@ -50,33 +54,31 @@ async function mockStore(existing: Grant[] = [], canonicalAlias = false) {
   return { store: new SupabaseBillingStore({ rpc, from } as never), grants, subjects, rpc };
 }
 
-describe("Free 100 future grants", () => {
-  it("only changes the automatic grant amount in the latest ensure function", async () => {
+describe("Free 500 lifetime grants", () => {
+  it("upgrades only undersized Free grants and creates future Free 500 grants", async () => {
     const sql = await readFile(migrationUrl, "utf8");
-    const previous = await readFile(new URL("../supabase/migrations/002_billing_customer_identity.sql", import.meta.url), "utf8");
-    const priorFunction = previous.slice(
-      previous.indexOf("create or replace function public.ensure_billing_subject("),
-      previous.indexOf("create or replace function public.find_or_create_billing_customer("),
-    ).trim();
-    expect(sql).toContain(priorFunction.replace("'free', 500", "'free', 100"));
-    expect(sql).not.toMatch(/\b(?:update|delete|truncate|drop|alter)\s+(?:public\.)?(?:entitlement_grants|table)/i);
+    expect(sql).toContain("values (p_subject_id, 'free', 500) on conflict do nothing");
+    expect(sql).toContain("where plan = 'free' and rows_total < 500");
+    expect(sql).toContain("set rows_total = 500");
+    expect(sql).toContain("free_allowance_upgrade_audit");
+    expect(sql).not.toMatch(/\b(?:delete|truncate|drop)\s+(?:public\.)?(?:entitlement_grants|entitlement_usage)/i);
     expect(sql).toContain("on conflict do nothing");
     expect(sql).toContain("from anon, authenticated");
     expect(sql).toContain("to service_role");
   });
 
-  it("gives a new billing subject 100 Free rows", async () => {
+  it("gives a new billing subject 500 Free rows", async () => {
     const { store, subjects, grants } = await mockStore();
-    expect(await store.getStatus(subjectId)).toMatchObject({ plan: "free", totalRows: 100, remainingRows: 100 });
+    expect(await store.getStatus(subjectId)).toMatchObject({ plan: "free", totalRows: 500, remainingRows: 500 });
     expect(subjects.size).toBe(1);
-    expect(grants).toEqual([{ plan: "free", rows_total: 100 }]);
+    expect(grants).toEqual([{ plan: "free", rows_total: 500 }]);
   });
 
-  it("repeated ensure calls do not grant another 100 rows", async () => {
+  it("repeated ensure calls do not grant another 500 rows", async () => {
     const { store, grants } = await mockStore();
     await store.ensureBillingSubject(subjectId);
     await store.ensureBillingSubject(subjectId);
-    expect((await store.getStatus(subjectId)).totalRows).toBe(100);
+    expect((await store.getStatus(subjectId)).totalRows).toBe(500);
     expect(grants).toHaveLength(1);
   });
 
@@ -87,14 +89,14 @@ describe("Free 100 future grants", () => {
     expect(grants).toEqual([{ plan: "free", rows_total: 500 }]);
   });
 
-  it.each(["starter", "scale", "subscription"] as const)(
-    "preserves additive Free 100 plus %s entitlement",
+  it.each(["starter", "scale", "scale_pack", "subscription"] as const)(
+    "preserves additive Free 500 plus %s entitlement",
     async (plan) => {
       const paidRows = paidPlans[plan].rows;
       const { store, grants } = await mockStore();
       await store.ensureBillingSubject(subjectId);
       grants.push({ plan, rows_total: paidRows });
-      expect(await store.getStatus(subjectId)).toMatchObject({ plan, totalRows: 100 + paidRows, remainingRows: 100 + paidRows });
+      expect(await store.getStatus(subjectId)).toMatchObject({ plan, totalRows: 500 + paidRows, remainingRows: 500 + paidRows });
       expect(grants.find((grant) => grant.plan === plan)?.rows_total).toBe(paidRows);
     },
   );
@@ -103,7 +105,7 @@ describe("Free 100 future grants", () => {
     const supportGrant = { plan: "starter" as const, rows_total: 500, provider: "support", provider_grant_key: "support:ORDER_ID:500" };
     const { store, grants } = await mockStore([supportGrant]);
     await store.ensureBillingSubject(subjectId);
-    expect((await store.getStatus(subjectId)).totalRows).toBe(600);
+    expect((await store.getStatus(subjectId)).totalRows).toBe(1000);
     expect(grants[0]).toEqual(supportGrant);
   });
 
@@ -119,14 +121,12 @@ describe("Free 100 future grants", () => {
     expect(paidPlans.subscription).toMatchObject({ price: 29, rows: 8_000, billing: "monthly", repeatExports: "unlimited" });
   });
 
-  it("uses Free 100 in pricing and the shared visible/schema FAQ", async () => {
+  it("uses Free 500 in pricing and the shared visible/schema FAQ", async () => {
     const pricing = await readFile(new URL("../components/pricing-section.tsx", import.meta.url), "utf8");
-    expect(pricing).toContain("Up to 100 follower rows");
-    expect(pricing).toContain("Export up to 100 Instagram follower records");
-    expect(pricing).not.toContain("500");
+    expect(pricing).toContain("Up to 500 follower rows");
+    expect(pricing).toContain("Export up to 500 Instagram follower records");
     const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
-    expect(faq?.answer).toContain("up to 100 follower rows");
-    expect(faq?.answer).not.toContain("500");
+    expect(faq?.answer).toContain("up to 500 follower rows");
     const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
     expect(schema?.mainEntity?.find((item) => item.name === faq?.question)?.acceptedAnswer.text).toBe(faq?.answer);
   });

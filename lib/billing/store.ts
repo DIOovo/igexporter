@@ -430,31 +430,29 @@ export class SupabaseBillingStore {
   async getStatus(subjectId: string): Promise<BillingStatus> {
     await this.ensureBillingSubject(subjectId);
     const now = Date.now();
-    const [grants, adjustments, usage, subscriptions, checkouts] = await Promise.all([
+    const [grants, balance, subscriptions, checkouts] = await Promise.all([
       this.admin.from("entitlement_grants").select("plan,rows_total,billing_period_start,billing_period_end,created_at").eq("billing_subject_id", subjectId),
-      this.admin.from("entitlement_adjustments").select("rows_delta").eq("billing_subject_id", subjectId),
-      this.admin.from("entitlement_usage").select("status,rows_reserved,rows_consumed,expires_at").eq("billing_subject_id", subjectId).in("status", ["reserved", "committed"]),
+      this.admin.rpc("billing_row_balance", { p_subject_id: subjectId }),
       this.admin.from("subscriptions").select("status,current_period_end,updated_at").eq("billing_subject_id", subjectId).order("updated_at", { ascending: false }).limit(1),
       this.admin.from("checkout_references").select("status,expires_at").eq("billing_subject_id", subjectId).in("status", ["pending", "completed"]),
     ]);
-    for (const result of [grants, adjustments, usage, subscriptions, checkouts]) fail(result.error, "Billing status could not be loaded.");
+    for (const result of [grants, balance, subscriptions, checkouts]) fail(result.error, "Billing status could not be loaded.");
     const validGrants = (grants.data ?? []).filter((grant) =>
       (!grant.billing_period_start || new Date(grant.billing_period_start).getTime() <= now)
       && (!grant.billing_period_end || new Date(grant.billing_period_end).getTime() > now));
-    const totalRows = Math.max(0, validGrants.reduce((sum, grant) => sum + grant.rows_total, 0)
-      + (adjustments.data ?? []).reduce((sum, row) => sum + row.rows_delta, 0));
-    const usedRows = (usage.data ?? []).reduce((sum, row) => sum + (
-      row.status === "reserved"
-        ? (new Date(row.expires_at).getTime() > now ? row.rows_reserved : 0)
-        : (row.rows_consumed ?? 0)
-    ), 0);
+    const rowBalance = (Array.isArray(balance.data) ? balance.data[0] : balance.data) as {
+      total_rows: number;
+      remaining_rows: number;
+    } | null;
+    if (!rowBalance) throw new Error("Billing balance returned no result.");
+    const totalRows = rowBalance.total_rows;
     const paid = [...validGrants].reverse().find((grant) => grant.plan !== "free");
     const subscription = subscriptions.data?.[0];
     const checkoutRows = checkouts.data ?? [];
     return {
       plan: (paid?.plan ?? "free") as BillingStatus["plan"],
       subscriptionStatus: (subscription?.status as BillingStatus["subscriptionStatus"]) ?? null,
-      remainingRows: Math.max(0, totalRows - usedRows),
+      remainingRows: rowBalance.remaining_rows,
       totalRows,
       billingPeriodEnd: subscription?.current_period_end ?? null,
       paymentConfirmed: checkoutRows.some((checkout) => checkout.status === "completed"),

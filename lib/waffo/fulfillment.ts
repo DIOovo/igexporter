@@ -3,6 +3,7 @@ import "server-only";
 import { WebhookEventType } from "@waffo/pancake-ts";
 
 import { getBillingStore, type BillingStore } from "@/lib/billing/store";
+import { oneTimeGrantPeriod } from "@/lib/billing/one-time-expiry";
 import { createEmailIdentityHmac } from "@/lib/billing/customer-identity";
 import type { CheckoutReference } from "@/lib/billing/types";
 import { paidPlans, type PaidPlan } from "@/lib/pricing";
@@ -168,12 +169,17 @@ export async function fulfillVerifiedWaffoEvent(
       if (purchase.billing !== "one_time" || event.data.orderStatus !== "completed" || event.data.paymentStatus !== "succeeded") {
         throw new Error("Verified Waffo order is not a completed one-time payment.");
       }
+      const grantPeriod = oneTimeGrantPeriod(
+        event.data.orderMetadata?.oneTimeExpiryPolicy,
+        event.data.paymentDate ?? event.timestamp,
+      );
       result = await store.insertGrant({
         subjectId: checkout.billingSubjectId,
         plan: purchase.plan,
         rows: paidPlans[purchase.plan].rows,
         grantKey: `order:${event.data.orderId}`,
         orderId,
+        ...(grantPeriod ?? {}),
       });
       await store.markCheckoutStatus(checkout.id, "completed");
     } else if (

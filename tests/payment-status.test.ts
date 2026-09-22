@@ -101,6 +101,26 @@ describe("GET /api/billing/status", () => {
     });
   });
 
+  it("returns Scale on the existing billing status contract without a new endpoint", async () => {
+    getStatus.mockResolvedValue({
+      plan: "scale_pack",
+      subscriptionStatus: null,
+      remainingRows: 50_000,
+      totalRows: 50_500,
+      billingPeriodEnd: null,
+      paymentConfirmed: true,
+      paymentProcessing: false,
+    });
+    const response = await GET(new Request("http://localhost/api/billing/status"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      plan: "scale_pack",
+      remainingRows: 50_000,
+      totalRows: 50_500,
+    });
+    expect(getStatus).toHaveBeenCalledWith(subjectId);
+  });
+
   it("returns a scheduled cancellation with its unchanged billing period end", async () => {
     getStatus.mockResolvedValue({
       plan: "subscription",

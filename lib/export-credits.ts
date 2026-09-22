@@ -1,10 +1,11 @@
 import type { BillingPlan, BillingStatus } from "@/lib/billing/types";
 
-const BILLING_PLANS = new Set<BillingPlan>(["free", "starter", "scale", "subscription"]);
+const BILLING_PLANS = new Set<BillingPlan>(["free", "starter", "scale", "scale_pack", "subscription"]);
 
 const PAID_PLAN_LABELS: Record<Exclude<BillingPlan, "free">, string> = {
   starter: "Starter Plan",
   scale: "Advanced Plan",
+  scale_pack: "Scale",
   subscription: "Pro Monthly",
 };
 

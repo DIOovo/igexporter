@@ -6,7 +6,7 @@ import { isPaidPlan, paidPlans, type PaidPlan } from "@/lib/pricing";
 import { normalizeWaffoPrivateKey } from "@/lib/waffo/private-key";
 
 export const WAFFO_TEST_PLAN = "test" as const;
-export const WAFFO_PLANS = ["starter", "scale", "subscription", WAFFO_TEST_PLAN] as const;
+export const WAFFO_PLANS = ["starter", "scale", "scale_pack", "subscription", WAFFO_TEST_PLAN] as const;
 
 export type WaffoPlan = (typeof WAFFO_PLANS)[number];
 export type WaffoRuntimeEnvironment = `${Environment}`;
@@ -16,6 +16,7 @@ type WaffoEnvironment = Readonly<Record<string, string | undefined>>;
 const PRODUCT_ID_ENV_BY_PLAN: Record<WaffoPlan, string> = {
   starter: "WAFFO_PRODUCT_ID_19",
   scale: "WAFFO_PRODUCT_ID_39",
+  scale_pack: "WAFFO_PRODUCT_ID_SCALE_149",
   subscription: "WAFFO_PRODUCT_ID_SUBSCRIPTION_29",
   test: "WAFFO_PRODUCT_ID_test",
 };
@@ -23,6 +24,7 @@ const PRODUCT_ID_ENV_BY_PLAN: Record<WaffoPlan, string> = {
 const CURRENCY_BY_PLAN: Record<WaffoPlan, string> = {
   starter: "USD",
   scale: "USD",
+  scale_pack: "USD",
   subscription: "USD",
   test: "CNY",
 };
@@ -67,6 +69,14 @@ function normalizePrivateKey(value: string | undefined): string {
   }
 }
 
+function assertDistinctScaleProducts(environment: WaffoEnvironment): void {
+  const advancedId = environment.WAFFO_PRODUCT_ID_39?.trim();
+  const scaleId = environment.WAFFO_PRODUCT_ID_SCALE_149?.trim();
+  if (advancedId && scaleId && advancedId === scaleId) {
+    throw new WaffoConfigurationError();
+  }
+}
+
 export function getWaffoRuntimeEnvironment(
   environment: WaffoEnvironment = process.env,
 ): WaffoRuntimeEnvironment {
@@ -91,6 +101,7 @@ export function getWaffoProductId(
   plan: WaffoPlan,
   environment: WaffoEnvironment = process.env,
 ): string {
+  if (plan === "scale" || plan === "scale_pack") assertDistinctScaleProducts(environment);
   return requireSecret(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]);
 }
 
@@ -153,6 +164,7 @@ export function recognizeWaffoProduct(
   environment: WaffoEnvironment = process.env,
 ): RecognizedWaffoPurchase | null {
   if (!productId) return null;
+  assertDistinctScaleProducts(environment);
 
   for (const plan of WAFFO_PLANS) {
     if (!isPaidPlan(plan)) continue;

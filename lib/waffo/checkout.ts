@@ -4,6 +4,7 @@ import type {
   AnonymousCheckoutParams,
   CheckoutSessionResult,
 } from "@waffo/pancake-ts";
+import { ONE_TIME_EXPIRY_POLICY } from "@/lib/billing/one-time-expiry";
 
 import { createWaffoClient } from "@/lib/waffo/client";
 import {
@@ -49,6 +50,9 @@ export async function createWaffoCheckout(
       integration: "igfollowerexporter",
       plan,
       productId,
+      ...(plan === "starter" || plan === "scale" || plan === "scale_pack"
+        ? { oneTimeExpiryPolicy: ONE_TIME_EXPIRY_POLICY }
+        : {}),
     },
   });
 }

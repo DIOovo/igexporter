@@ -4,7 +4,7 @@ import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
 import { paidPlans } from "@/lib/pricing";
 
-const paidPlanOrder = ["starter", "scale", "subscription"] as const;
+const paidPlanOrder = ["starter", "scale", "scale_pack", "subscription"] as const;
 
 export function PricingSection() {
   return (
@@ -22,7 +22,7 @@ export function PricingSection() {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <article className="flex min-h-full flex-col rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
           <p className="text-sm font-semibold text-[var(--muted)]">Free</p>
           <p className="mt-5 text-4xl font-semibold tracking-tight">$0</p>
@@ -30,10 +30,10 @@ export function PricingSection() {
           <div className="my-6 h-px bg-[var(--line)]" />
           <p className="flex items-start gap-2 font-semibold">
             <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-            Up to 100 follower rows
+            Up to 500 follower rows
           </p>
           <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">
-            Export up to 100 Instagram follower records to CSV for free and try the core IG Follower Exporter workflow.
+            Export up to 500 Instagram follower records to CSV for free and try the core IG Follower Exporter workflow.
           </p>
           <a
             href="#instagram-handle"
@@ -68,6 +68,9 @@ export function PricingSection() {
                 <Export aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
                 {plan.allowanceLabel}
               </p>
+              {plan.key === "scale_pack" && (
+                <p className="mt-3 text-sm font-medium text-[var(--muted)]">Valid for 12 months from purchase</p>
+              )}
               {plan.repeatExports === "unlimited" && (
                 <p className="mt-3 flex items-start gap-2 text-sm font-semibold">
                   <Clock aria-hidden size={19} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />

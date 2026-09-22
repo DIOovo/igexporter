@@ -16,6 +16,14 @@ describe("production pricing configuration", () => {
       rows: 8_000,
       repeatExports: "standard",
     });
+    expect(paidPlans.scale_pack).toMatchObject({
+      key: "scale_pack",
+      name: "Scale",
+      price: 149,
+      billing: "one_time",
+      rows: 50_000,
+      repeatExports: "standard",
+    });
     expect(paidPlans.subscription).toMatchObject({
       price: 29,
       billing: "monthly",

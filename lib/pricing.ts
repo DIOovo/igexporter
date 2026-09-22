@@ -1,4 +1,4 @@
-export const PAID_PLAN_KEYS = ["starter", "scale", "subscription"] as const;
+export const PAID_PLAN_KEYS = ["starter", "scale", "scale_pack", "subscription"] as const;
 
 export type PaidPlan = (typeof PAID_PLAN_KEYS)[number];
 
@@ -43,6 +43,20 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     description:
       "Export up to 8,000 Instagram follower records to CSV with a one-time purchase. Built for larger audience research and higher-volume exports.",
     cta: "Buy Advanced",
+    recommended: false,
+  },
+  scale_pack: {
+    key: "scale_pack",
+    name: "Scale",
+    price: 149,
+    priceLabel: "$149",
+    billing: "one_time",
+    allowanceLabel: "Up to 50,000 follower rows",
+    rows: 50_000,
+    repeatExports: "standard",
+    description:
+      "Export up to 50,000 Instagram follower records with a one-time purchase. Built for large-scale audience research and high-volume exports. Unused rows expire 12 months after purchase.",
+    cta: "Buy Scale",
     recommended: false,
   },
   subscription: {

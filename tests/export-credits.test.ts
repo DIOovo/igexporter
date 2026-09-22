@@ -9,15 +9,15 @@ import {
 
 describe("Export Credits", () => {
   it("shows the anonymous Free allowance", () => {
-    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 100 })).toEqual({
-      rowsLabel: "100 free rows available",
+    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 500 })).toEqual({
+      rowsLabel: "500 free rows available",
       planLabel: null,
     });
   });
 
-  it("still displays a legacy user's actual Free 500 allowance", () => {
-    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 500 }).rowsLabel)
-      .toBe("500 free rows available");
+  it("shows the actual remaining allowance after 400 rows have been used", () => {
+    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 100 }).rowsLabel)
+      .toBe("100 free rows available");
   });
 
   it("shows paid remaining rows with the customer-facing plan name", () => {
@@ -27,6 +27,8 @@ describe("Export Credits", () => {
     });
     expect(getExportCreditsPresentation({ plan: "scale", remainingRows: 8_000 }).planLabel)
       .toBe("Advanced Plan");
+    expect(getExportCreditsPresentation({ plan: "scale_pack", remainingRows: 50_000 }).planLabel)
+      .toBe("Scale");
     expect(getExportCreditsPresentation({ plan: "subscription", remainingRows: 8_000 }).planLabel)
       .toBe("Pro Monthly");
   });
@@ -41,6 +43,7 @@ describe("Export Credits", () => {
   it("validates the narrow billing status fields used by the client", () => {
     expect(isBillingStatus({ plan: "free", remainingRows: 500 })).toBe(true);
     expect(isBillingStatus({ plan: "starter", remainingRows: 3_000 })).toBe(true);
+    expect(isBillingStatus({ plan: "scale_pack", remainingRows: 50_000 })).toBe(true);
     expect(isBillingStatus({ plan: "unknown", remainingRows: 500 })).toBe(false);
     expect(isBillingStatus({ plan: "free", remainingRows: -1 })).toBe(false);
   });
