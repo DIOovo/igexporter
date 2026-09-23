@@ -52,9 +52,9 @@ export function PricingSection() {
                 : "border-[var(--line)]"
               }`}
             >
-              {plan.recommended && (
+              {plan.key === "pro_49" && (
                 <p className="absolute right-5 top-5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-strong)] dark:text-[var(--accent)]">
-                  Recommended
+                  Most Popular
                 </p>
               )}
               <p className="max-w-[12rem] text-sm font-semibold text-[var(--muted)]">{plan.name}</p>
@@ -77,6 +77,15 @@ export function PricingSection() {
                 </p>
               )}
               <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">{plan.description}</p>
+              {plan.key === "pro_49" && (
+                <div className="mt-5 border-t border-[var(--line)] pt-4 text-sm leading-6 text-[var(--muted)]">
+                  <p>
+                    Existing Pro subscribers will keep their current plan unless they choose to
+                    upgrade. You can upgrade to the new Pro plan at any time.
+                  </p>
+                  <p className="mt-2">Questions? Contact support@igfollowerexporter.com.</p>
+                </div>
+              )}
               <div className="mt-7">
                 <PricingCheckoutButton
                   plan={plan.key}
