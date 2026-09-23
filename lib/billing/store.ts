@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import type { PaidPlan } from "@/lib/pricing";
+import { isProPlan, type PaidPlan, type ProPlan } from "@/lib/pricing";
 import type {
   BillingCustomer,
   BillingCustomerBinding,
@@ -15,6 +15,8 @@ import type {
   CheckoutReference,
   PaymentEventClaim,
   RowReservation,
+  StoredWaffoSubscription,
+  ProPlanChangeReference,
 } from "@/lib/billing/types";
 
 export class BillingConfigurationError extends Error {
@@ -317,6 +319,7 @@ export class SupabaseBillingStore {
   async syncSubscription(input: {
     providerSubscriptionId: string;
     subjectId: string;
+    productKey: ProPlan;
     status: "active" | "canceling" | "canceled" | "past_due";
     periodStart: string | null;
     periodEnd: string | null;
@@ -325,7 +328,7 @@ export class SupabaseBillingStore {
       provider: "waffo",
       provider_subscription_id: input.providerSubscriptionId,
       billing_subject_id: input.subjectId,
-      product_key: "subscription",
+      product_key: input.productKey,
       status: input.status,
       cancel_at_period_end: input.status === "canceling",
       ...(input.periodStart ? { current_period_start: input.periodStart } : {}),
@@ -335,11 +338,20 @@ export class SupabaseBillingStore {
     const inserted = await this.admin.from("subscriptions").insert(row);
     if (!inserted.error) return;
     if (inserted.error.code !== "23505") throw new Error("Subscription state could not be persisted.");
+    const existing = await this.admin.from("subscriptions").select("product_key")
+      .eq("provider", "waffo")
+      .eq("provider_subscription_id", input.providerSubscriptionId)
+      .eq("billing_subject_id", input.subjectId)
+      .maybeSingle();
+    fail(existing.error, "Subscription state could not be loaded.");
+    if (!existing.data) throw new Error("Subscription identity conflict.");
+    if (existing.data.product_key === "pro_49" && input.productKey === "subscription") {
+      throw new Error("Subscription product cannot move back to Legacy Pro.");
+    }
     const updated = await this.admin.from("subscriptions").update(row)
       .eq("provider", "waffo")
       .eq("provider_subscription_id", input.providerSubscriptionId)
       .eq("billing_subject_id", input.subjectId)
-      .eq("product_key", "subscription")
       .select("id").maybeSingle();
     fail(updated.error, "Subscription state could not be persisted.");
     if (!updated.data) throw new Error("Subscription identity conflict.");
@@ -357,10 +369,10 @@ export class SupabaseBillingStore {
     subjectId: string,
   ): Promise<CancellableWaffoSubscription> {
     const result = await this.admin.from("subscriptions")
-      .select("provider_subscription_id,status,current_period_end")
+      .select("provider_subscription_id,product_key,status,current_period_start,current_period_end")
       .eq("billing_subject_id", subjectId)
       .eq("provider", "waffo")
-      .eq("product_key", "subscription")
+      .in("product_key", ["subscription", "pro_49"])
       .eq("status", "active")
       .limit(2);
     fail(result.error, "Subscription state could not be loaded.");
@@ -378,9 +390,112 @@ export class SupabaseBillingStore {
     }
     return {
       providerSubscriptionId: subscription.provider_subscription_id,
+      productKey: subscription.product_key as ProPlan,
       status: "active",
       currentPeriodEnd: subscription.current_period_end ?? null,
+      currentPeriodStart: subscription.current_period_start ?? null,
     };
+  }
+
+  async findActiveLegacyWaffoSubscription(subjectId: string): Promise<CancellableWaffoSubscription> {
+    const result = await this.admin.from("subscriptions")
+      .select("provider_subscription_id,product_key,status,current_period_start,current_period_end")
+      .eq("billing_subject_id", subjectId).eq("provider", "waffo")
+      .in("product_key", ["subscription", "pro_49"]).eq("status", "active").limit(2);
+    fail(result.error, "Legacy subscription could not be loaded.");
+    if (!result.data?.length) throw new NoActiveSubscriptionError();
+    if (result.data.length !== 1) throw new AmbiguousSubscriptionError();
+    const item = result.data[0];
+    if (item.product_key !== "subscription") throw new NoActiveSubscriptionError();
+    if (!item.provider_subscription_id?.startsWith("ORD_")) throw new Error("Legacy subscription identifier is invalid.");
+    return {
+      providerSubscriptionId: item.provider_subscription_id,
+      productKey: "subscription",
+      status: "active",
+      currentPeriodEnd: item.current_period_end ?? null,
+      currentPeriodStart: item.current_period_start ?? null,
+    };
+  }
+
+  async getWaffoSubscription(providerSubscriptionId: string): Promise<StoredWaffoSubscription | null> {
+    const subscription = await this.admin.from("subscriptions")
+      .select("billing_subject_id,product_key,status,current_period_start,current_period_end")
+      .eq("provider", "waffo").eq("provider_subscription_id", providerSubscriptionId).maybeSingle();
+    fail(subscription.error, "Subscription state could not be loaded.");
+    if (!subscription.data) return null;
+    if (!isProPlan(subscription.data.product_key)) throw new Error("Subscription product is invalid.");
+    const order = await this.admin.from("orders").select("id,billing_subject_id")
+      .eq("provider", "waffo").eq("provider_order_id", providerSubscriptionId).maybeSingle();
+    fail(order.error, "Subscription order could not be loaded.");
+    if (!order.data || order.data.billing_subject_id !== subscription.data.billing_subject_id) {
+      throw new Error("Subscription order identity conflict.");
+    }
+    return {
+      providerSubscriptionId,
+      subjectId: subscription.data.billing_subject_id,
+      productKey: subscription.data.product_key,
+      status: subscription.data.status as StoredWaffoSubscription["status"],
+      periodStart: subscription.data.current_period_start ?? null,
+      periodEnd: subscription.data.current_period_end ?? null,
+      orderId: order.data.id,
+    };
+  }
+
+  async createProPlanChangeReference(
+    subjectId: string, providerSubscriptionId: string, mode: BillingMode,
+    originPeriodStart: string, originPeriodEnd: string,
+  ): Promise<string> {
+    const expired = await this.admin.from("subscription_plan_changes").update({ status: "expired" })
+      .eq("provider_subscription_id", providerSubscriptionId).eq("status", "pending")
+      .lt("expires_at", new Date().toISOString());
+    fail(expired.error, "Expired plan changes could not be released.");
+    const referenceId = await this.createCheckoutReference(subjectId, "pro_49", mode);
+    const result = await this.admin.from("subscription_plan_changes").insert({
+      checkout_reference_id: referenceId,
+      provider_subscription_id: providerSubscriptionId,
+      source_product_key: "subscription",
+      target_product_key: "pro_49",
+      origin_period_start: originPeriodStart,
+      origin_period_end: originPeriodEnd,
+    });
+    if (result.error?.code === "23505") throw new Error("A plan change is already pending.");
+    fail(result.error, "Plan change reference could not be persisted.");
+    return referenceId;
+  }
+
+  async getProPlanChangeReference(referenceId: string, providerSubscriptionId: string): Promise<ProPlanChangeReference | null> {
+    const result = await this.admin.from("subscription_plan_changes")
+      .select("status,checkout_reference_id,provider_subscription_id,origin_period_start,origin_period_end")
+      .eq("checkout_reference_id", referenceId).eq("provider_subscription_id", providerSubscriptionId).maybeSingle();
+    fail(result.error, "Plan change reference could not be loaded.");
+    if (!result.data) return null;
+    const checkout = await this.getCheckoutReference(referenceId);
+    if (!checkout || checkout.productKey !== "pro_49") {
+      throw new Error("Plan change checkout reference is invalid.");
+    }
+    return {
+      checkoutReferenceId: result.data.checkout_reference_id,
+      providerSubscriptionId: result.data.provider_subscription_id,
+      subjectId: checkout.billingSubjectId,
+      status: result.data.status as ProPlanChangeReference["status"],
+      originPeriodStart: result.data.origin_period_start,
+      originPeriodEnd: result.data.origin_period_end,
+    };
+  }
+
+  async markProPlanChange(referenceId: string, status: "completed" | "failed"): Promise<void> {
+    const result = await this.admin.from("subscription_plan_changes")
+      .update({ status, updated_at: new Date().toISOString() }).eq("checkout_reference_id", referenceId);
+    fail(result.error, "Plan change state could not be persisted.");
+  }
+
+  async closeLegacySubscriptionPeriod(subjectId: string, providerSubscriptionId: string, newPeriodStart: string): Promise<void> {
+    const result = await this.admin.rpc("close_legacy_subscription_period", {
+      p_subject_id: subjectId,
+      p_provider_subscription_id: providerSubscriptionId,
+      p_new_period_start: newPeriodStart,
+    });
+    fail(result.error, "Legacy subscription period could not be closed.");
   }
 
   async markCheckoutStatus(referenceId: string, status: "completed" | "failed" | "refunded"): Promise<void> {
@@ -431,9 +546,9 @@ export class SupabaseBillingStore {
     await this.ensureBillingSubject(subjectId);
     const now = Date.now();
     const [grants, balance, subscriptions, checkouts] = await Promise.all([
-      this.admin.from("entitlement_grants").select("plan,rows_total,billing_period_start,billing_period_end,created_at").eq("billing_subject_id", subjectId),
+      this.admin.from("entitlement_grants").select("plan,rows_total,billing_period_start,billing_period_end,created_at").eq("billing_subject_id", subjectId).order("created_at", { ascending: true }),
       this.admin.rpc("billing_row_balance", { p_subject_id: subjectId }),
-      this.admin.from("subscriptions").select("status,current_period_end,updated_at").eq("billing_subject_id", subjectId).order("updated_at", { ascending: false }).limit(1),
+      this.admin.from("subscriptions").select("product_key,status,current_period_end,updated_at").eq("billing_subject_id", subjectId).eq("provider", "waffo").order("updated_at", { ascending: false }).limit(2),
       this.admin.from("checkout_references").select("status,expires_at").eq("billing_subject_id", subjectId).in("status", ["pending", "completed"]),
     ]);
     for (const result of [grants, balance, subscriptions, checkouts]) fail(result.error, "Billing status could not be loaded.");
@@ -447,11 +562,15 @@ export class SupabaseBillingStore {
     if (!rowBalance) throw new Error("Billing balance returned no result.");
     const totalRows = rowBalance.total_rows;
     const paid = [...validGrants].reverse().find((grant) => grant.plan !== "free");
-    const subscription = subscriptions.data?.[0];
+    const subscription = subscriptions.data?.length === 1 ? subscriptions.data[0] : null;
+    const activeSubscriptionPlan = subscription && (subscription.status === "active" || subscription.status === "canceling")
+      && isProPlan(subscription.product_key) && validGrants.some((grant) => grant.plan === subscription.product_key)
+      ? subscription.product_key : null;
     const checkoutRows = checkouts.data ?? [];
     return {
-      plan: (paid?.plan ?? "free") as BillingStatus["plan"],
+      plan: (activeSubscriptionPlan ?? paid?.plan ?? "free") as BillingStatus["plan"],
       subscriptionStatus: (subscription?.status as BillingStatus["subscriptionStatus"]) ?? null,
+      subscriptionProductKey: isProPlan(subscription?.product_key) ? subscription.product_key : null,
       remainingRows: rowBalance.remaining_rows,
       totalRows,
       billingPeriodEnd: subscription?.current_period_end ?? null,
@@ -480,6 +599,12 @@ export type BillingStore = Pick<SupabaseBillingStore,
   | "syncSubscription"
   | "getSubscriptionStatus"
   | "findCancellableWaffoSubscription"
+  | "findActiveLegacyWaffoSubscription"
+  | "getWaffoSubscription"
+  | "createProPlanChangeReference"
+  | "getProPlanChangeReference"
+  | "markProPlanChange"
+  | "closeLegacySubscriptionPeriod"
   | "markCheckoutStatus"
   | "recordRefund"
   | "reserveRows"

@@ -12,6 +12,7 @@ import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import type { FollowingViewerPublicResult } from "@/lib/following-viewer/types";
 import { normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
+import { isProPlan } from "@/lib/pricing";
 import { TURNSTILE_FOLLOWING_VIEWER_ACTION } from "@/lib/security/turnstile-shared";
 
 const verificationCopy = {
@@ -198,7 +199,7 @@ export function FollowingViewer() {
             </ul>
           </div>
           {result?.canLoadMore && <button type="button" onClick={loadMore} disabled={phase === "loading"} className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--line)] px-5 py-3 font-semibold disabled:opacity-50">{phase === "loading" && <SpinnerGap aria-hidden className="animate-spin" />}Load more</button>}
-          {!result?.csvAvailable && <div className="mt-5 rounded-xl bg-[var(--accent-soft)] p-4"><p className="font-semibold">View more with Pro</p><p className="mt-1 text-sm text-[var(--muted)]">Pro includes 8,000 rows per month and repeat views.</p><div className="mt-4" onClickCapture={() => event("following_viewer_upgrade_click", { plan: "subscription" })}><PricingCheckoutButton plan="subscription" label="Upgrade to Pro — $29/month" emphasized /></div></div>}
+          {!result?.csvAvailable && <div className="mt-5 rounded-xl bg-[var(--accent-soft)] p-4"><p className="font-semibold">View more with Pro</p><p className="mt-1 text-sm text-[var(--muted)]">Pro includes 25,000 rows per month and repeat views.</p><div className="mt-4" onClickCapture={() => event("following_viewer_upgrade_click", { plan: "pro_49" })}><PricingCheckoutButton plan="pro_49" label="Upgrade to Pro — $49/month" emphasized /></div></div>}
         </div>
       )}
       {result && phase === "shown" && rows.length === 0 && <div className="mt-6 rounded-xl border border-[var(--line)] p-4 text-sm text-[var(--muted)]">No following rows are available with the current row allowance.</div>}
@@ -212,12 +213,12 @@ export function FollowingViewerFinalCta() {
   useEffect(() => {
     fetch("/api/billing/status", { cache: "no-store" })
       .then((response) => response.ok ? response.json() : null)
-      .then((payload: { plan?: unknown } | null) => setPro(payload?.plan === "subscription"))
+      .then((payload: { plan?: unknown } | null) => setPro(isProPlan(payload?.plan)))
       .catch(() => undefined);
   }, []);
-  return <div><div className="flex flex-col justify-center gap-3 sm:flex-row">{pro ? <><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">View another public account</a><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-6 py-3 font-semibold">Download CSV</a></> : <><Link href="/#pricing" onClick={() => event("following_viewer_upgrade_click", { plan: "subscription" })} className="focus-ring inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">Upgrade to Pro — $29/month</Link><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-6 py-3 font-semibold">Try it free</a></>}</div></div>;
+  return <div><div className="flex flex-col justify-center gap-3 sm:flex-row">{pro ? <><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">View another public account</a><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-6 py-3 font-semibold">Download CSV</a></> : <><Link href="/#pricing" onClick={() => event("following_viewer_upgrade_click", { plan: "pro_49" })} className="focus-ring inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">Upgrade to Pro — $49/month</Link><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-6 py-3 font-semibold">Try it free</a></>}</div></div>;
 }
 
 export function FollowingViewerUpgradeButton() {
-  return <div onClickCapture={() => event("following_viewer_upgrade_click", { plan: "subscription" })}><PricingCheckoutButton plan="subscription" label="Upgrade to Pro — $29/month" emphasized /></div>;
+  return <div onClickCapture={() => event("following_viewer_upgrade_click", { plan: "pro_49" })}><PricingCheckoutButton plan="pro_49" label="Upgrade to Pro — $49/month" emphasized /></div>;
 }

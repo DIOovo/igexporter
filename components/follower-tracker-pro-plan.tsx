@@ -56,7 +56,7 @@ export function FollowerTrackerProPlan() {
 
   const cardState = getFollowerTrackerProCardState(status);
   if (cardState === "upgrade") {
-    return <PricingCheckoutButton plan="subscription" label="Upgrade to Pro" emphasized />;
+    return <PricingCheckoutButton plan="pro_49" label="Upgrade to Pro" emphasized />;
   }
 
   return (

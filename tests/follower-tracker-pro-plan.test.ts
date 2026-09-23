@@ -32,6 +32,10 @@ describe("Follower Tracker Pro card", () => {
       plan: "subscription",
       subscriptionStatus: "canceling",
     })).toBe("canceling-subscription");
+    expect(getFollowerTrackerProCardState({
+      plan: "pro_49",
+      subscriptionStatus: "active",
+    })).toBe("active-subscription");
   });
 
   it("leaves canceled and past-due Pro entitlement presentation to the billing plan", () => {

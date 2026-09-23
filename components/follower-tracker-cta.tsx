@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
+import { isProPlan } from "@/lib/pricing";
 
 export function FollowerTrackerCta() {
   const [isPro, setIsPro] = useState<boolean | null>(null);
@@ -17,7 +18,7 @@ export function FollowerTrackerCta() {
         const plan = payload && typeof payload === "object" && "plan" in payload
           ? (payload as { plan?: unknown }).plan
           : null;
-        if (plan === "subscription") setIsPro(true);
+        if (isProPlan(plan)) setIsPro(true);
         else setIsPro(false);
       } catch {
         // Billing status is best effort; the CTA falls back to the free state.
@@ -39,7 +40,7 @@ export function FollowerTrackerCta() {
           </a>
         ) : (
           <div className="min-w-[16rem]">
-            <PricingCheckoutButton plan="subscription" label="Upgrade to Pro — $29/month" emphasized />
+            <PricingCheckoutButton plan="pro_49" label="Upgrade to Pro — $49/month" emphasized />
           </div>
         )}
         <a

@@ -7,6 +7,7 @@ import { toSnapshotDto } from "@/lib/follower-tracker/service";
 import { FollowerTrackerConfigurationError, getFollowerTrackerStore } from "@/lib/follower-tracker/store";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
+import { isProPlan } from "@/lib/pricing";
 import { AppError, toErrorResponse } from "@/lib/socialcrawl/errors";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     const trackerStore = getFollowerTrackerStore();
     identity = await getOrCreateBillingIdentity(request, billingStore);
     const status = await billingStore.getStatus(identity.subjectId);
-    if (status.plan !== "subscription") {
+    if (!isProPlan(status.plan)) {
       throw new AppError("UPGRADE_REQUIRED", 402);
     }
 

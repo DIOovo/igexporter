@@ -14,6 +14,7 @@ import { getServerConfig } from "@/lib/config";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
+import { isProPlan } from "@/lib/pricing";
 import { AppError, toErrorResponse } from "@/lib/socialcrawl/errors";
 
 export const runtime = "nodejs";
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
     const trackerStore = getFollowerTrackerStore();
     identity = await getOrCreateBillingIdentity(request, billingStore);
     const status = await billingStore.getStatus(identity.subjectId);
-    const isPro = status.plan === "subscription";
+    const isPro = isProPlan(status.plan);
 
     const existing = await assertCanTrack(trackerStore, identity.subjectId, handle, isPro);
     const profile = await fetchInstagramProfile(handle, apiKey, maxPages);
@@ -101,7 +102,7 @@ export async function GET(request: Request) {
     const trackerStore = getFollowerTrackerStore();
     identity = await getOrCreateBillingIdentity(request, billingStore);
     const status = await billingStore.getStatus(identity.subjectId);
-    const isPro = status.plan === "subscription";
+    const isPro = isProPlan(status.plan);
 
     const account = await trackerStore.findTrackedAccount(identity.subjectId, handle);
     const snapshots = account ? await trackerStore.listSnapshots(account.id) : [];

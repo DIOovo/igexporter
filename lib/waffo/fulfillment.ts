@@ -6,7 +6,7 @@ import { getBillingStore, type BillingStore } from "@/lib/billing/store";
 import { oneTimeGrantPeriod } from "@/lib/billing/one-time-expiry";
 import { createEmailIdentityHmac } from "@/lib/billing/customer-identity";
 import type { CheckoutReference } from "@/lib/billing/types";
-import { paidPlans, type PaidPlan } from "@/lib/pricing";
+import { isProPlan, paidPlans, type PaidPlan, type ProPlan } from "@/lib/pricing";
 import { getWaffoStoreId } from "@/lib/waffo/config";
 import { extractWaffoBuyerEmail } from "@/lib/waffo/buyer-identity";
 import { recognizeWaffoPurchase, type VerifiedWaffoEvent } from "@/lib/waffo/webhook";
@@ -41,9 +41,6 @@ function subscriptionStatus(eventType: string, orderStatus?: string) {
   if (eventType === WebhookEventType.SubscriptionCanceled && orderStatus === "canceled") return "canceled" as const;
   if (eventType === WebhookEventType.SubscriptionPastDue && orderStatus === "past_due") return "past_due" as const;
   if (eventType === WebhookEventType.SubscriptionUncanceled && orderStatus === "active") return "active" as const;
-  if (eventType === WebhookEventType.SubscriptionUpdated) {
-    if (orderStatus === "active" || orderStatus === "canceling" || orderStatus === "canceled" || orderStatus === "past_due") return orderStatus;
-  }
   throw new Error("Verified Waffo subscription state does not match the event.");
 }
 
@@ -81,9 +78,7 @@ async function trustedCheckout(
     process.env.WAFFO_ALLOW_TEST_AMOUNT === "true";
 
   if (
-    (event.eventType === WebhookEventType.OrderCompleted
-      || event.eventType === WebhookEventType.SubscriptionActivated
-      || event.eventType === WebhookEventType.SubscriptionPaymentSucceeded)
+    event.eventType === WebhookEventType.OrderCompleted
     && amount !== paidPlans[plan].price
     && !allowTestAmount
   ) {
@@ -111,8 +106,6 @@ export async function fulfillVerifiedWaffoEvent(
     store?: BillingStore;
   } = {},
 ): Promise<{ result: WaffoFulfillmentResult; plan: PaidPlan | null }> {
-  const purchase = recognizeWaffoPurchase(event, options.environment);
-  if (!purchase) return { result: "ignored", plan: null };
   if (event.storeId !== getWaffoStoreId(options.environment)) {
     throw new Error("Verified Waffo event belongs to a different store.");
   }
@@ -121,18 +114,52 @@ export async function fulfillVerifiedWaffoEvent(
     WebhookEventType.OrderCompleted,
     WebhookEventType.SubscriptionActivated,
     WebhookEventType.SubscriptionPaymentSucceeded,
+    WebhookEventType.SubscriptionRenewed,
+    WebhookEventType.SubscriptionRecovered,
+    WebhookEventType.SubscriptionPlanChanged,
+    WebhookEventType.SubscriptionPlanChangeScheduled,
+    WebhookEventType.SubscriptionPlanChangeFailed,
     WebhookEventType.SubscriptionCanceling,
     WebhookEventType.SubscriptionUncanceled,
-    WebhookEventType.SubscriptionUpdated,
     WebhookEventType.SubscriptionCanceled,
     WebhookEventType.SubscriptionPastDue,
     WebhookEventType.RefundSucceeded,
     WebhookEventType.RefundFailed,
   ]);
-  if (!supported.has(event.eventType)) return { result: "ignored", plan: purchase.plan };
+  if (!supported.has(event.eventType)) return { result: "ignored", plan: null };
 
   const store = options.store ?? getBillingStore();
-  const checkout = await trustedCheckout(event, purchase.plan, store);
+  const planChangeEvent = event.eventType === WebhookEventType.SubscriptionPlanChanged
+    || event.eventType === WebhookEventType.SubscriptionPlanChangeScheduled
+    || event.eventType === WebhookEventType.SubscriptionPlanChangeFailed;
+  const initialEvent = event.eventType === WebhookEventType.OrderCompleted
+    || event.eventType === WebhookEventType.SubscriptionActivated
+    || event.eventType === WebhookEventType.RefundSucceeded
+    || event.eventType === WebhookEventType.RefundFailed;
+  const purchase = initialEvent || planChangeEvent
+    ? recognizeWaffoPurchase(event, options.environment)
+    : null;
+  if (planChangeEvent && !purchase) throw new Error("Verified plan change target product is unrecognized.");
+  if (initialEvent && !purchase) return { result: "ignored", plan: null };
+  const metadata = event.data.orderMetadata;
+  const changeRefId = planChangeEvent ? required(metadata?.checkoutRef, "plan-change reference") : null;
+  const change = changeRefId ? await store.getProPlanChangeReference(changeRefId, event.data.orderId) : null;
+  if (planChangeEvent && (
+    !change || purchase?.plan !== "pro_49" || metadata?.sourcePlan !== "subscription"
+    || metadata.targetPlan !== "pro_49" || metadata.integration !== "igfollowerexporter"
+    || metadata.environment !== event.mode
+  )) throw new Error("Verified plan change does not match a trusted reference.");
+  const checkout = initialEvent && purchase ? await trustedCheckout(event, purchase.plan, store) : null;
+  const existingSubscription = await store.getWaffoSubscription(event.data.orderId);
+  if (!checkout && !existingSubscription) throw new Error("Verified subscription has no trusted local order.");
+  if (checkout && existingSubscription && checkout.billingSubjectId !== existingSubscription.subjectId) {
+    throw new Error("Verified checkout subject does not match the subscription.");
+  }
+  if (change && existingSubscription && change.subjectId !== existingSubscription.subjectId) {
+    throw new Error("Verified plan change subject does not match the subscription.");
+  }
+  const subjectId = checkout?.billingSubjectId ?? existingSubscription!.subjectId;
+  const effectivePlan: PaidPlan = purchase?.plan ?? existingSubscription!.productKey;
   const buyerEmail = extractWaffoBuyerEmail(event);
   const emailIdentityHmac = buyerEmail
     ? options.environment
@@ -147,26 +174,24 @@ export async function fulfillVerifiedWaffoEvent(
     eventType: event.eventType,
     mode: event.mode,
     providerOrderId: event.data.orderId,
-    normalizedPayload: normalizedAudit(event, purchase.plan),
+    normalizedPayload: normalizedAudit(event, effectivePlan),
   });
-  if (!claim.claimed || !claim.claimToken) return { result: "duplicate", plan: purchase.plan };
+  if (!claim.claimed || !claim.claimToken) return { result: "duplicate", plan: effectivePlan };
 
   try {
-    const orderId = await store.recordOrder({
+    const orderId = checkout && purchase ? await store.recordOrder({
       providerOrderId: event.data.orderId,
       checkout,
       plan: purchase.plan,
       billingType: purchase.billing,
-      status: event.eventType === WebhookEventType.RefundSucceeded
-        ? "refunded"
-        : (event.data.orderStatus ?? event.eventType),
+      status: event.eventType === WebhookEventType.RefundSucceeded ? "refunded" : (event.data.orderStatus ?? event.eventType),
       currency: event.data.currency.toUpperCase(),
       amount: event.data.amount,
-    });
+    }) : existingSubscription!.orderId;
     let result: WaffoFulfillmentResult = "recorded";
 
     if (event.eventType === WebhookEventType.OrderCompleted) {
-      if (purchase.billing !== "one_time" || event.data.orderStatus !== "completed" || event.data.paymentStatus !== "succeeded") {
+      if (purchase?.billing !== "one_time" || event.data.orderStatus !== "completed" || event.data.paymentStatus !== "succeeded") {
         throw new Error("Verified Waffo order is not a completed one-time payment.");
       }
       const grantPeriod = oneTimeGrantPeriod(
@@ -174,70 +199,121 @@ export async function fulfillVerifiedWaffoEvent(
         event.data.paymentDate ?? event.timestamp,
       );
       result = await store.insertGrant({
-        subjectId: checkout.billingSubjectId,
-        plan: purchase.plan,
-        rows: paidPlans[purchase.plan].rows,
+        subjectId,
+        plan: effectivePlan,
+        rows: paidPlans[effectivePlan].rows,
         grantKey: `order:${event.data.orderId}`,
         orderId,
         ...(grantPeriod ?? {}),
       });
-      await store.markCheckoutStatus(checkout.id, "completed");
-    } else if (
-      event.eventType === WebhookEventType.SubscriptionActivated
-      || event.eventType === WebhookEventType.SubscriptionPaymentSucceeded
-    ) {
-      if (purchase.plan !== "subscription" || purchase.billing !== "monthly") {
+      await store.markCheckoutStatus(checkout!.id, "completed");
+    } else if (event.eventType === WebhookEventType.SubscriptionActivated) {
+      if (!isProPlan(effectivePlan) || purchase?.billing !== "monthly" || event.data.orderStatus !== "active") {
         throw new Error("Verified Waffo subscription event has the wrong product.");
       }
-      if (event.data.paymentStatus !== "succeeded") {
-        throw new Error("Verified Waffo subscription payment is not successful.");
-      }
-      if (event.eventType === WebhookEventType.SubscriptionPaymentSucceeded) {
-        const existingStatus = await store.getSubscriptionStatus(event.data.orderId, checkout.billingSubjectId);
-        if (existingStatus === "canceled") {
-          throw new Error("Canceled Waffo subscription cannot receive a future period grant.");
-        }
+      if (existingSubscription?.productKey === "pro_49" && effectivePlan === "subscription") {
+        throw new Error("Legacy activation cannot replace an upgraded subscription.");
       }
       const billingPeriod = period(event);
       await store.syncSubscription({
         providerSubscriptionId: event.data.orderId,
-        subjectId: checkout.billingSubjectId,
+        subjectId,
+        productKey: effectivePlan,
         status: "active",
         periodStart: billingPeriod.start,
         periodEnd: billingPeriod.end,
       });
       result = await store.insertGrant({
-        subjectId: checkout.billingSubjectId,
-        plan: "subscription",
-        rows: paidPlans.subscription.rows,
+        subjectId,
+        plan: effectivePlan,
+        rows: paidPlans[effectivePlan].rows,
         grantKey: `subscription:${event.data.orderId}:${billingPeriod.start}`,
         orderId,
         periodStart: billingPeriod.start,
         periodEnd: billingPeriod.end,
       });
-      await store.markCheckoutStatus(checkout.id, "completed");
+      await store.markCheckoutStatus(checkout!.id, "completed");
+    } else if (event.eventType === WebhookEventType.SubscriptionRenewed
+      || event.eventType === WebhookEventType.SubscriptionRecovered) {
+      if (!existingSubscription || existingSubscription.status === "canceled" || event.data.orderStatus !== "active") {
+        throw new Error("Verified Waffo renewal has no active subscription.");
+      }
+      const billingPeriod = period(event);
+      const alreadyCurrentPeriod = event.eventType === WebhookEventType.SubscriptionRenewed
+        && existingSubscription.periodStart !== null
+        && new Date(existingSubscription.periodStart).toISOString() === billingPeriod.start;
+      result = alreadyCurrentPeriod
+        ? "existing"
+        : await store.insertGrant({
+            subjectId, plan: effectivePlan, rows: paidPlans[effectivePlan].rows,
+            grantKey: `subscription:${event.data.orderId}:${billingPeriod.start}`,
+            orderId, periodStart: billingPeriod.start, periodEnd: billingPeriod.end,
+          });
+      await store.syncSubscription({
+        providerSubscriptionId: event.data.orderId, subjectId, productKey: effectivePlan as ProPlan,
+        status: "active", periodStart: billingPeriod.start, periodEnd: billingPeriod.end,
+      });
+    } else if (event.eventType === WebhookEventType.SubscriptionPlanChanged) {
+      if (!change || (change.status !== "pending" && change.status !== "completed")
+        || !existingSubscription || existingSubscription.status !== "active"
+        || (existingSubscription.productKey !== "subscription" && existingSubscription.productKey !== "pro_49")
+        || event.data.orderStatus !== "active") {
+        throw new Error("Verified Waffo plan change is not eligible.");
+      }
+      const billingPeriod = period(event);
+      const samePeriod = billingPeriod.start === new Date(change.originPeriodStart).toISOString();
+      if (samePeriod && billingPeriod.end !== new Date(change.originPeriodEnd).toISOString()) {
+        throw new Error("Plan change altered the current period end unexpectedly.");
+      }
+      if (!samePeriod && billingPeriod.start <= new Date(change.originPeriodStart).toISOString()) {
+        throw new Error("Plan change period moved backwards.");
+      }
+      if (!samePeriod) await store.closeLegacySubscriptionPeriod(subjectId, event.data.orderId, billingPeriod.start);
+      const rows = samePeriod ? paidPlans.pro_49.rows - paidPlans.subscription.rows : paidPlans.pro_49.rows;
+      result = await store.insertGrant({
+        subjectId, plan: "pro_49", rows,
+        grantKey: `subscription-change:${event.data.orderId}:pro_49:${billingPeriod.start}`,
+        orderId, periodStart: billingPeriod.start, periodEnd: billingPeriod.end,
+      });
+      await store.syncSubscription({
+        providerSubscriptionId: event.data.orderId, subjectId, productKey: "pro_49",
+        status: "active", periodStart: billingPeriod.start, periodEnd: billingPeriod.end,
+      });
+      await store.markProPlanChange(change.checkoutReferenceId, "completed");
+      await store.markCheckoutStatus(change.checkoutReferenceId, "completed");
+    } else if (event.eventType === WebhookEventType.SubscriptionPlanChangeFailed) {
+      if (!change) throw new Error("Plan change failure is not correlated.");
+      if (change.status === "pending") {
+        await store.markProPlanChange(change.checkoutReferenceId, "failed");
+        await store.markCheckoutStatus(change.checkoutReferenceId, "failed");
+      }
+      result = "recorded";
+    } else if (event.eventType === WebhookEventType.SubscriptionPlanChangeScheduled) {
+      if (!change) throw new Error("Scheduled plan change is not correlated.");
+      result = "recorded";
     } else if (event.eventType === WebhookEventType.RefundSucceeded) {
       if (event.data.refundStatus !== "succeeded") throw new Error("Verified Waffo refund is not successful.");
-      if (purchase.billing === "one_time") {
+      if (purchase?.billing === "one_time") {
         await store.recordRefund(
-          checkout.billingSubjectId,
+          subjectId,
           event.data.orderId,
           orderId,
-          paidPlans[purchase.plan].rows,
+          paidPlans[effectivePlan].rows,
         );
       }
-      await store.markCheckoutStatus(checkout.id, "refunded");
+      await store.markCheckoutStatus(checkout!.id, "refunded");
       result = "refunded";
     } else if (event.eventType === WebhookEventType.RefundFailed) {
       if (event.data.refundStatus !== "failed") throw new Error("Verified Waffo refund failure is invalid.");
       result = "recorded";
-    } else {
-      if (purchase.plan !== "subscription") throw new Error("Subscription state event has the wrong product.");
+    } else if (event.eventType !== WebhookEventType.SubscriptionPaymentSucceeded) {
+      if (!existingSubscription || !isProPlan(effectivePlan)) throw new Error("Subscription state event has no trusted subscription.");
       const hasPeriod = event.data.currentPeriodStart && event.data.currentPeriodEnd;
       const billingPeriod = hasPeriod ? period(event) : null;
       await store.syncSubscription({
         providerSubscriptionId: event.data.orderId,
-        subjectId: checkout.billingSubjectId,
+        subjectId,
+        productKey: effectivePlan,
         status: subscriptionStatus(event.eventType, event.data.orderStatus),
         periodStart: billingPeriod?.start ?? null,
         periodEnd: billingPeriod?.end ?? null,
@@ -247,14 +323,14 @@ export async function fulfillVerifiedWaffoEvent(
 
     if (emailIdentityHmac) {
       await store.observeBuyerIdentity({
-        subjectId: checkout.billingSubjectId,
+        subjectId,
         emailIdentityHmac,
         providerOrderId: event.data.orderId,
       });
     }
 
     await store.markPaymentEvent(event.id, claim.claimToken, "processed");
-    return { result, plan: purchase.plan };
+    return { result, plan: effectivePlan };
   } catch (error) {
     await store.markPaymentEvent(event.id, claim.claimToken, "failed", "FULFILLMENT_FAILED");
     throw error;

@@ -4,6 +4,7 @@ import { SpinnerGap } from "@phosphor-icons/react";
 import { useState } from "react";
 
 import type { BillingStatus } from "@/lib/billing/types";
+import { isProPlan } from "@/lib/pricing";
 
 interface SubscriptionManagementProps {
   status: BillingStatus;
@@ -25,10 +26,33 @@ export function SubscriptionManagement({ status, onStatusChange }: SubscriptionM
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [upgrading, setUpgrading] = useState(false);
 
-  if (status.plan !== "subscription" || status.subscriptionStatus === "canceled") return null;
+  if (!isProPlan(status.plan) || !status.subscriptionProductKey || status.subscriptionStatus === "canceled") return null;
 
   const periodEnd = periodEndLabel(status.billingPeriodEnd);
+
+  async function upgradePro() {
+    if (upgrading) return;
+    setUpgrading(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/billing/upgrade-pro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const payload: unknown = await response.json();
+      if (!response.ok || !payload || typeof payload !== "object" || !("checkoutUrl" in payload)
+        || typeof payload.checkoutUrl !== "string") throw new Error("Upgrade unavailable.");
+      const url = new URL(payload.checkoutUrl);
+      if (url.protocol !== "https:") throw new Error("Invalid upgrade URL.");
+      window.location.href = url.toString();
+    } catch {
+      setError("We could not start your Pro upgrade. Please try again.");
+      setUpgrading(false);
+    }
+  }
 
   async function cancelSubscription() {
     if (submitting) return;
@@ -80,6 +104,16 @@ export function SubscriptionManagement({ status, onStatusChange }: SubscriptionM
 
   return (
     <div className="mt-4 border-t border-[var(--line)] pt-4">
+      {status.subscriptionProductKey === "subscription" ? (
+        <div className="mb-4 rounded-xl bg-[var(--accent-soft)] p-4">
+          <p className="text-sm font-semibold">Legacy Pro · $29/month · 8,000 rows</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">Your current plan stays at its existing price unless you choose to upgrade.</p>
+          <button type="button" disabled={upgrading} onClick={() => void upgradePro()}
+            className="focus-ring mt-3 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+            {upgrading ? "Opening Waffo confirmation…" : "Upgrade to Pro · $49/month"}
+          </button>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-[var(--text)]">Manage billing</p>

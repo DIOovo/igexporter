@@ -44,9 +44,13 @@ export interface WaffoFulfillmentHandlers {
   orderCompleted?: WaffoFulfillmentHandler;
   subscriptionActivated?: WaffoFulfillmentHandler;
   subscriptionPaymentSucceeded?: WaffoFulfillmentHandler;
+  subscriptionRenewed?: WaffoFulfillmentHandler;
+  subscriptionRecovered?: WaffoFulfillmentHandler;
+  subscriptionPlanChanged?: WaffoFulfillmentHandler;
+  subscriptionPlanChangeScheduled?: WaffoFulfillmentHandler;
+  subscriptionPlanChangeFailed?: WaffoFulfillmentHandler;
   subscriptionCanceling?: WaffoFulfillmentHandler;
   subscriptionUncanceled?: WaffoFulfillmentHandler;
-  subscriptionUpdated?: WaffoFulfillmentHandler;
   subscriptionCanceled?: WaffoFulfillmentHandler;
   subscriptionPastDue?: WaffoFulfillmentHandler;
 }
@@ -96,8 +100,16 @@ function selectFulfillmentHandler(
       return handlers.subscriptionCanceling;
     case WebhookEventType.SubscriptionUncanceled:
       return handlers.subscriptionUncanceled;
-    case WebhookEventType.SubscriptionUpdated:
-      return handlers.subscriptionUpdated;
+    case WebhookEventType.SubscriptionRenewed:
+      return handlers.subscriptionRenewed;
+    case WebhookEventType.SubscriptionRecovered:
+      return handlers.subscriptionRecovered;
+    case WebhookEventType.SubscriptionPlanChanged:
+      return handlers.subscriptionPlanChanged;
+    case WebhookEventType.SubscriptionPlanChangeScheduled:
+      return handlers.subscriptionPlanChangeScheduled;
+    case WebhookEventType.SubscriptionPlanChangeFailed:
+      return handlers.subscriptionPlanChangeFailed;
     case WebhookEventType.SubscriptionCanceled:
       return handlers.subscriptionCanceled;
     case WebhookEventType.SubscriptionPastDue:

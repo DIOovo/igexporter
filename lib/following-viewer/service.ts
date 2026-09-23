@@ -7,6 +7,7 @@ import { getServerConfig } from "@/lib/config";
 import { fetchInstagramFollowingPage } from "@/lib/instagram/following-page";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
 import { AppError } from "@/lib/socialcrawl/errors";
+import { isProPlan } from "@/lib/pricing";
 import type {
   FollowingViewerCacheRun,
   FollowingViewerPublicResult,
@@ -29,10 +30,6 @@ type Dependencies = {
 
 function dateKey(now: Date) {
   return now.toISOString().slice(0, 10);
-}
-
-function isPro(plan: string) {
-  return plan === "subscription";
 }
 
 export class FollowingViewerService {
@@ -74,7 +71,7 @@ export class FollowingViewerService {
       providerComplete,
       canLoadMore: nextOffset !== null || (!providerComplete && rowsUnlocked < allowanceTarget),
       nextOffset,
-      csvAvailable: isPro(status.plan),
+      csvAvailable: isProPlan(status.plan),
     };
   }
 
@@ -187,7 +184,7 @@ export class FollowingViewerService {
       this.dependencies.billing.getStatus(subjectId),
     ]);
     if (!access) throw new AppError("EXPORT_JOB_NOT_FOUND", 404);
-    if (!isPro(status.plan)) throw new AppError("UPGRADE_REQUIRED", 403);
+    if (!isProPlan(status.plan)) throw new AppError("UPGRADE_REQUIRED", 403);
     const rows = [];
     for (let offset = 0; offset < access.rowsUnlocked; offset += 500) {
       rows.push(...await this.dependencies.store.getRows(run.id, offset, Math.min(500, access.rowsUnlocked - offset)));

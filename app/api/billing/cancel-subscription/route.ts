@@ -48,6 +48,7 @@ export async function POST(request: Request) {
     await store.syncSubscription({
       providerSubscriptionId: subscription.providerSubscriptionId,
       subjectId: identity.subjectId,
+      productKey: subscription.productKey,
       status: cancellation.status,
       periodStart: null,
       periodEnd: subscription.currentPeriodEnd,

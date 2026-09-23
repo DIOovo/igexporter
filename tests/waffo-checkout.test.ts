@@ -16,6 +16,7 @@ const productIds = {
   scale: "PROD_scale_configured",
   scale_pack: "PROD_scale_pack_configured",
   subscription: "PROD_subscription_config",
+  pro_49: "PROD_pro_49_configured",
 } as const;
 
 const { privateKey: fixturePrivateKey } = generateKeyPairSync("rsa", {
@@ -33,6 +34,7 @@ function productionEnvironment(overrides: Record<string, string> = {}) {
     WAFFO_PRODUCT_ID_39: productIds.scale,
     WAFFO_PRODUCT_ID_SCALE_149: productIds.scale_pack,
     WAFFO_PRODUCT_ID_SUBSCRIPTION_29: productIds.subscription,
+    WAFFO_PRODUCT_ID_PRO_49: productIds.pro_49,
     SITE_URL: "https://igfollowerexporter.com",
     ...overrides,
   };
@@ -56,6 +58,7 @@ describe("Waffo checkout", () => {
     ["scale", productIds.scale],
     ["scale_pack", productIds.scale_pack],
     ["subscription", productIds.subscription],
+    ["pro_49", productIds.pro_49],
   ] as const)("maps %s to its server-only Product ID", async (plan, productId) => {
     const { client, create } = checkoutClient();
 
@@ -79,7 +82,7 @@ describe("Waffo checkout", () => {
           ? { oneTimeExpiryPolicy: "12m-v1" }
           : {}),
       },
-    });
+    }, { idempotencyKey: "checkout-checkout-reference-1" });
   });
 
   it("rejects the local test plan in Production", async () => {
@@ -107,6 +110,15 @@ describe("Waffo checkout", () => {
     await expect(createWaffoCheckout("scale_pack", "checkout-reference-1", {
       client,
       environment: productionEnvironment({ WAFFO_PRODUCT_ID_SCALE_149: productIds.scale }),
+    })).rejects.toBeInstanceOf(WaffoConfigurationError);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a new Pro Product ID that collides with Legacy Pro", async () => {
+    const { client, create } = checkoutClient();
+    await expect(createWaffoCheckout("pro_49", "checkout-reference-1", {
+      client,
+      environment: productionEnvironment({ WAFFO_PRODUCT_ID_PRO_49: productIds.subscription }),
     })).rejects.toBeInstanceOf(WaffoConfigurationError);
     expect(create).not.toHaveBeenCalled();
   });

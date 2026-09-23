@@ -74,7 +74,7 @@ const whyChoose = [
 ] as const;
 
 export default function FollowerTrackerPage() {
-  const pro = paidPlans.subscription;
+  const pro = paidPlans.pro_49;
 
   return (
     <main>
@@ -197,7 +197,7 @@ export default function FollowerTrackerPage() {
             <ul className="flex-1 space-y-2 text-sm leading-6 text-[var(--muted)]">
               <li>Track multiple public accounts</li>
               <li>Export snapshot history to CSV</li>
-              <li className="pt-2 font-medium text-[var(--text)]">8,000 data rows/month for follower &amp; following research</li>
+              <li className="pt-2 font-medium text-[var(--text)]">25,000 data rows/month for follower &amp; following research</li>
             </ul>
             <div className="mt-7">
               <FollowerTrackerProPlan />

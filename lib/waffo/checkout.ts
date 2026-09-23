@@ -3,6 +3,7 @@ import "server-only";
 import type {
   AnonymousCheckoutParams,
   CheckoutSessionResult,
+  RequestOptions,
 } from "@waffo/pancake-ts";
 import { ONE_TIME_EXPIRY_POLICY } from "@/lib/billing/one-time-expiry";
 
@@ -19,7 +20,7 @@ import {
 export interface CheckoutClient {
   checkout: {
     anonymous: {
-      create(params: AnonymousCheckoutParams): Promise<CheckoutSessionResult>;
+      create(params: AnonymousCheckoutParams, options?: RequestOptions): Promise<CheckoutSessionResult>;
     };
   };
 }
@@ -54,5 +55,5 @@ export async function createWaffoCheckout(
         ? { oneTimeExpiryPolicy: ONE_TIME_EXPIRY_POLICY }
         : {}),
     },
-  });
+  }, { idempotencyKey: `checkout-${checkoutReference}` });
 }

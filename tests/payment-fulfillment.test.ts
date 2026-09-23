@@ -19,12 +19,14 @@ import type { VerifiedWaffoEvent } from "@/lib/waffo/webhook";
 
 const subjectId = "11111111-1111-4111-8111-111111111111";
 const checkoutId = "22222222-2222-4222-8222-222222222222";
+const changeReferenceId = "33333333-3333-4333-8333-333333333333";
 const environment = {
   WAFFO_STORE_ID: "STO_production",
   WAFFO_PRODUCT_ID_19: "PROD_starter",
   WAFFO_PRODUCT_ID_39: "PROD_scale",
   WAFFO_PRODUCT_ID_SCALE_149: "PROD_scale_pack",
   WAFFO_PRODUCT_ID_SUBSCRIPTION_29: "PROD_subscription",
+  WAFFO_PRODUCT_ID_PRO_49: "PROD_pro_49",
   BILLING_IDENTITY_HMAC_SECRET: "billing-identity-test-secret",
 };
 
@@ -50,6 +52,7 @@ class InMemoryBillingStore {
   readonly orders = new Map<string, { id: string; subjectId: string; plan: PaidPlan }>();
   readonly grants = new Map<string, StoredGrant>();
   readonly subscriptions = new Map<string, {
+    productKey: "subscription" | "pro_49";
     status: "active" | "canceling" | "canceled" | "past_due";
     periodStart: string | null;
     periodEnd: string | null;
@@ -58,6 +61,8 @@ class InMemoryBillingStore {
   readonly checkoutStatuses: string[] = [];
   readonly refunds = new Set<string>();
   readonly refundAdjustments: Array<{ providerOrderId: string; rows: number }> = [];
+  planChangeStatus: "pending" | "completed" | "failed" = "pending";
+  readonly closedPeriods: string[] = [];
   readonly customers = new Map<string, { canonicalSubjectId: string }>();
   readonly identityMappings = new Map<string, "waffo_observed" | "verified">();
   readonly identityClaims = new Set<string>();
@@ -165,15 +170,52 @@ class InMemoryBillingStore {
 
   async syncSubscription(input: {
     providerSubscriptionId: string;
+    productKey: "subscription" | "pro_49";
     status: "active" | "canceling" | "canceled" | "past_due";
     periodStart: string | null;
     periodEnd: string | null;
   }): Promise<void> {
     this.subscriptions.set(input.providerSubscriptionId, {
+      productKey: input.productKey,
       status: input.status,
       periodStart: input.periodStart,
       periodEnd: input.periodEnd,
     });
+  }
+
+  async getWaffoSubscription(providerSubscriptionId: string) {
+    const subscription = this.subscriptions.get(providerSubscriptionId);
+    const order = this.orders.get(providerSubscriptionId);
+    if (!subscription || !order) return null;
+    return {
+      providerSubscriptionId,
+      subjectId: order.subjectId,
+      orderId: order.id,
+      productKey: subscription.productKey,
+      status: subscription.status,
+      periodStart: subscription.periodStart,
+      periodEnd: subscription.periodEnd,
+    };
+  }
+
+  async getProPlanChangeReference(referenceId: string, providerSubscriptionId: string) {
+    if (referenceId !== changeReferenceId || providerSubscriptionId !== "subscription-order") return null;
+    return {
+      checkoutReferenceId: changeReferenceId,
+      providerSubscriptionId,
+      subjectId,
+      status: this.planChangeStatus,
+      originPeriodStart: "2026-09-01T00:00:00.000Z",
+      originPeriodEnd: "2026-10-01T00:00:00.000Z",
+    };
+  }
+
+  async markProPlanChange(_referenceId: string, status: "completed" | "failed") {
+    this.planChangeStatus = status;
+  }
+
+  async closeLegacySubscriptionPeriod(_subjectId: string, _providerSubscriptionId: string, periodStart: string) {
+    this.closedPeriods.push(periodStart);
   }
 
   async getSubscriptionStatus(providerSubscriptionId: string): Promise<string | null> {
@@ -249,6 +291,8 @@ function event(input: {
   buyerEmail?: string;
   paymentDate?: string;
   oneTimeExpiryPolicy?: string;
+  checkoutRef?: string;
+  planChange?: boolean;
 } = {}): VerifiedWaffoEvent {
   const plan = input.plan ?? "starter";
   const productId = plan === "starter"
@@ -257,6 +301,8 @@ function event(input: {
       ? environment.WAFFO_PRODUCT_ID_39
       : plan === "scale_pack"
         ? environment.WAFFO_PRODUCT_ID_SCALE_149
+      : plan === "pro_49"
+        ? environment.WAFFO_PRODUCT_ID_PRO_49
       : environment.WAFFO_PRODUCT_ID_SUBSCRIPTION_29;
 
   return {
@@ -269,25 +315,26 @@ function event(input: {
     mode: Environment.Prod,
     data: {
       orderId: input.orderId ?? "order-1",
-      orderStatus: input.orderStatus ?? (plan === "subscription" ? "active" : "completed"),
-      orderMerchantExternalId: checkoutId,
+      orderStatus: input.orderStatus ?? (plan === "subscription" || plan === "pro_49" ? "active" : "completed"),
+      orderMerchantExternalId: input.checkoutRef ?? checkoutId,
       buyerEmail: input.buyerEmail ?? "buyer@example.test",
       currency: "USD",
-      amount: plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : plan === "scale_pack" ? "149.00" : "29.00",
+      amount: plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : plan === "scale_pack" ? "149.00" : plan === "pro_49" ? "49.00" : "29.00",
       taxAmount: "0.00",
       productName: plan,
       paymentStatus: input.paymentStatus,
       paymentDate: input.paymentDate,
-      billingPeriod: plan === "subscription" ? "monthly" : undefined,
+      billingPeriod: plan === "subscription" || plan === "pro_49" ? "monthly" : undefined,
       currentPeriodStart: input.periodStart,
       currentPeriodEnd: input.periodEnd,
       refundStatus: input.refundStatus,
       orderMetadata: {
-        checkoutRef: checkoutId,
+        checkoutRef: input.checkoutRef ?? checkoutId,
         environment: "prod",
         integration: "igfollowerexporter",
         plan,
         productId,
+        ...(input.planChange ? { sourcePlan: "subscription", targetPlan: "pro_49" } : {}),
         ...(input.oneTimeExpiryPolicy ? { oneTimeExpiryPolicy: input.oneTimeExpiryPolicy } : {}),
       },
     },
@@ -527,14 +574,14 @@ describe("durable Waffo fulfillment", () => {
       eventId: "same-period-payment",
       eventType: WebhookEventType.SubscriptionPaymentSucceeded,
       paymentStatus: "succeeded",
-    }))).resolves.toEqual({ result: "existing", plan: "subscription" });
+    }))).resolves.toEqual({ result: "recorded", plan: "subscription" });
     expect(store.grants).toHaveLength(1);
 
     await expect(fulfill(store, event({
       plan: "subscription",
       orderId: "subscription-order",
       eventId: "october-payment",
-      eventType: WebhookEventType.SubscriptionPaymentSucceeded,
+      eventType: WebhookEventType.SubscriptionRenewed,
       paymentStatus: "succeeded",
       periodStart: "2026-10-01T00:00:00.000Z",
       periodEnd: "2026-11-01T00:00:00.000Z",
@@ -582,12 +629,77 @@ describe("durable Waffo fulfillment", () => {
       plan: "subscription",
       orderId: "subscription-order",
       eventId: "post-cancel-payment",
-      eventType: WebhookEventType.SubscriptionPaymentSucceeded,
+      eventType: WebhookEventType.SubscriptionRenewed,
       paymentStatus: "succeeded",
       periodStart: "2026-11-01T00:00:00.000Z",
       periodEnd: "2026-12-01T00:00:00.000Z",
-    }))).rejects.toThrow("Canceled Waffo subscription");
+    }))).rejects.toThrow("renewal has no active subscription");
     expect(store.grants).toHaveLength(2);
+  });
+
+  it("grants a new Pro subscription 25,000 per period from subscription events", async () => {
+    const store = new InMemoryBillingStore("pro_49");
+    await expect(fulfill(store, event({
+      plan: "pro_49", orderId: "new-pro-order", eventId: "pro-activation",
+      eventType: WebhookEventType.SubscriptionActivated,
+      periodStart: "2026-09-01T00:00:00Z", periodEnd: "2026-10-01T00:00:00Z",
+    }))).resolves.toEqual({ result: "granted", plan: "pro_49" });
+    expect([...store.grants.values()].map((grant) => grant.rows)).toEqual([25_000]);
+    await expect(fulfill(store, event({
+      plan: "pro_49", orderId: "new-pro-order", eventId: "pro-renewal",
+      eventType: WebhookEventType.SubscriptionRenewed,
+      periodStart: "2026-10-01T00:00:00Z", periodEnd: "2026-11-01T00:00:00Z",
+    }))).resolves.toEqual({ result: "granted", plan: "pro_49" });
+    expect([...store.grants.values()].map((grant) => grant.rows)).toEqual([25_000, 25_000]);
+  });
+
+  it("does not upgrade on scheduled or failed plan change, but grants only the 17K delta on confirmed change", async () => {
+    const store = new InMemoryBillingStore("subscription");
+    await fulfill(store, event({
+      plan: "subscription", orderId: "subscription-order", eventId: "legacy-activation",
+      eventType: WebhookEventType.SubscriptionActivated,
+      periodStart: "2026-09-01T00:00:00Z", periodEnd: "2026-10-01T00:00:00Z",
+    }));
+    const change = {
+      plan: "pro_49" as const, orderId: "subscription-order",
+      checkoutRef: changeReferenceId, planChange: true,
+      periodStart: "2026-09-01T00:00:00Z", periodEnd: "2026-10-01T00:00:00Z",
+    };
+    await expect(fulfill(store, event({ ...change, eventId: "scheduled", eventType: WebhookEventType.SubscriptionPlanChangeScheduled })))
+      .resolves.toEqual({ result: "recorded", plan: "pro_49" });
+    expect(store.grants).toHaveLength(1);
+    expect(store.subscriptions.get("subscription-order")?.productKey).toBe("subscription");
+    await expect(fulfill(store, event({ ...change, eventId: "failed", eventType: WebhookEventType.SubscriptionPlanChangeFailed })))
+      .resolves.toEqual({ result: "recorded", plan: "pro_49" });
+    expect(store.grants).toHaveLength(1);
+    expect(store.planChangeStatus).toBe("failed");
+    expect(store.checkoutStatuses.at(-1)).toBe("failed");
+    store.planChangeStatus = "pending"; // Fixture represents a newly requested upgrade.
+    await expect(fulfill(store, event({ ...change, eventId: "changed", eventType: WebhookEventType.SubscriptionPlanChanged })))
+      .resolves.toEqual({ result: "granted", plan: "pro_49" });
+    expect([...store.grants.values()].map((grant) => grant.rows)).toEqual([8_000, 17_000]);
+    expect(store.subscriptions.get("subscription-order")?.productKey).toBe("pro_49");
+    await expect(fulfill(store, event({ ...change, eventId: "changed-retry", eventType: WebhookEventType.SubscriptionPlanChanged })))
+      .resolves.toEqual({ result: "existing", plan: "pro_49" });
+    expect(store.grants).toHaveLength(2);
+    await expect(fulfill(store, event({
+      plan: "pro_49", orderId: "subscription-order", eventId: "same-period-renewal-after-change",
+      eventType: WebhookEventType.SubscriptionRenewed,
+      periodStart: "2026-09-01T00:00:00Z", periodEnd: "2026-10-01T00:00:00Z",
+    }))).resolves.toEqual({ result: "existing", plan: "pro_49" });
+    expect([...store.grants.values()].map((grant) => grant.rows)).toEqual([8_000, 17_000]);
+    await expect(fulfill(store, event({
+      plan: "subscription", orderId: "subscription-order", eventId: "late-legacy-activation",
+      eventType: WebhookEventType.SubscriptionActivated,
+      periodStart: "2026-09-01T00:00:00Z", periodEnd: "2026-10-01T00:00:00Z",
+    }))).rejects.toThrow("cannot replace an upgraded subscription");
+    expect(store.subscriptions.get("subscription-order")?.productKey).toBe("pro_49");
+    await expect(fulfill(store, event({
+      plan: "pro_49", orderId: "subscription-order", eventId: "after-upgrade-renewal",
+      eventType: WebhookEventType.SubscriptionRenewed,
+      periodStart: "2026-10-01T00:00:00Z", periodEnd: "2026-11-01T00:00:00Z",
+    }))).resolves.toEqual({ result: "granted", plan: "pro_49" });
+    expect([...store.grants.values()].map((grant) => grant.rows)).toEqual([8_000, 17_000, 25_000]);
   });
 
   it("marks a failed fulfillment retryable without issuing a grant", async () => {

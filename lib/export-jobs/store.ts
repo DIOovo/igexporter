@@ -5,6 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { BillingConfigurationError } from "@/lib/billing/store";
 import { EXPORT_JOB_MAX_TOTAL_PAGES } from "@/lib/config";
+import { EXPORT_JOB_DOWNLOAD_TTL_SECONDS } from "@/lib/export-jobs/constants";
 import type {
   AppendExportJobPageInput,
   AppendExportJobPageResult,
@@ -19,7 +20,6 @@ import type { InstagramFollower } from "@/types/instagram";
 
 const DEFAULT_ACTIVE_TTL_SECONDS = 3_600;
 const DEFAULT_LEASE_SECONDS = 75;
-const DEFAULT_DOWNLOAD_TTL_SECONDS = 86_400;
 
 type Admin = SupabaseClient;
 
@@ -292,7 +292,7 @@ export class SupabaseExportJobStore {
       p_status: input.status,
       p_stop_reason: input.stopReason,
       p_error_code: input.errorCode ?? null,
-      p_download_ttl_seconds: input.downloadTtlSeconds ?? DEFAULT_DOWNLOAD_TTL_SECONDS,
+      p_download_ttl_seconds: input.downloadTtlSeconds ?? EXPORT_JOB_DOWNLOAD_TTL_SECONDS,
     });
     if (result.error) throw new Error("Export job could not be finalized.");
     return mapJob(rpcRow(result.data, "Export job finalization returned no result."));
@@ -302,7 +302,7 @@ export class SupabaseExportJobStore {
     const result = await this.admin.rpc("cancel_export_job", {
       p_job_id: jobId,
       p_subject_id: billingSubjectId,
-      p_download_ttl_seconds: DEFAULT_DOWNLOAD_TTL_SECONDS,
+      p_download_ttl_seconds: EXPORT_JOB_DOWNLOAD_TTL_SECONDS,
     });
     if (result.error) throw new Error("Export job could not be canceled.");
     return mapJob(rpcRow(result.data, "Export job cancellation returned no result."));

@@ -51,7 +51,8 @@ Configure these variables in Vercel for Production. Configure Preview values sep
 | `WAFFO_PRIVATE_KEY` | Server only | RSA private key used by the Waffo SDK to sign requests |
 | `WAFFO_PRODUCT_ID_19` | Server only | Starter Export Pack Production Product ID |
 | `WAFFO_PRODUCT_ID_39` | Server only | Advanced Export Pack Production Product ID |
-| `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Server only | Pro Monthly Production Product ID |
+| `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Server only | Legacy Pro Monthly ($29 / 8,000 rows) Production Product ID |
+| `WAFFO_PRODUCT_ID_PRO_49` | Server only | Public Pro Monthly ($49 / 25,000 rows) Production Product ID |
 
 Vercel Web Analytics does not require an additional environment variable for the standard Vercel integration. The selected `NEXT_PUBLIC_TURNSTILE_*` values are embedded at build time, so redeploy after changing the selector or Site Key.
 

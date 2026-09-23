@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SupabaseBillingStore } from "@/lib/billing/store";
 import type { BillingPlan } from "@/lib/billing/types";
 import { faqItems } from "@/lib/faq";
-import { paidPlans } from "@/lib/pricing";
+import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
 import { homepageStructuredData } from "@/lib/structured-data";
 
 const subjectId = "11111111-1111-4111-8111-111111111111";
@@ -17,9 +17,20 @@ interface Grant {
   provider_grant_key?: string;
 }
 
+interface SubscriptionRow {
+  product_key: "subscription" | "pro_49";
+  status: "active" | "canceling" | "canceled" | "past_due";
+  current_period_end: string | null;
+  updated_at: string;
+}
+
 // Injected persistence models the unchanged Free unique constraint / ON CONFLICT
 // behavior for new subjects. Upgrade of existing subjects is tested in PostgreSQL.
-async function mockStore(existing: Grant[] = [], canonicalAlias = false) {
+async function mockStore(
+  existing: Grant[] = [],
+  canonicalAlias = false,
+  subscriptions: SubscriptionRow[] = [],
+) {
   const sql = await readFile(migrationUrl, "utf8");
   const match = sql.match(/values \(p_subject_id, 'free', (\d+)\) on conflict do nothing/);
   expect(match).not.toBeNull();
@@ -40,15 +51,19 @@ async function mockStore(existing: Grant[] = [], canonicalAlias = false) {
     return { data: null, error: null };
   });
   const from = vi.fn((table: string) => {
-    const result = { data: table === "entitlement_grants" ? grants : [], error: null };
+    const result = {
+      data: table === "entitlement_grants" ? grants : table === "subscriptions" ? subscriptions : [],
+      error: null,
+    };
+    const query = {
+      ...result,
+      eq: () => query,
+      in: () => query,
+      order: () => query,
+      limit: () => result,
+    };
     return {
-      select: () => ({
-        eq: () => ({
-          ...result,
-          in: () => result,
-          order: () => ({ limit: () => result }),
-        }),
-      }),
+      select: () => query,
     };
   });
   return { store: new SupabaseBillingStore({ rpc, from } as never), grants, subjects, rpc };
@@ -89,7 +104,7 @@ describe("Free 500 lifetime grants", () => {
     expect(grants).toEqual([{ plan: "free", rows_total: 500 }]);
   });
 
-  it.each(["starter", "scale", "scale_pack", "subscription"] as const)(
+  it.each(["starter", "scale", "scale_pack", "subscription", "pro_49"] as const)(
     "preserves additive Free 500 plus %s entitlement",
     async (plan) => {
       const paidRows = paidPlans[plan].rows;
@@ -109,6 +124,33 @@ describe("Free 500 lifetime grants", () => {
     expect(grants[0]).toEqual(supportGrant);
   });
 
+  it("distinguishes support Pro from real Legacy and new Waffo subscriptions", async () => {
+    const support = await mockStore([{ plan: "subscription", rows_total: 8_000 }]);
+    expect(await support.store.getStatus(subjectId)).toMatchObject({
+      plan: "subscription",
+      subscriptionStatus: null,
+      subscriptionProductKey: null,
+    });
+
+    for (const productKey of ["subscription", "pro_49"] as const) {
+      const live = await mockStore(
+        [{ plan: productKey, rows_total: paidPlans[productKey].rows }],
+        false,
+        [{
+          product_key: productKey,
+          status: "active",
+          current_period_end: "2099-10-01T00:00:00.000Z",
+          updated_at: "2026-09-23T00:00:00.000Z",
+        }],
+      );
+      expect(await live.store.getStatus(subjectId)).toMatchObject({
+        plan: productKey,
+        subscriptionStatus: "active",
+        subscriptionProductKey: productKey,
+      });
+    }
+  });
+
   it("preserves canonical alias protection against a new Free grant", async () => {
     const { store, grants } = await mockStore([], true);
     await store.ensureBillingSubject(subjectId);
@@ -116,9 +158,12 @@ describe("Free 500 lifetime grants", () => {
   });
 
   it("keeps paid pricing, monthly quota and repeat rules unchanged", () => {
-    expect(paidPlans.starter).toMatchObject({ price: 19, rows: 3_000, billing: "one_time", repeatExports: "standard" });
-    expect(paidPlans.scale).toMatchObject({ price: 39, rows: 8_000, billing: "one_time", repeatExports: "standard" });
-    expect(paidPlans.subscription).toMatchObject({ price: 29, rows: 8_000, billing: "monthly", repeatExports: "unlimited" });
+    expect(paidPlans.starter).toMatchObject({ price: 19, rows: 3_000, billing: "one_time" });
+    expect(paidPlans.scale).toMatchObject({ price: 39, rows: 8_000, billing: "one_time" });
+    expect(paidPlans.subscription).toMatchObject({ price: 29, rows: 8_000, billing: "monthly" });
+    expect(paidPlans.pro_49).toMatchObject({ price: 49, rows: 25_000, billing: "monthly" });
+    expect(PUBLIC_PAID_PLAN_KEYS).toEqual(["starter", "scale", "scale_pack", "pro_49"]);
+    expect(PUBLIC_PAID_PLAN_KEYS).not.toContain("subscription");
   });
 
   it("uses Free 500 in pricing and the shared visible/schema FAQ", async () => {

@@ -63,7 +63,9 @@ Because the product deliberately has no account system, the HttpOnly cookie is t
 - **Free:** one durable 500-row grant per billing subject.
 - **Starter:** 3,000 rows once for a verified completed payment.
 - **Advanced (`scale`):** 8,000 rows once for a verified completed payment.
-- **Pro Monthly (`subscription`):** 8,000 rows for each successfully paid, valid billing period. Repeat export count is unlimited, not row consumption.
+- **Legacy Pro Monthly (`subscription`):** 8,000 rows for each successfully paid, valid billing period.
+- **Pro Monthly (`pro_49`):** 25,000 rows for each successfully paid, valid billing period.
+- **Every new export job consumes rows:** downloading the same completed CSV again during its 24-hour availability window does not create another job or consume rows again; a later new export does.
 - **Past due or canceled:** no new period grant.
 - **Canceling:** current valid period remains available until its end.
 - **One-time refund succeeded:** append a negative adjustment without deleting grant or usage history. Subscription refunds are recorded, but entitlement changes wait for authoritative subscription lifecycle events.

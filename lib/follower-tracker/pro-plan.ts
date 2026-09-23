@@ -1,4 +1,5 @@
 import type { BillingStatus } from "@/lib/billing/types";
+import { isProPlan } from "@/lib/pricing";
 
 export type FollowerTrackerProCardState =
   | "upgrade"
@@ -9,7 +10,7 @@ export type FollowerTrackerProCardState =
 export function getFollowerTrackerProCardState(
   status: Pick<BillingStatus, "plan" | "subscriptionStatus">,
 ): FollowerTrackerProCardState {
-  if (status.plan !== "subscription") return "upgrade";
+  if (!isProPlan(status.plan)) return "upgrade";
   if (status.subscriptionStatus === "active") return "active-subscription";
   if (status.subscriptionStatus === "canceling") return "canceling-subscription";
   return "current-pro";

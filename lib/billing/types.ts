@@ -1,4 +1,5 @@
 import type { PaidPlan } from "@/lib/pricing";
+import type { ProPlan } from "@/lib/pricing";
 
 export type BillingPlan = "free" | PaidPlan;
 export type BillingMode = "test" | "prod";
@@ -6,6 +7,7 @@ export type BillingMode = "test" | "prod";
 export interface BillingStatus {
   plan: BillingPlan;
   subscriptionStatus: "active" | "canceling" | "canceled" | "past_due" | null;
+  subscriptionProductKey: ProPlan | null;
   remainingRows: number;
   totalRows: number;
   billingPeriodEnd: string | null;
@@ -15,8 +17,29 @@ export interface BillingStatus {
 
 export interface CancellableWaffoSubscription {
   providerSubscriptionId: string;
+  productKey: ProPlan;
   status: "active";
   currentPeriodEnd: string | null;
+  currentPeriodStart?: string | null;
+}
+
+export interface StoredWaffoSubscription {
+  providerSubscriptionId: string;
+  subjectId: string;
+  productKey: ProPlan;
+  status: "active" | "canceling" | "canceled" | "past_due";
+  periodStart: string | null;
+  periodEnd: string | null;
+  orderId: string;
+}
+
+export interface ProPlanChangeReference {
+  checkoutReferenceId: string;
+  providerSubscriptionId: string;
+  subjectId: string;
+  status: "pending" | "completed" | "failed" | "expired";
+  originPeriodStart: string;
+  originPeriodEnd: string;
 }
 
 export interface CheckoutReference {

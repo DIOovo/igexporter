@@ -69,7 +69,6 @@ describe("Waffo webhook verification and dispatch", () => {
         plan: "starter",
         rows: 3_000,
         billing: "one_time",
-        repeatExports: "standard",
       },
     });
   });
@@ -105,7 +104,6 @@ describe("Waffo webhook verification and dispatch", () => {
         plan: "subscription",
         rows: 8_000,
         billing: "monthly",
-        repeatExports: "unlimited",
       },
     });
   });

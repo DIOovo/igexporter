@@ -8,7 +8,8 @@ Waffo proves that a payment or subscription event occurred. IG Follower Exporter
 | --- | --- | --- | --- |
 | `starter` | `WAFFO_PRODUCT_ID_19` | One time | 3,000 follower rows |
 | `scale` | `WAFFO_PRODUCT_ID_39` | One time | 8,000 follower rows |
-| `subscription` | `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Monthly | 8,000 follower rows per successful billing period; repeat export count is not capped separately |
+| `subscription` | `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Legacy monthly | 8,000 follower rows per billing period; retained for existing subscribers only |
+| `pro_49` | `WAFFO_PRODUCT_ID_PRO_49` | Monthly | 25,000 follower rows per billing period; the public Pro plan |
 
 The browser submits only the internal plan key. Product ID, currency, billing type, row allowance, checkout metadata, and success URL are selected on the server. Production rejects the optional local `test` plan.
 
@@ -27,9 +28,10 @@ WAFFO_PRIVATE_KEY=
 WAFFO_PRODUCT_ID_19=
 WAFFO_PRODUCT_ID_39=
 WAFFO_PRODUCT_ID_SUBSCRIPTION_29=
+WAFFO_PRODUCT_ID_PRO_49=
 ```
 
-`WAFFO_MERCHANT_ID` must be the Production Merchant ID (`MER_...`). `WAFFO_STORE_ID` must be the separate Production Store ID (`STO_...`) expected in signed webhook events. They cannot be swapped. The credential, both identifiers, and all three Product IDs must belong to the same Waffo Production environment. `WAFFO_ENVIRONMENT=prod` is an explicit fail-closed application marker; it cannot convert a TEST credential into a Production credential.
+`WAFFO_MERCHANT_ID` must be the Production Merchant ID (`MER_...`). `WAFFO_STORE_ID` must be the separate Production Store ID (`STO_...`) expected in signed webhook events. They cannot be swapped. The credential, both identifiers, and all Product IDs must belong to the same Waffo Production environment. The Legacy and public Pro Product IDs must be distinct. `WAFFO_ENVIRONMENT=prod` is an explicit fail-closed application marker; it cannot convert a TEST credential into a Production credential.
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `WAFFO_MERCHANT_ID`, `WAFFO_STORE_ID`, and `WAFFO_PRIVATE_KEY` are server-only. The Supabase service-role key bypasses Row Level Security and must never be exposed in a `NEXT_PUBLIC_` variable, client component, browser storage, response, analytics event, or log. No `DATABASE_URL` is required by this implementation.
 
@@ -37,10 +39,10 @@ Any Waffo, Supabase, `SITE_URL`, or public Turnstile environment change requires
 
 ## Database prerequisite
 
-Apply this additive migration to the exact Supabase project referenced above before enabling checkout, webhooks, billing status, or exports:
+Apply the repository migrations in order to the exact Supabase project referenced above before enabling checkout, webhooks, billing status, or exports. The new Pro plan requires:
 
 ```text
-supabase/migrations/001_payment_loop.sql
+supabase/migrations/013_pro_49.sql
 ```
 
 Apply and validate it in TEST/preview first, then apply the same reviewed file to Production through the Supabase Dashboard SQL Editor or the normal CLI migration workflow. Never run a destructive database reset against a shared or Production project. See [deployment.md](./deployment.md#3-supabase-durable-billing-database) for the object and read-only validation checklist.
@@ -74,9 +76,13 @@ Subscribe to:
 - `order.completed`
 - `subscription.activated`
 - `subscription.payment_succeeded`
+- `subscription.renewed`
+- `subscription.recovered`
+- `subscription.plan_changed`
+- `subscription.plan_change_scheduled`
+- `subscription.plan_change_failed`
 - `subscription.canceling`
 - `subscription.uncanceled`
-- `subscription.updated`
 - `subscription.canceled`
 - `subscription.past_due`
 - `refund.succeeded`
@@ -106,7 +112,7 @@ A verified, completed, successfully paid `order.completed` event grants exactly 
 - `subscription.canceled` stops future grants without deleting history.
 - `subscription.past_due` records the conservative state and does not create a phantom renewal grant.
 
-"Unlimited repeat exports" means export count is not separately capped; total rows remain limited to 8,000 per successfully paid period.
+Every newly created export job reserves and consumes row allowance. Downloading the same completed CSV again during its 24-hour availability window does not create a new export job or consume rows again. After that window, a new export consumes allowance normally.
 
 ### Refunds
 

@@ -6,7 +6,7 @@ import { isPaidPlan, paidPlans, type PaidPlan } from "@/lib/pricing";
 import { normalizeWaffoPrivateKey } from "@/lib/waffo/private-key";
 
 export const WAFFO_TEST_PLAN = "test" as const;
-export const WAFFO_PLANS = ["starter", "scale", "scale_pack", "subscription", WAFFO_TEST_PLAN] as const;
+export const WAFFO_PLANS = ["starter", "scale", "scale_pack", "subscription", "pro_49", WAFFO_TEST_PLAN] as const;
 
 export type WaffoPlan = (typeof WAFFO_PLANS)[number];
 export type WaffoRuntimeEnvironment = `${Environment}`;
@@ -18,6 +18,7 @@ const PRODUCT_ID_ENV_BY_PLAN: Record<WaffoPlan, string> = {
   scale: "WAFFO_PRODUCT_ID_39",
   scale_pack: "WAFFO_PRODUCT_ID_SCALE_149",
   subscription: "WAFFO_PRODUCT_ID_SUBSCRIPTION_29",
+  pro_49: "WAFFO_PRODUCT_ID_PRO_49",
   test: "WAFFO_PRODUCT_ID_test",
 };
 
@@ -26,6 +27,7 @@ const CURRENCY_BY_PLAN: Record<WaffoPlan, string> = {
   scale: "USD",
   scale_pack: "USD",
   subscription: "USD",
+  pro_49: "USD",
   test: "CNY",
 };
 
@@ -77,6 +79,12 @@ function assertDistinctScaleProducts(environment: WaffoEnvironment): void {
   }
 }
 
+function assertDistinctProProducts(environment: WaffoEnvironment): void {
+  const legacyId = environment.WAFFO_PRODUCT_ID_SUBSCRIPTION_29?.trim();
+  const newId = environment.WAFFO_PRODUCT_ID_PRO_49?.trim();
+  if (legacyId && newId && legacyId === newId) throw new WaffoConfigurationError();
+}
+
 export function getWaffoRuntimeEnvironment(
   environment: WaffoEnvironment = process.env,
 ): WaffoRuntimeEnvironment {
@@ -102,6 +110,7 @@ export function getWaffoProductId(
   environment: WaffoEnvironment = process.env,
 ): string {
   if (plan === "scale" || plan === "scale_pack") assertDistinctScaleProducts(environment);
+  if (plan === "subscription" || plan === "pro_49") assertDistinctProProducts(environment);
   return requireSecret(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]);
 }
 
@@ -156,7 +165,6 @@ export interface RecognizedWaffoPurchase {
   plan: PaidPlan;
   rows: number;
   billing: "one_time" | "monthly";
-  repeatExports: "standard" | "unlimited";
 }
 
 export function recognizeWaffoProduct(
@@ -165,6 +173,7 @@ export function recognizeWaffoProduct(
 ): RecognizedWaffoPurchase | null {
   if (!productId) return null;
   assertDistinctScaleProducts(environment);
+  assertDistinctProProducts(environment);
 
   for (const plan of WAFFO_PLANS) {
     if (!isPaidPlan(plan)) continue;
@@ -175,7 +184,6 @@ export function recognizeWaffoProduct(
         plan,
         rows: definition.rows,
         billing: definition.billing,
-        repeatExports: definition.repeatExports,
       };
     }
   }

@@ -56,7 +56,7 @@ describe("POST /api/checkout", () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it.each(["starter", "scale", "scale_pack", "subscription"] as const)(
+  it.each(["starter", "scale", "scale_pack", "subscription", "pro_49"] as const)(
     "accepts the whitelisted %s plan",
     async (plan) => {
       const response = await POST(checkoutRequest({

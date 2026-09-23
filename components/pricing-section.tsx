@@ -2,9 +2,8 @@ import { Check, Clock, Export, Rows } from "@phosphor-icons/react/dist/ssr";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
-import { paidPlans } from "@/lib/pricing";
-
-const paidPlanOrder = ["starter", "scale", "scale_pack", "subscription"] as const;
+import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
+import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
 
 export function PricingSection() {
   return (
@@ -43,7 +42,7 @@ export function PricingSection() {
           </a>
         </article>
 
-        {paidPlanOrder.map((planKey) => {
+        {PUBLIC_PAID_PLAN_KEYS.map((planKey) => {
           const plan = paidPlans[planKey];
           return (
             <article
@@ -71,10 +70,10 @@ export function PricingSection() {
               {plan.key === "scale_pack" && (
                 <p className="mt-3 text-sm font-medium text-[var(--muted)]">Valid for 12 months from purchase</p>
               )}
-              {plan.repeatExports === "unlimited" && (
+              {plan.billing === "monthly" && (
                 <p className="mt-3 flex items-start gap-2 text-sm font-semibold">
                   <Clock aria-hidden size={19} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                  Completed CSV files stay available for 24 hours
+                  Completed CSV files stay available for {EXPORT_JOB_DOWNLOAD_HOURS} hours
                 </p>
               )}
               <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">{plan.description}</p>

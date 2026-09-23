@@ -21,6 +21,7 @@ import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
 import { toExportView } from "@/lib/export-jobs/view";
 import { useExportController } from "@/lib/export-jobs/use-export-controller";
+import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import type { ErrorResponse, ProfileResponse } from "@/types/instagram";
 
@@ -420,7 +421,7 @@ export function InstagramExporter() {
           )}
           {view.downloadUrl && (
             <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
-              This CSV will remain available for download for 24 hours.
+              This CSV will remain available for download for {EXPORT_JOB_DOWNLOAD_HOURS} hours.
             </p>
           )}
         </section>

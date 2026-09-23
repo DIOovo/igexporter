@@ -58,6 +58,7 @@ describe("POST /api/billing/cancel-subscription", () => {
     vi.mocked(billingCookieHeader).mockReturnValue(undefined);
     billingStore.findCancellableWaffoSubscription.mockResolvedValue({
       providerSubscriptionId,
+      productKey: "subscription",
       status: "active",
       currentPeriodEnd,
     });
@@ -75,6 +76,7 @@ describe("POST /api/billing/cancel-subscription", () => {
     expect(billingStore.syncSubscription).toHaveBeenCalledWith({
       providerSubscriptionId,
       subjectId: canonicalSubjectId,
+      productKey: "subscription",
       status: "canceling",
       periodStart: null,
       periodEnd: currentPeriodEnd,
@@ -186,6 +188,10 @@ describe("cancellable subscription store query", () => {
         filters.push([field, value]);
         return query;
       }),
+      in: vi.fn((field: string, value: unknown) => {
+        filters.push([field, value]);
+        return query;
+      }),
       limit: vi.fn(() => Promise.resolve({ data: rows, error: null })),
     };
     const admin = { from: vi.fn(() => query) };
@@ -200,6 +206,7 @@ describe("cancellable subscription store query", () => {
   it("locks the lookup to the current canonical subject and active Waffo Pro Monthly rows", async () => {
     const fixture = storeWithRows([{
       provider_subscription_id: providerSubscriptionId,
+      product_key: "subscription",
       status: "active",
       current_period_end: currentPeriodEnd,
     }]);
@@ -207,14 +214,16 @@ describe("cancellable subscription store query", () => {
     await expect(fixture.store.findCancellableWaffoSubscription(canonicalSubjectId))
       .resolves.toEqual({
         providerSubscriptionId,
+        productKey: "subscription",
         status: "active",
         currentPeriodEnd,
+        currentPeriodStart: null,
       });
     expect(fixture.admin.from).toHaveBeenCalledWith("subscriptions");
     expect(fixture.filters).toEqual([
       ["billing_subject_id", canonicalSubjectId],
       ["provider", "waffo"],
-      ["product_key", "subscription"],
+      ["product_key", ["subscription", "pro_49"]],
       ["status", "active"],
     ]);
     expect(fixture.query.limit).toHaveBeenCalledWith(2);
@@ -228,6 +237,27 @@ describe("cancellable subscription store query", () => {
       { provider_subscription_id: "ORD_2", status: "active", current_period_end: null },
     ]).store.findCancellableWaffoSubscription(canonicalSubjectId))
       .rejects.toBeInstanceOf(AmbiguousSubscriptionError);
+  });
+
+  it("selects only a unique active Legacy subscription for an upgrade", async () => {
+    const legacy = storeWithRows([{
+      provider_subscription_id: providerSubscriptionId,
+      product_key: "subscription",
+      status: "active",
+      current_period_start: "2026-09-01T00:00:00.000Z",
+      current_period_end: currentPeriodEnd,
+    }]);
+    await expect(legacy.store.findActiveLegacyWaffoSubscription(canonicalSubjectId))
+      .resolves.toMatchObject({ providerSubscriptionId, productKey: "subscription" });
+
+    const newPro = storeWithRows([{
+      provider_subscription_id: providerSubscriptionId,
+      product_key: "pro_49",
+      status: "active",
+      current_period_end: currentPeriodEnd,
+    }]);
+    await expect(newPro.store.findActiveLegacyWaffoSubscription(canonicalSubjectId))
+      .rejects.toBeInstanceOf(NoActiveSubscriptionError);
   });
 });
 
