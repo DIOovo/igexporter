@@ -71,6 +71,7 @@ export type ExportJobRowInput = InstagramFollower;
 
 export interface CreateExportJobInput {
   billingSubjectId: string;
+  ipHash: string;
   instagramHandle: string;
   requestedRows: number;
   maxTotalPages?: number;

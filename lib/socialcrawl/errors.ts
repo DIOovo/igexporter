@@ -1,4 +1,5 @@
 import type { AppErrorCode, ErrorResponse } from "@/types/instagram";
+import { FREE_EXPORT_JOBS_PER_IP_PER_DAY } from "@/lib/export-jobs/constants";
 
 const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   INVALID_USERNAME: "Enter a valid Instagram username or profile URL.",
@@ -9,6 +10,8 @@ const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   RATE_LIMITED: "The data provider is rate limited. Please try again shortly.",
   INSUFFICIENT_CREDITS: "The service does not have enough credits to complete this request.",
   ALLOWANCE_EXHAUSTED: "Your follower row allowance is exhausted. Choose a plan to continue exporting.",
+  DAILY_EXPORT_LIMIT_REACHED: `You've reached today's export limit. You can start up to ${FREE_EXPORT_JOBS_PER_IP_PER_DAY} new exports per day. Please try again tomorrow.`,
+  IP_RATE_LIMIT_UNAVAILABLE: "Export rate limiting is temporarily unavailable. Please try again.",
   UPGRADE_REQUIRED: "Upgrade to Pro to track more than one Instagram account.",
   UPSTREAM_UNAVAILABLE: "Instagram data is temporarily unavailable. Please try again.",
   UPSTREAM_INVALID_RESPONSE: "The data provider returned an unexpected response.",

@@ -95,6 +95,13 @@ export class ExportJobLeaseConflictError extends Error {
   }
 }
 
+export class DailyExportLimitReachedError extends Error {
+  constructor() {
+    super("Daily export limit reached.");
+    this.name = "DailyExportLimitReachedError";
+  }
+}
+
 function adminClient(environment: NodeJS.ProcessEnv = process.env): Admin {
   const url = environment.SUPABASE_URL?.trim();
   const key = environment.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -198,9 +205,15 @@ export class SupabaseExportJobStore {
       p_instagram_handle: input.instagramHandle,
       p_requested_rows: input.requestedRows,
       p_max_total_pages: maxTotalPages,
+      p_ip_hash: input.ipHash,
       p_active_ttl_seconds: input.activeTtlSeconds ?? DEFAULT_ACTIVE_TTL_SECONDS,
     });
-    if (result.error) throw new Error("Export job could not be created.");
+    if (result.error) {
+      if (result.error.message?.includes("daily export limit reached")) {
+        throw new DailyExportLimitReachedError();
+      }
+      throw new Error("Export job could not be created.");
+    }
     return mapJob(rpcRow(result.data, "Export job creation returned no result."));
   }
 

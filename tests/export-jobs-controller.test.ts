@@ -553,6 +553,25 @@ describe("refresh recovery and retry bounds", () => {
     expect(client.continueExportJob).not.toHaveBeenCalled();
     expect(client.getExportJob).not.toHaveBeenCalled();
   });
+
+  it("shows the daily export limit message without retrying or creating another job", async () => {
+    const client = mockClient();
+    const message = "You've reached today's export limit. You can start up to 3 new exports per day. Please try again tomorrow.";
+    client.createExportJob.mockRejectedValue(
+      new ExportJobApiError("DAILY_EXPORT_LIMIT_REACHED", 429, message, 3600),
+    );
+    const exportController = controller(client);
+
+    const state = await exportController.createAndRun(CREATE_INPUT);
+
+    expect(state).toMatchObject({
+      operation: "error",
+      error: { code: "DAILY_EXPORT_LIMIT_REACHED", message, retryable: false },
+    });
+    expect(client.createExportJob).toHaveBeenCalledTimes(1);
+    expect(client.continueExportJob).not.toHaveBeenCalled();
+    expect(client.getExportJob).not.toHaveBeenCalled();
+  });
 });
 
 describe("browser-safe controller boundary", () => {

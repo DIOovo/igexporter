@@ -72,3 +72,11 @@ export function getTurnstileSecretKey(): string {
   }
   return secretKey;
 }
+
+export function getExportIpHmacSecret(): string {
+  const secret = process.env.EXPORT_IP_HMAC_SECRET?.trim();
+  if (!secret) {
+    throw new AppError("CONFIGURATION_ERROR", 503);
+  }
+  return secret;
+}

@@ -32,6 +32,7 @@ const jobRow = {
   updated_at: "2026-09-11T00:00:10.000Z",
   completed_at: null,
 } as const;
+const ipHash = "a".repeat(64);
 
 describe("export job store", () => {
   it("maps diagnostics from direct owned and list table reads", async () => {
@@ -61,6 +62,7 @@ describe("export job store", () => {
 
     await expect(store.createJob({
       billingSubjectId: jobRow.billing_subject_id,
+      ipHash,
       instagramHandle: "example.user",
       requestedRows: 500,
       maxTotalPages: 201,
@@ -74,6 +76,7 @@ describe("export job store", () => {
 
     const job = await store.createJob({
       billingSubjectId: jobRow.billing_subject_id,
+      ipHash,
       instagramHandle: "example.user",
       requestedRows: 500,
       maxTotalPages: 200,
@@ -87,6 +90,7 @@ describe("export job store", () => {
       p_instagram_handle: "example.user",
       p_requested_rows: 500,
       p_max_total_pages: 200,
+      p_ip_hash: ipHash,
       p_active_ttl_seconds: 3600,
     });
     expect(job).toMatchObject({
@@ -97,6 +101,21 @@ describe("export job store", () => {
       usageId: jobRow.usage_id,
       nextCursor: "server-only-cursor",
     });
+  });
+
+  it("classifies the atomic daily-limit rejection without exposing database details", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: "daily export limit reached" },
+    });
+    const store = new SupabaseExportJobStore({ rpc } as never);
+
+    await expect(store.createJob({
+      billingSubjectId: jobRow.billing_subject_id,
+      ipHash,
+      instagramHandle: "example.user",
+      requestedRows: 500,
+    })).rejects.toMatchObject({ name: "DailyExportLimitReachedError" });
   });
 
   it("claims a short lease through the ownership-enforcing RPC", async () => {

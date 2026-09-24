@@ -5,7 +5,8 @@ import { POST as continueJob } from "@/app/api/instagram/export-jobs/[jobId]/con
 import { GET as downloadJob } from "@/app/api/instagram/export-jobs/[jobId]/download/route";
 import { POST as postJobs, GET as getJobs } from "@/app/api/instagram/export-jobs/route";
 import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
-import { getTurnstileSecretKey } from "@/lib/config";
+import { getExportIpHmacSecret, getTurnstileSecretKey } from "@/lib/config";
+import { DailyExportLimitReachedError } from "@/lib/export-jobs/store";
 import type { InternalExportJob } from "@/lib/export-jobs/types";
 import { fetchInstagramFollowerPage } from "@/lib/instagram/follower-page";
 import { fetchInstagramFollowers } from "@/lib/instagram/followers";
@@ -48,6 +49,7 @@ vi.mock("@/lib/config", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/config")>();
   return {
     ...original,
+    getExportIpHmacSecret: vi.fn(),
     getTurnstileSecretKey: vi.fn(),
   };
 });
@@ -112,7 +114,10 @@ function identityFor(subjectId: string) {
 function jsonRequest(body: Record<string, unknown>): Request {
   return new Request("http://localhost/api/instagram/export-jobs", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      "x-vercel-forwarded-for": "203.0.113.42",
+    },
     body: JSON.stringify(body),
   });
 }
@@ -124,6 +129,7 @@ function jobRequest(method = "GET"): Request {
 describe("POST /api/instagram/export-jobs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getExportIpHmacSecret).mockReturnValue("daily-export-test-secret");
     vi.mocked(getTurnstileSecretKey).mockReturnValue("test-secret");
     vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
     vi.mocked(getOrCreateBillingIdentity).mockResolvedValue(identityFor(SUBJECT_A));
@@ -146,6 +152,7 @@ describe("POST /api/instagram/export-jobs", () => {
 
     expect(response.status).toBe(403);
     expect(exportJobStore.createJob).not.toHaveBeenCalled();
+    expect(getExportIpHmacSecret).not.toHaveBeenCalled();
   });
 
   it("normalizes the handle and creates a job", async () => {
@@ -155,10 +162,45 @@ describe("POST /api/instagram/export-jobs", () => {
     expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
     expect(exportJobStore.createJob).toHaveBeenCalledWith({
       billingSubjectId: SUBJECT_A,
+      ipHash: expect.stringMatching(/^[0-9a-f]{64}$/),
       instagramHandle: "example.user",
       requestedRows: 10_000,
       maxTotalPages: 200,
     });
+  });
+
+  it("returns a retryable-at-midnight 429 for the fourth daily export", async () => {
+    exportJobStore.createJob.mockRejectedValue(new DailyExportLimitReachedError());
+
+    const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toMatch(/^\d+$/);
+    expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
+    expect(Number(response.headers.get("Retry-After"))).toBeLessThanOrEqual(86_400);
+    expect(body).toEqual({
+      error: {
+        code: "DAILY_EXPORT_LIMIT_REACHED",
+        message: "You've reached today's export limit. You can start up to 3 new exports per day. Please try again tomorrow.",
+        retryAfter: Number(response.headers.get("Retry-After")),
+      },
+    });
+  });
+
+  it("fails closed before job creation when a Free user has no trustworthy client IP", async () => {
+    const request = new Request("http://localhost/api/instagram/export-jobs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-client-ip": "203.0.113.42" },
+      body: JSON.stringify({ handle: "example.user", turnstileToken: "valid" }),
+    });
+
+    const response = await postJobs(request);
+
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: { code: "IP_RATE_LIMIT_UNAVAILABLE" } });
+    expect(getOrCreateBillingIdentity).not.toHaveBeenCalled();
+    expect(exportJobStore.createJob).not.toHaveBeenCalled();
   });
 
   it("does not call SocialCrawl during job creation", async () => {

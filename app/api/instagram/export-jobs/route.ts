@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
 import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
-import { ESTIMATED_FOLLOWERS_PAGE_SIZE, EXPORT_JOB_MAX_TOTAL_PAGES, getTurnstileSecretKey } from "@/lib/config";
-import { getExportJobStore } from "@/lib/export-jobs/store";
+import { ESTIMATED_FOLLOWERS_PAGE_SIZE, EXPORT_JOB_MAX_TOTAL_PAGES, getExportIpHmacSecret, getTurnstileSecretKey } from "@/lib/config";
+import { DailyExportLimitReachedError, getExportJobStore } from "@/lib/export-jobs/store";
 import { toPublicExportJob } from "@/lib/export-jobs/types";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
+import { hashExportClientIp, resolveExportClientIp, secondsUntilNextUtcDay } from "@/lib/security/export-ip-limit";
 import { TURNSTILE_EXPORT_ACTION, verifyTurnstileToken } from "@/lib/security/turnstile";
 import { AppError, toErrorResponse } from "@/lib/socialcrawl/errors";
 
@@ -20,6 +21,12 @@ function normalizeError(error: unknown): unknown {
   }
   if (error instanceof BillingConfigurationError) {
     return new AppError("CONFIGURATION_ERROR", 503, { cause: error });
+  }
+  if (error instanceof DailyExportLimitReachedError) {
+    return new AppError("DAILY_EXPORT_LIMIT_REACHED", 429, {
+      cause: error,
+      retryAfter: secondsUntilNextUtcDay(),
+    });
   }
   return error;
 }
@@ -43,11 +50,15 @@ export async function POST(request: Request) {
       expectedAction: TURNSTILE_EXPORT_ACTION,
     });
 
+    const clientIp = resolveExportClientIp(request);
+    const ipHash = hashExportClientIp(clientIp, getExportIpHmacSecret());
+
     const store = getBillingStore();
     identity = await getOrCreateBillingIdentity(request, store);
 
     const job = await getExportJobStore().createJob({
       billingSubjectId: identity.subjectId,
+      ipHash,
       instagramHandle: handle,
       requestedRows: EXPORT_JOB_MAX_TOTAL_PAGES * ESTIMATED_FOLLOWERS_PAGE_SIZE,
       maxTotalPages: EXPORT_JOB_MAX_TOTAL_PAGES,
