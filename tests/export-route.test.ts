@@ -1,147 +1,143 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POST } from "@/app/api/instagram/export/route";
-import { getServerConfig, getTurnstileSecretKey } from "@/lib/config";
+import { POST as legacyPost } from "@/app/api/instagram/export/route";
+import { POST as createJobPost } from "@/app/api/instagram/export-jobs/route";
+import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
+import { getExportIpHmacSecret, getTurnstileSecretKey } from "@/lib/config";
+import { DailyExportLimitReachedError } from "@/lib/export-jobs/store";
+import type { InternalExportJob } from "@/lib/export-jobs/types";
 import { fetchInstagramFollowers } from "@/lib/instagram/followers";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
-import { AppError } from "@/lib/socialcrawl/errors";
 
-vi.mock("@/lib/config", () => ({
-  ESTIMATED_FOLLOWERS_PAGE_SIZE: 50,
-  getServerConfig: vi.fn(),
-  getTurnstileSecretKey: vi.fn(),
+const SUBJECT_ID = "00000000-0000-4000-8000-0000000000a1";
+
+vi.mock("@/lib/billing/store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/billing/store")>();
+  return {
+    ...original,
+    getBillingStore: vi.fn(() => ({ ensureBillingSubject: vi.fn() })),
+  };
+});
+
+vi.mock("@/lib/billing/identity", () => ({
+  getOrCreateBillingIdentity: vi.fn(),
+  billingCookieHeader: vi.fn(),
 }));
 
-vi.mock("@/lib/instagram/followers", () => ({
-  fetchInstagramFollowers: vi.fn(),
-}));
+const exportJobStore = { createJob: vi.fn() };
+
+vi.mock("@/lib/export-jobs/store", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/export-jobs/store")>();
+  return {
+    ...original,
+    getExportJobStore: vi.fn(() => exportJobStore),
+  };
+});
 
 vi.mock("@/lib/security/turnstile", () => ({
   TURNSTILE_EXPORT_ACTION: "instagram_export",
   verifyTurnstileToken: vi.fn(),
 }));
 
-const billingStore = {
-  ensureBillingSubject: vi.fn(),
-  reserveRows: vi.fn(),
-  settleRows: vi.fn(),
-  releaseRows: vi.fn(),
-};
-
-vi.mock("@/lib/billing/store", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/lib/billing/store")>();
-  return { ...original, getBillingStore: vi.fn(() => billingStore) };
+vi.mock("@/lib/config", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/config")>();
+  return {
+    ...original,
+    getExportIpHmacSecret: vi.fn(),
+    getTurnstileSecretKey: vi.fn(),
+  };
 });
 
-vi.mock("@/lib/billing/identity", () => ({
-  getOrCreateBillingIdentity: vi.fn().mockResolvedValue({
-    cookieSubjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
-    subjectId: "e02b3e12-9062-48d9-b769-2cffb176dd8a",
-    shouldSetCookie: false,
-  }),
-  billingCookieHeader: vi.fn(),
+vi.mock("@/lib/instagram/followers", () => ({
+  fetchInstagramFollowers: vi.fn(),
 }));
 
-function exportRequest(body: Record<string, unknown>): Request {
+const readyJob: InternalExportJob = {
+  id: "00000000-0000-4000-8000-0000000000e1",
+  billingSubjectId: SUBJECT_ID,
+  usageId: "00000000-0000-4000-8000-0000000000f1",
+  instagramHandle: "example.user",
+  status: "ready",
+  reservedRows: 3_000,
+  uniqueRows: 0,
+  providerRowsReceived: 0,
+  duplicateRowsDropped: 0,
+  quotaRowsSkipped: 0,
+  pagesFetched: 0,
+  creditsUsed: 0,
+  nextCursor: null,
+  hasMore: true,
+  maxTotalPages: 200,
+  stopReason: null,
+  errorCode: null,
+  leaseToken: null,
+  leaseExpiresAt: null,
+  activeExpiresAt: "2026-09-24T01:00:00.000Z",
+  downloadExpiresAt: null,
+  createdAt: "2026-09-24T00:00:00.000Z",
+  updatedAt: "2026-09-24T00:00:00.000Z",
+  completedAt: null,
+};
+
+function request(): Request {
   return new Request("http://localhost/api/instagram/export", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    headers: {
+      "Content-Type": "application/json",
+      "x-vercel-forwarded-for": "203.0.113.42",
+    },
+    body: JSON.stringify({ handle: "example.user", turnstileToken: "valid-token" }),
   });
 }
 
-describe("POST /api/instagram/export protection", () => {
+describe("POST /api/instagram/export compatibility alias", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getTurnstileSecretKey).mockReturnValue("test-secret");
-    vi.mocked(getServerConfig).mockReturnValue({ apiKey: "test-api-key", maxPages: 1 });
+    vi.mocked(getExportIpHmacSecret).mockReturnValue("daily-export-test-secret");
     vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
-    billingStore.reserveRows.mockResolvedValue({
-      usageId: "usage-1",
-      reservedRows: 50,
-      remainingRows: 450,
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue({
+      cookieSubjectId: SUBJECT_ID,
+      subjectId: SUBJECT_ID,
+      shouldSetCookie: false,
     });
-    vi.mocked(fetchInstagramFollowers).mockResolvedValue({
-      followers: [{ username: "one", profileUrl: "https://www.instagram.com/one/" }],
-      pagesFetched: 1,
-      creditsUsed: 5,
-      pageSizes: [50],
-      partial: true,
-      stopReason: "max_pages",
-    });
+    vi.mocked(billingCookieHeader).mockReturnValue(undefined);
+    exportJobStore.createJob.mockResolvedValue(readyJob);
   });
 
-  it("rejects a missing token before any SocialCrawl followers call", async () => {
-    vi.mocked(verifyTurnstileToken).mockRejectedValue(
-      new AppError("BOT_VERIFICATION_REQUIRED", 400),
-    );
+  it("uses the exact canonical export-job creation handler", () => {
+    expect(legacyPost).toBe(createJobPost);
+  });
 
-    const response = await POST(exportRequest({ handle: "instagram" }));
+  it("cannot bypass the shared Free daily limit", async () => {
+    exportJobStore.createJob.mockRejectedValue(new DailyExportLimitReachedError());
 
-    expect(response.status).toBe(400);
+    const response = await legacyPost(request());
+
+    expect(response.status).toBe(429);
     expect(await response.json()).toMatchObject({
-      error: { code: "BOT_VERIFICATION_REQUIRED" },
+      error: { code: "DAILY_EXPORT_LIMIT_REACHED" },
     });
-    expect(verifyTurnstileToken).toHaveBeenCalledWith(undefined, "test-secret", {
-      expectedAction: "instagram_export",
-    });
-    expect(getServerConfig).not.toHaveBeenCalled();
+    expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
     expect(fetchInstagramFollowers).not.toHaveBeenCalled();
   });
 
-  it("does not call SocialCrawl when Turnstile verification fails", async () => {
-    vi.mocked(verifyTurnstileToken).mockRejectedValue(
-      new AppError("BOT_VERIFICATION_FAILED", 403),
-    );
+  it("creates a resumable job when the shared store accepts a Paid subject", async () => {
+    const response = await legacyPost(request());
 
-    const response = await POST(exportRequest({
-      handle: "instagram",
-      turnstileToken: "invalid-token",
-    }));
-
-    expect(response.status).toBe(403);
-    expect(getServerConfig).not.toHaveBeenCalled();
-    expect(fetchInstagramFollowers).not.toHaveBeenCalled();
-  });
-
-  it("returns a configuration error when the selected Turnstile Secret is missing", async () => {
-    vi.mocked(getTurnstileSecretKey).mockImplementation(() => {
-      throw new AppError("CONFIGURATION_ERROR", 503);
-    });
-
-    const response = await POST(exportRequest({
-      handle: "instagram",
-      turnstileToken: "valid-token",
-    }));
-
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({
-      error: { code: "CONFIGURATION_ERROR" },
+      id: readyJob.id,
+      status: "ready",
+      reservedRows: 3_000,
     });
-    expect(verifyTurnstileToken).not.toHaveBeenCalled();
-    expect(getServerConfig).not.toHaveBeenCalled();
+    expect(exportJobStore.createJob).toHaveBeenCalledWith({
+      billingSubjectId: SUBJECT_ID,
+      ipHash: expect.stringMatching(/^[0-9a-f]{64}$/),
+      instagramHandle: "example.user",
+      requestedRows: 10_000,
+      maxTotalPages: 200,
+    });
     expect(fetchInstagramFollowers).not.toHaveBeenCalled();
-  });
-
-  it("verifies Turnstile before reading SocialCrawl config and exporting", async () => {
-    const response = await POST(exportRequest({
-      handle: "@instagram",
-      turnstileToken: "valid-token",
-    }));
-
-    expect(response.status).toBe(200);
-    expect(verifyTurnstileToken).toHaveBeenCalledWith("valid-token", "test-secret", {
-      expectedAction: "instagram_export",
-    });
-    expect(fetchInstagramFollowers).toHaveBeenCalledWith("instagram", 1, {
-      apiKey: "test-api-key",
-      maxRows: 50,
-    });
-    expect(vi.mocked(verifyTurnstileToken).mock.invocationCallOrder[0])
-      .toBeLessThan(vi.mocked(getServerConfig).mock.invocationCallOrder[0]);
-    expect(vi.mocked(getServerConfig).mock.invocationCallOrder[0])
-      .toBeLessThan(vi.mocked(fetchInstagramFollowers).mock.invocationCallOrder[0]);
-    expect(response.headers.get("cache-control")).toContain("no-store");
-    expect(response.headers.get("x-export-credits")).toBe("5");
   });
 });
