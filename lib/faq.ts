@@ -1,3 +1,5 @@
+import { paidPlans } from "@/lib/pricing";
+
 export const featuredFaqItems = [
   {
     question: "Do I need to download this IG Follower Export Tool?",
@@ -27,7 +29,7 @@ export const featuredFaqItems = [
   {
     question: "Is this IG Follower Export Tool free?",
     answer:
-      "Yes. The Free plan lets you try the core IG Follower Exporter workflow with up to 500 follower rows and no payment. For larger exports, the Starter Export Pack is $19 for up to 3,000 rows, the Advanced Export Pack is $39 for up to 8,000 rows, and Pro Monthly is $29 per month for 8,000 rows per month. Completed CSV files stay available for download for 24 hours. Before follower pages are requested, the site still shows an estimated page count and estimated SocialCrawl credits so you can decide whether to continue.",
+      `Yes. The Free plan includes up to 500 follower rows and no payment. The ${paidPlans.starter.name} is ${paidPlans.starter.priceLabel} for up to ${paidPlans.starter.rows.toLocaleString("en-US")} follower rows, the ${paidPlans.scale.name} is ${paidPlans.scale.priceLabel} for up to ${paidPlans.scale.rows.toLocaleString("en-US")} follower rows, and ${paidPlans.scale_pack.name} is ${paidPlans.scale_pack.priceLabel} for up to ${paidPlans.scale_pack.rows.toLocaleString("en-US")} follower rows. These are one-time payments. Scale rows are valid for 12 months from purchase. ${paidPlans.pro_49.name} is a monthly subscription at ${paidPlans.pro_49.priceLabel} with ${paidPlans.pro_49.rows.toLocaleString("en-US")} follower rows per month. Completed CSV files stay available for download for 24 hours. Before follower pages are requested, the site shows an estimated page count and credit cost.`,
   },
 ] as const;
 

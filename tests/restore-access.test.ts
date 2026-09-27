@@ -46,11 +46,13 @@ describe("restore access UI", () => {
       readFile(new URL("../app/following-viewer/page.tsx", import.meta.url), "utf8"),
     ]);
 
-    for (const source of [pricing, followerTracker, followingViewer]) {
+    for (const source of [pricing, followingViewer]) {
       expect(source).toContain('import { RestoreAccess } from "@/components/restore-access";');
       expect(source).toContain("<RestoreAccess />");
       expect(source).toContain("Already purchased?");
     }
+    expect(followerTracker).toContain('import { PricingSection } from "@/components/pricing-section";');
+    expect(followerTracker).toContain("<PricingSection");
     expect(pricing).not.toMatch(/<p[^>]*>[\s\S]*?<RestoreAccess \/>[\s\S]*?<\/p>/);
     // The entry must not become a homepage hero CTA.
     expect(home).not.toContain("Restore access");

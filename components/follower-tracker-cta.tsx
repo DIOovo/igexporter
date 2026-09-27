@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
-import { isProPlan } from "@/lib/pricing";
+import { isProPlan, paidPlans } from "@/lib/pricing";
 
 export function FollowerTrackerCta() {
   const [isPro, setIsPro] = useState<boolean | null>(null);
@@ -40,7 +40,7 @@ export function FollowerTrackerCta() {
           </a>
         ) : (
           <div className="min-w-[16rem]">
-            <PricingCheckoutButton plan="pro_49" label="Upgrade to Pro — $49/month" emphasized />
+            <PricingCheckoutButton plan="pro_49" label={`Upgrade to Pro — ${paidPlans.pro_49.priceLabel}`} emphasized />
           </div>
         )}
         <a

@@ -10,6 +10,7 @@ interface PricingCheckoutButtonProps {
   plan: PaidPlan;
   label: string;
   emphasized?: boolean;
+  subtle?: boolean;
 }
 
 const checkoutErrorMessages: Record<string, string> = {
@@ -33,6 +34,7 @@ export function PricingCheckoutButton({
   plan,
   label,
   emphasized = false,
+  subtle = false,
 }: PricingCheckoutButtonProps) {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -90,7 +92,9 @@ export function PricingCheckoutButton({
         aria-describedby={errorMessage ? `${plan}-checkout-error` : undefined}
         className={`focus-ring inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${emphasized
           ? "bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] dark:text-[#101512]"
-          : "border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--accent)]"
+          : subtle
+            ? "border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-strong)]"
+            : "border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--accent)]"
         }`}
       >
         {loading

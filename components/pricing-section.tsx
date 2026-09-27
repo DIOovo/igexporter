@@ -1,11 +1,26 @@
 import { Check, Clock, Export, Rows } from "@phosphor-icons/react/dist/ssr";
+import type { ReactNode } from "react";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
 import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
 
-export function PricingSection() {
+interface PricingSectionProps {
+  freeHref?: string;
+  freeLabel?: string;
+  freeFeatures?: ReactNode;
+  proFeatures?: ReactNode;
+  proAction?: ReactNode;
+}
+
+export function PricingSection({
+  freeHref = "#instagram-handle",
+  freeLabel = "Try for free",
+  freeFeatures,
+  proFeatures,
+  proAction,
+}: PricingSectionProps = {}) {
   return (
     <section
       id="pricing"
@@ -34,11 +49,12 @@ export function PricingSection() {
           <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">
             Export up to 500 Instagram follower records to CSV for free and try the core IG Follower Exporter workflow.
           </p>
+          {freeFeatures}
           <a
-            href="#instagram-handle"
+            href={freeHref}
             className="focus-ring mt-7 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-3 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
           >
-            Try for free
+            {freeLabel}
           </a>
         </article>
 
@@ -77,6 +93,7 @@ export function PricingSection() {
                 </p>
               )}
               <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">{plan.description}</p>
+              {plan.key === "pro_49" && proFeatures}
               {plan.key === "pro_49" && (
                 <div className="mt-5 border-t border-[var(--line)] pt-4 text-sm leading-6 text-[var(--muted)]">
                   <p>
@@ -87,11 +104,13 @@ export function PricingSection() {
                 </div>
               )}
               <div className="mt-7">
-                <PricingCheckoutButton
-                  plan={plan.key}
-                  label={plan.cta}
-                  emphasized={plan.recommended}
-                />
+                {plan.key === "pro_49" && proAction ? proAction : (
+                  <PricingCheckoutButton
+                    plan={plan.key}
+                    label={plan.cta}
+                    subtle={plan.key === "starter"}
+                  />
+                )}
               </div>
             </article>
           );

@@ -15,7 +15,7 @@ import {
 import { FollowerTracker } from "@/components/follower-tracker";
 import { FollowerTrackerCta } from "@/components/follower-tracker-cta";
 import { FollowerTrackerProPlan } from "@/components/follower-tracker-pro-plan";
-import { RestoreAccess } from "@/components/restore-access";
+import { PricingSection } from "@/components/pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import {
@@ -23,7 +23,6 @@ import {
   followerTrackerPageMeta,
   followerTrackerStructuredData,
 } from "@/lib/follower-tracker/faq";
-import { paidPlans } from "@/lib/pricing";
 import { serializeJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
@@ -74,7 +73,6 @@ const whyChoose = [
 ] as const;
 
 export default function FollowerTrackerPage() {
-  const pro = paidPlans.pro_49;
 
   return (
     <main>
@@ -170,44 +168,22 @@ export default function FollowerTrackerPage() {
         </div>
       </section>
 
-      <section id="pricing" aria-labelledby="pricing-heading" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="max-w-2xl">
-          <h2 id="pricing-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Pricing</h2>
-        </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
-          <article className="flex min-h-full flex-col rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
-            <p className="text-sm font-semibold text-[var(--muted)]">Free</p>
-            <p className="mt-5 text-4xl font-semibold tracking-tight">$0</p>
-            <div className="my-6 h-px bg-[var(--line)]" />
-            <p className="flex-1 text-sm leading-6 text-[var(--muted)]">
-              Track 1 public account and start a follower-count timeline. No Instagram login required.
-            </p>
-            <a
-              href="#follower-tracker-handle"
-              className="focus-ring mt-7 inline-flex w-full items-center justify-center whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-3 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
-            >
-              Start Tracking
-            </a>
-          </article>
-
-          <article className="flex min-h-full flex-col rounded-2xl border border-[var(--accent)] bg-[var(--surface)] p-6 sm:p-7 shadow-[0_18px_60px_var(--shadow)]">
-            <p className="text-sm font-semibold text-[var(--muted)]">Pro</p>
-            <p className="mt-5 text-4xl font-semibold tracking-tight">{pro.priceLabel}</p>
-            <div className="my-6 h-px bg-[var(--line)]" />
-            <ul className="flex-1 space-y-2 text-sm leading-6 text-[var(--muted)]">
-              <li>Track multiple public accounts</li>
-              <li>Export snapshot history to CSV</li>
-              <li className="pt-2 font-medium text-[var(--text)]">25,000 data rows/month for follower &amp; following research</li>
-            </ul>
-            <div className="mt-7">
-              <FollowerTrackerProPlan />
-            </div>
-          </article>
-        </div>
-        <div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
-          <span>Already purchased?</span> <RestoreAccess />
-        </div>
-      </section>
+      <PricingSection
+        freeHref="#follower-tracker-handle"
+        freeLabel="Start Tracking"
+        freeFeatures={
+          <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
+            Track 1 public account and start a follower-count timeline. No Instagram login required.
+          </p>
+        }
+        proFeatures={
+          <ul className="mt-4 space-y-2 text-sm leading-6 text-[var(--muted)]">
+            <li>Track multiple public accounts</li>
+            <li>Export snapshot history to CSV</li>
+          </ul>
+        }
+        proAction={<FollowerTrackerProPlan />}
+      />
 
       <section aria-labelledby="why-heading" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="max-w-2xl">

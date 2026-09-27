@@ -5,8 +5,27 @@ import {
   EXPORT_JOB_DOWNLOAD_TTL_SECONDS,
 } from "@/lib/export-jobs/constants";
 import { paidPlans } from "@/lib/pricing";
+import { faqItems } from "@/lib/faq";
+import { homepageStructuredData } from "@/lib/structured-data";
 
 describe("production pricing configuration", () => {
+  it("publishes current public pricing in the FAQ and identical FAQPage answers", () => {
+    const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
+    expect(faq?.answer).toContain("up to 500 follower rows and no payment");
+    expect(faq?.answer).toContain("Starter Export Pack is $19 for up to 3,000 follower rows");
+    expect(faq?.answer).toContain("Advanced Export Pack is $39 for up to 8,000 follower rows");
+    expect(faq?.answer).toContain("Scale is $149 for up to 50,000 follower rows");
+    expect(faq?.answer).toContain("one-time payments");
+    expect(faq?.answer).toContain("valid for 12 months from purchase");
+    expect(faq?.answer).toContain("Pro Monthly is a monthly subscription at $49/month with 25,000 follower rows per month");
+    const schemas = homepageStructuredData["@graph"].filter((item) => item["@type"] === "FAQPage");
+    expect(schemas).toHaveLength(1);
+    expect(schemas[0].mainEntity).toEqual(faqItems.map((item) => ({
+      "@type": "Question", name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })));
+    expect(JSON.stringify(schemas)).not.toMatch(/\$29|8,000 (?:follower |data )?rows(?:\/| per )month/);
+  });
   it("keeps the approved prices and row allowances in one shared source", () => {
     expect(paidPlans.starter).toMatchObject({
       price: 19,

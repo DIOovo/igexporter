@@ -28,6 +28,7 @@ import type {
   TrackedAccountSummaryDto,
 } from "@/lib/follower-tracker/types";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
+import { paidPlans } from "@/lib/pricing";
 
 type Phase = "idle" | "loading" | "ready" | "error";
 
@@ -501,7 +502,7 @@ export function FollowerTracker() {
             onClick={handleUpgradeClick}
             className="focus-ring mt-5 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
           >
-            Upgrade to Pro — $49/month
+            Upgrade to Pro — {paidPlans.pro_49.priceLabel}
             <ArrowRight aria-hidden size={18} weight="bold" />
           </button>
         </div>
