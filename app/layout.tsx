@@ -45,13 +45,32 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html lang="en" className={GeistSans.variable}>
       <body>
         {children}
+
+        {/* Vercel Analytics */}
         <Analytics />
-        <Script src="https://www.googletagmanager.com/gtag/js?id=G-KWSLFQWFPC" strategy="afterInteractive" />
+
+        {/* Self-hosted Plausible Analytics */}
+        <Script
+          src="https://analytics.blurb.cam/js/script.js"
+          data-domain="igfollowerexporter.com"
+          strategy="afterInteractive"
+        />
+
+        {/* Google Analytics */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-KWSLFQWFPC"
+          strategy="afterInteractive"
+        />
+
         <Script id="google-analytics" strategy="afterInteractive">
           {`
             window.dataLayer = window.dataLayer || [];
