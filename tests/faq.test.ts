@@ -57,8 +57,8 @@ describe("homepage FAQ", () => {
   });
 
   it("includes the follower-count explanation once with identical schema text", () => {
-    const question = "Why is the exported follower count slightly different from the count shown on Instagram?";
-    const answer = "Instagram's displayed follower count and the follower records currently available for export can occasionally differ slightly due to synchronization delays, recent follower changes, or account availability. IG Follower Exporter does not artificially limit the export — we include all follower records available at the time of your request.";
+    const question = "Why does my export contain fewer followers than the number shown on Instagram?";
+    const answer = "Instagram may limit follower-list visibility for some profiles. In these cases, third-party services may only be able to access part of the list. IG Follower Export Tool exports the follower data available to our service, up to your plan limit, and only successfully exported unique rows count against your allowance.";
     expect(faqItems.filter((item) => item.question === question)).toEqual([{ question, answer }]);
     const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
     expect(schema?.mainEntity?.filter((item) => item.name === question)).toEqual([

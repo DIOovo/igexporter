@@ -43,6 +43,11 @@ describe("InstagramExporter resumable wiring", () => {
     expect(SOURCE).toContain("forgetActiveJob");
   });
 
+  it("shows the low-emphasis data availability explanation near the export tool", () => {
+    expect(SOURCE).toContain("Data availability:");
+    expect(SOURCE).toContain("Instagram may limit follower-list visibility for some profiles");
+  });
+
   it("never references cursor, billing, lease, or SocialCrawl internals", () => {
     expect(SOURCE).not.toMatch(/nextCursor|billing_subject|billingSubjectId|usageId|leaseToken|socialcrawl/i);
   });

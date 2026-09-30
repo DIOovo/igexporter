@@ -117,6 +117,12 @@ export function PricingSection({
         })}
       </div>
 
+      <p className="mt-6 max-w-3xl text-sm leading-6 text-[var(--muted)]">
+        Rows are deducted only when follower records are successfully exported. Instagram may
+        limit follower-list visibility for some profiles, and unavailable rows are not deducted
+        from your allowance.
+      </p>
+
       <p className="mt-6 flex max-w-3xl items-start gap-2 text-sm leading-6 text-[var(--muted)]">
         <Check aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--accent)]" />
         Paid checkout is handled securely by Waffo. Instagram login credentials are never required.

@@ -275,6 +275,12 @@ export function InstagramExporter() {
 
       <ExportCredits refreshKey={creditsRefreshKey} />
 
+      <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
+        <span className="font-semibold text-[var(--text)]">Data availability:</span>{" "}
+        Instagram may limit follower-list visibility for some profiles. Your export includes the
+        follower data available to our service, up to your plan limit.
+      </p>
+
       {profilePhase === "loading" && (
         <div aria-live="polite" className="mt-6 animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
           <div className="h-5 w-32 rounded bg-[var(--surface-strong)]" />

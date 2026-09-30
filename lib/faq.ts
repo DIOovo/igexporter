@@ -71,9 +71,9 @@ export const faqItems = [
       "Every export follows a server-side page limit and time budget. If either limit is reached while more pages remain, the tool returns a partial CSV and explains why the export stopped instead of making unbounded requests.",
   },
   {
-    question: "Why is the exported follower count slightly different from the count shown on Instagram?",
+    question: "Why does my export contain fewer followers than the number shown on Instagram?",
     answer:
-      "Instagram's displayed follower count and the follower records currently available for export can occasionally differ slightly due to synchronization delays, recent follower changes, or account availability. IG Follower Exporter does not artificially limit the export — we include all follower records available at the time of your request.",
+      "Instagram may limit follower-list visibility for some profiles. In these cases, third-party services may only be able to access part of the list. IG Follower Export Tool exports the follower data available to our service, up to your plan limit, and only successfully exported unique rows count against your allowance.",
   },
   {
     question: "How do you remember my purchases without an account?",
