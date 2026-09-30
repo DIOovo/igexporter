@@ -150,6 +150,7 @@ function isRetryable(error: unknown): boolean {
     "CONFIGURATION_ERROR",
     "INSUFFICIENT_CREDITS",
     "ALLOWANCE_EXHAUSTED",
+    "ACTIVE_EXPORT_JOB_EXISTS",
     "EXPORT_JOB_NOT_FOUND",
     "EXPORT_JOB_NOT_DOWNLOADABLE",
   ].includes(error.code)) return false;

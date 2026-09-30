@@ -85,6 +85,15 @@ export function toExportView(state: ExportControllerState): ExportView {
     case "canceling":
       return { ...base, kind: "working", canCancel: false, headline: "Canceling export", detail: null };
     case "error":
+      if (state.error.code === "ACTIVE_EXPORT_JOB_EXISTS") {
+        return {
+          ...base,
+          kind: "error",
+          canCancel: false,
+          headline: "Export already in progress",
+          detail: state.error.message,
+        };
+      }
       return {
         ...base,
         kind: "error",

@@ -121,6 +121,26 @@ describe("toExportView", () => {
     expect(view.detail).toBe("The export could not be completed.");
   });
 
+  it("shows a specific headline for an existing active export", () => {
+    const message = "An export is already in progress. Please resume or wait for it to finish.";
+    const state: ExportControllerState = {
+      operation: "error",
+      job: null,
+      canDownload: false,
+      downloadUrl: null,
+      error: { code: "ACTIVE_EXPORT_JOB_EXISTS", message, retryable: false },
+    };
+
+    const view = toExportView(state);
+
+    expect(view).toMatchObject({
+      kind: "error",
+      headline: "Export already in progress",
+      detail: message,
+      canCancel: false,
+    });
+  });
+
   it("computes progress from reserved rows without guessing a follower total", () => {
     const state: ExportControllerState = {
       operation: "continuing",

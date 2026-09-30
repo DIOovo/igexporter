@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { EXPORT_JOB_MAX_TOTAL_PAGES } from "@/lib/config";
 import {
+  ActiveExportJobExistsError,
   ExportJobLeaseConflictError,
   SupabaseExportJobStore,
 } from "@/lib/export-jobs/store";
@@ -116,6 +117,22 @@ describe("export job store", () => {
       instagramHandle: "example.user",
       requestedRows: 500,
     })).rejects.toMatchObject({ name: "DailyExportLimitReachedError" });
+  });
+
+  it("classifies an active-job conflict without exposing database details", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: null,
+      error: { code: "P0001", message: "active export job already exists" },
+    });
+    const store = new SupabaseExportJobStore({ rpc } as never);
+
+    await expect(store.createJob({
+      billingSubjectId: jobRow.billing_subject_id,
+      ipHash,
+      instagramHandle: "example.user",
+      requestedRows: 500,
+    })).rejects.toBeInstanceOf(ActiveExportJobExistsError);
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it("claims a short lease through the ownership-enforcing RPC", async () => {

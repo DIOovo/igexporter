@@ -6,7 +6,10 @@ import { GET as downloadJob } from "@/app/api/instagram/export-jobs/[jobId]/down
 import { POST as postJobs, GET as getJobs } from "@/app/api/instagram/export-jobs/route";
 import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
 import { getExportIpHmacSecret, getTurnstileSecretKey } from "@/lib/config";
-import { DailyExportLimitReachedError } from "@/lib/export-jobs/store";
+import {
+  ActiveExportJobExistsError,
+  DailyExportLimitReachedError,
+} from "@/lib/export-jobs/store";
 import type { InternalExportJob } from "@/lib/export-jobs/types";
 import { fetchInstagramFollowerPage } from "@/lib/instagram/follower-page";
 import { fetchInstagramFollowers } from "@/lib/instagram/followers";
@@ -186,6 +189,22 @@ describe("POST /api/instagram/export-jobs", () => {
         retryAfter: Number(response.headers.get("Retry-After")),
       },
     });
+  });
+
+  it("returns a safe 409 when the canonical subject already has an active job", async () => {
+    exportJobStore.createJob.mockRejectedValue(new ActiveExportJobExistsError());
+
+    const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "ACTIVE_EXPORT_JOB_EXISTS",
+        message: "An export is already in progress. Please resume or wait for it to finish.",
+      },
+    });
+    expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
+    expect(fetchInstagramFollowers).not.toHaveBeenCalled();
   });
 
   it("fails closed before job creation when a Free user has no trustworthy client IP", async () => {

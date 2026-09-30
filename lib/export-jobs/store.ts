@@ -102,6 +102,13 @@ export class DailyExportLimitReachedError extends Error {
   }
 }
 
+export class ActiveExportJobExistsError extends Error {
+  constructor() {
+    super("An active export job already exists.");
+    this.name = "ActiveExportJobExistsError";
+  }
+}
+
 function adminClient(environment: NodeJS.ProcessEnv = process.env): Admin {
   const url = environment.SUPABASE_URL?.trim();
   const key = environment.SUPABASE_SERVICE_ROLE_KEY?.trim();
@@ -209,6 +216,9 @@ export class SupabaseExportJobStore {
       p_active_ttl_seconds: input.activeTtlSeconds ?? DEFAULT_ACTIVE_TTL_SECONDS,
     });
     if (result.error) {
+      if (result.error.message?.includes("active export job already exists")) {
+        throw new ActiveExportJobExistsError();
+      }
       if (result.error.message?.includes("daily export limit reached")) {
         throw new DailyExportLimitReachedError();
       }

@@ -572,6 +572,25 @@ describe("refresh recovery and retry bounds", () => {
     expect(client.continueExportJob).not.toHaveBeenCalled();
     expect(client.getExportJob).not.toHaveBeenCalled();
   });
+
+  it("shows an active-job conflict without retrying or creating another job", async () => {
+    const client = mockClient();
+    const message = "An export is already in progress. Please resume or wait for it to finish.";
+    client.createExportJob.mockRejectedValue(
+      new ExportJobApiError("ACTIVE_EXPORT_JOB_EXISTS", 409, message),
+    );
+    const exportController = controller(client);
+
+    const state = await exportController.createAndRun(CREATE_INPUT);
+
+    expect(state).toMatchObject({
+      operation: "error",
+      error: { code: "ACTIVE_EXPORT_JOB_EXISTS", message, retryable: false },
+    });
+    expect(client.createExportJob).toHaveBeenCalledTimes(1);
+    expect(client.continueExportJob).not.toHaveBeenCalled();
+    expect(client.getExportJob).not.toHaveBeenCalled();
+  });
 });
 
 describe("browser-safe controller boundary", () => {

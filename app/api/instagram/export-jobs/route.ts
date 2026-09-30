@@ -3,7 +3,11 @@ import { NextResponse } from "next/server";
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
 import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
 import { ESTIMATED_FOLLOWERS_PAGE_SIZE, EXPORT_JOB_MAX_TOTAL_PAGES, getExportIpHmacSecret, getTurnstileSecretKey } from "@/lib/config";
-import { DailyExportLimitReachedError, getExportJobStore } from "@/lib/export-jobs/store";
+import {
+  ActiveExportJobExistsError,
+  DailyExportLimitReachedError,
+  getExportJobStore,
+} from "@/lib/export-jobs/store";
 import { toPublicExportJob } from "@/lib/export-jobs/types";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
@@ -27,6 +31,9 @@ function normalizeError(error: unknown): unknown {
       cause: error,
       retryAfter: secondsUntilNextUtcDay(),
     });
+  }
+  if (error instanceof ActiveExportJobExistsError) {
+    return new AppError("ACTIVE_EXPORT_JOB_EXISTS", 409, { cause: error });
   }
   return error;
 }
