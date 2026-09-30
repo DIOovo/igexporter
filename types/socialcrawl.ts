@@ -4,6 +4,7 @@ export interface SocialCrawlEnvelope {
   credits_used?: number;
   credits_remaining?: number;
   cached?: boolean;
+  request_id?: string;
   pagination?: unknown;
   error?: unknown;
   message?: unknown;

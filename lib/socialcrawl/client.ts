@@ -13,6 +13,7 @@ interface RequestOptions {
   deadline?: number;
   maxRetries?: number;
   requestTimeoutMs?: number;
+  diagnostics?: SocialCrawlFollowerDiagnosticsContext;
 }
 
 interface RequestDependencies {
@@ -20,10 +21,89 @@ interface RequestDependencies {
   sleep?: (milliseconds: number) => Promise<void>;
   now?: () => number;
   random?: () => number;
+  diagnosticLogger?: (event: string, fields: SocialCrawlFollowerResponseLog) => void;
+}
+
+export interface SocialCrawlFollowerDiagnosticsContext {
+  jobId?: string;
+  handle: string;
+  coverage: "full";
+  cursorPresent: boolean;
+}
+
+interface SocialCrawlFollowerResponseLog {
+  job_id: string | null;
+  handle: string;
+  coverage: "full";
+  cursor_present: boolean;
+  provider_request_id: string | null;
+  http_status: number;
+  cached: boolean | null;
+  cache_status: string | null;
+  cache_control: string | null;
+  age: string | null;
+  credits_used: number | null;
+  provider_items_count: number | null;
+  reported_page_size: number | null;
+  pagination_has_more: boolean | null;
+  next_cursor_present: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function finiteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function logFollowerResponse(
+  response: Response,
+  payload: unknown,
+  context: SocialCrawlFollowerDiagnosticsContext | undefined,
+  logger: RequestDependencies["diagnosticLogger"],
+): void {
+  if (!context) return;
+
+  const envelope = isRecord(payload) ? payload : undefined;
+  const data = envelope && isRecord(envelope.data) ? envelope.data : undefined;
+  const pagination = envelope && isRecord(envelope.pagination) ? envelope.pagination : undefined;
+  const bodyRequestId = envelope?.request_id;
+  const providerRequestId = typeof bodyRequestId === "string" && bodyRequestId.length > 0
+    ? bodyRequestId
+    : response.headers.get("x-request-id");
+  const cacheStatus = response.headers.get("cf-cache-status")
+    ?? response.headers.get("x-cache")
+    ?? response.headers.get("cache-status");
+
+  const fields: SocialCrawlFollowerResponseLog = {
+    job_id: context.jobId ?? null,
+    handle: context.handle,
+    coverage: context.coverage,
+    cursor_present: context.cursorPresent,
+    provider_request_id: providerRequestId,
+    http_status: response.status,
+    cached: typeof envelope?.cached === "boolean" ? envelope.cached : null,
+    cache_status: cacheStatus,
+    cache_control: response.headers.get("cache-control"),
+    age: response.headers.get("age"),
+    credits_used: finiteNumber(envelope?.credits_used),
+    provider_items_count: Array.isArray(data?.items) ? data.items.length : null,
+    reported_page_size: finiteNumber(pagination?.page_size),
+    pagination_has_more:
+      typeof pagination?.has_more === "boolean" ? pagination.has_more : null,
+    next_cursor_present:
+      typeof pagination?.next_cursor === "string" && pagination.next_cursor.length > 0,
+  };
+
+  try {
+    (logger ?? ((event, safeFields) => console.info(event, safeFields)))(
+      "SocialCrawl followers response",
+      fields,
+    );
+  } catch {
+    // Diagnostics are best-effort and must never affect an export.
+  }
 }
 
 function parseRetryAfter(value: string | null, now: number): number | undefined {
@@ -97,6 +177,13 @@ export async function socialCrawlRequest(
       } catch {
         payload = undefined;
       }
+
+      logFollowerResponse(
+        response,
+        payload,
+        options.diagnostics,
+        dependencies.diagnosticLogger,
+      );
 
       if (response.ok) {
         if (!isRecord(payload) || typeof payload.success !== "boolean") {

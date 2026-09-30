@@ -151,6 +151,7 @@ export class ExportJobService {
             ...(job.nextCursor !== null ? { cursor: job.nextCursor } : {}),
             apiKey,
             deadline,
+            diagnosticContext: { jobId },
           });
         } catch (error) {
           if (error instanceof FollowerPaginationIntegrityError) {

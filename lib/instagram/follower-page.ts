@@ -117,6 +117,7 @@ export interface FetchInstagramFollowerPageOptions {
   cursor?: string;
   apiKey?: string;
   deadline: number;
+  diagnosticContext?: { jobId?: string };
   fetchPage?: (path: string, pageDeadline: number) => Promise<SocialCrawlEnvelope>;
 }
 
@@ -125,7 +126,16 @@ export async function fetchInstagramFollowerPage(
 ): Promise<InstagramFollowerPage> {
   const fetchPage = options.fetchPage ?? ((path: string, pageDeadline: number) => {
     if (!options.apiKey) throw new AppError("CONFIGURATION_ERROR", 500);
-    return socialCrawlRequest(path, { apiKey: options.apiKey, deadline: pageDeadline });
+    return socialCrawlRequest(path, {
+      apiKey: options.apiKey,
+      deadline: pageDeadline,
+      diagnostics: {
+        ...options.diagnosticContext,
+        handle: options.handle,
+        coverage: "full",
+        cursorPresent: options.cursor !== undefined,
+      },
+    });
   });
 
   const query = new URLSearchParams({ handle: options.handle, coverage: "full" });
