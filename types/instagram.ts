@@ -6,6 +6,7 @@ export type StopReason =
   | "upstream_error";
 
 export interface InstagramProfile {
+  instagramUserId?: string;
   handle: string;
   username: string;
   displayName?: string;
@@ -34,6 +35,7 @@ export interface ProfileResponse {
 }
 
 export interface InstagramFollower {
+  instagramUserId?: string;
   username: string;
   fullName?: string;
   avatarUrl?: string;
@@ -71,7 +73,10 @@ export type AppErrorCode =
   | "CONFIGURATION_ERROR"
   | "EXPORT_JOB_NOT_FOUND"
   | "EXPORT_JOB_BUSY"
-  | "EXPORT_JOB_NOT_DOWNLOADABLE";
+  | "EXPORT_JOB_NOT_DOWNLOADABLE"
+  | "INSUFFICIENT_ROW_ALLOWANCE"
+  | "SNAPSHOT_TOO_LARGE"
+  | "UNFOLLOWER_ACCESS_DENIED";
 
 export interface ErrorResponse {
   error: {

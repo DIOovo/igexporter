@@ -30,8 +30,9 @@ export default function Home() {
       />
       <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <SiteLogo />
-        <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm font-medium text-[var(--muted)]">
+        <nav aria-label="Main navigation" className="flex items-center gap-3 text-xs font-medium text-[var(--muted)] sm:gap-5 sm:text-sm">
           <Link href="/follower-tracker" className="focus-ring transition hover:text-[var(--text)]">Follower Tracker</Link>
+          <Link href="/unfollower-tracker" className="focus-ring transition hover:text-[var(--text)]">Unfollower Tracker</Link>
           <a href="#pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</a>
           <a href="#credits" className="focus-ring transition hover:text-[var(--text)]">Credits</a>
           <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>
@@ -97,6 +98,10 @@ export default function Home() {
             <p className="mt-4 max-w-lg leading-7 text-[var(--muted)]">Download validated public fields in a spreadsheet-safe CSV for analysis and outreach planning.</p>
           </div>
         </div>
+        <p className="mt-10 text-sm leading-6 text-[var(--muted)]">
+          Need to compare follower identities over time? Try the{" "}
+          <Link href="/unfollower-tracker" className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline">Instagram Unfollower Tracker</Link>.
+        </p>
       </section>
 
       <section id="credits" aria-labelledby="credits-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">

@@ -13,6 +13,9 @@ export const ESTIMATED_FOLLOWERS_PAGE_SIZE = 50;
 
 export const DEFAULT_MAX_PAGES = 100;
 export const EXPORT_JOB_MAX_TOTAL_PAGES = 200;
+// Product safety cap for identity-level follower snapshots. This is explicit
+// rather than inferred from a provider page-size estimate.
+export const UNFOLLOWER_SNAPSHOT_MAX_ROWS = 10_000;
 export const EXPORT_JOB_PAGES_PER_BATCH = 2;
 export const EXPORT_JOB_BATCH_TIME_BUDGET_MS = 40_000;
 export const MAX_RETRIES = 2;

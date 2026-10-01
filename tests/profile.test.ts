@@ -17,6 +17,7 @@ describe("fetchInstagramProfile", () => {
       success: true,
       data: {
         author: {
+          id: "25025320",
           username: "instagram",
           display_name: "Instagram",
           avatar_url: "https://example.com/avatar.jpg",
@@ -37,6 +38,7 @@ describe("fetchInstagramProfile", () => {
     const result = await fetchInstagramProfile("instagram", "test-key", 10);
 
     expect(result.profile).toEqual({
+      instagramUserId: "25025320",
       handle: "instagram",
       username: "instagram",
       displayName: "Instagram",
@@ -57,5 +59,16 @@ describe("fetchInstagramProfile", () => {
       estimateIsCapped: false,
       maxPages: 10,
     });
+  });
+
+  it("normalizes a numeric author id into a stable string identity", async () => {
+    vi.mocked(socialCrawlRequest).mockResolvedValue({
+      success: true,
+      data: { author: { id: 12345, username: "demo", followers: 0, private: false } },
+      credits_used: 1,
+      credits_remaining: 10,
+    });
+    const result = await fetchInstagramProfile("demo", "test-key", 10);
+    expect(result.profile.instagramUserId).toBe("12345");
   });
 });

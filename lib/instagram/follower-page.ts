@@ -22,6 +22,13 @@ function getNumber(record: Record<string, unknown>, key: string): number | undef
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
+function getIdentifier(record: Record<string, unknown>, key: string): string | undefined {
+  const value = record[key];
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return String(value);
+  return undefined;
+}
+
 function getBoolean(record: Record<string, unknown>, key: string): boolean | undefined {
   return typeof record[key] === "boolean" ? record[key] : undefined;
 }
@@ -76,6 +83,7 @@ function mapFollower(item: unknown): InstagramFollower {
   const followersCount = getNumber(source, "followers");
 
   return {
+    ...(getIdentifier(source, "id") ? { instagramUserId: getIdentifier(source, "id") } : {}),
     username,
     ...(fullName ? { fullName } : {}),
     ...(avatarUrl ? { avatarUrl } : {}),

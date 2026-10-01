@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-3 pl-5 marker:text-[var(--accent)]">
           <li>The submitted Instagram username or profile URL and the normalized username used for the request.</li>
           <li>Public profile information and public follower rows returned by SocialCrawl, including only fields present in its response.</li>
-          <li>A generated CSV and its download metadata, processed transiently during the export workflow rather than stored in an application database.</li>
+          <li>A generated export CSV and its download metadata. Standard export files remain temporary; the Unfollower Tracker separately stores stable public follower identities in long-lived snapshots so complete snapshots can be compared over time.</li>
           <li>A Cloudflare Turnstile token used for server-side bot verification before follower requests.</li>
           <li>Request, device, network, security, performance, and error information that may be processed by Cloudflare, Vercel, or their infrastructure.</li>
           <li>Page views and product events processed by Vercel Web Analytics. Product-event properties do not include the submitted username, follower rows, or CSV content.</li>
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Data storage">
-        <p>The current architecture does not intentionally maintain a persistent database of follower rows or generated CSV files. Export data is processed for the request and delivered to the browser. You are responsible for files after download.</p>
+        <p>Standard follower exports and generated CSV files are temporary. The Unfollower Tracker maintains a separate, long-lived database of public follower snapshot members, stable Instagram account identifiers, usernames, available public presentation fields, collection diagnostics, and capture times. These snapshots are shared by target profile so the same recent public follower list does not need to be requested repeatedly.</p>
         <p>The most recently checked public profile may be stored in browser localStorage under <code>igexporter:last-profile</code> for up to 30 minutes so the profile card can be restored after a refresh. It contains the last validated public profile response and estimate. It does not contain follower export rows, a generated CSV, a Turnstile token, API keys, or the Waffo private key. Expired or invalid entries are removed when the application reads them.</p>
       </LegalSection>
 
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Retention">
-        <p>The local profile cache is accepted for up to 30 minutes and is then treated as expired. The application does not intentionally persist follower rows or CSV files in a database. A Turnstile token is cleared from the interface after use and is not stored in the application database.</p>
+        <p>The local profile cache is accepted for up to 30 minutes and is then treated as expired. Standard export CSV files remain temporary, while complete and incomplete Unfollower Tracker snapshots are retained to support later identity-level comparison and data-integrity diagnostics. A Turnstile token is cleared from the interface after use and is not stored in the application database.</p>
         <p>Retention periods for Vercel operational logs, Vercel Web Analytics data, Cloudflare security data, Waffo Pancake transaction and subscription records, and support communications are controlled by the relevant provider policies and account settings rather than this application repository.</p>
       </LegalSection>
 

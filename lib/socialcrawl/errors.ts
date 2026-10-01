@@ -22,6 +22,9 @@ const SAFE_MESSAGES: Record<AppErrorCode, string> = {
   EXPORT_JOB_NOT_FOUND: "Export job not found.",
   EXPORT_JOB_BUSY: "This export job is already being continued. Try again shortly.",
   EXPORT_JOB_NOT_DOWNLOADABLE: "This export job is not ready to download.",
+  INSUFFICIENT_ROW_ALLOWANCE: "More follower-row allowance is required to create or access a complete snapshot for this profile.",
+  SNAPSHOT_TOO_LARGE: "This profile is currently too large for identity-level unfollower tracking.",
+  UNFOLLOWER_ACCESS_DENIED: "You do not have access to this unfollower result.",
 };
 
 export class AppError extends Error {

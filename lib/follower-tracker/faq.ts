@@ -9,7 +9,7 @@ export const followerTrackerFaqItems = [
   {
     question: "Can I see who unfollowed me on Instagram?",
     answer:
-      "Not yet. Unfollower history requires comparing follower lists across multiple snapshots. That feature is coming soon. The current tracker focuses on follower-count changes over time.",
+      "Yes, with the separate Instagram Unfollower Tracker. It compares two complete follower-list snapshots to identify stable account identities that disappeared. This Follower Tracker continues to focus on follower-count changes over time.",
   },
   {
     question: "Do I need their password or Instagram login?",
@@ -39,7 +39,7 @@ export const followerTrackerFaqItems = [
   {
     question: "Why don't I see unfollowers after my first check?",
     answer:
-      "A single profile snapshot only records the account's current follower count. Identifying individual unfollowers requires comparing complete follower lists from different points in time. That feature is not part of the current tracker yet.",
+      "A single profile snapshot only records the account's current follower count. Identifying individual unfollowers requires the separate Unfollower Tracker and two complete follower-list snapshots from different points in time.",
   },
 ] as const;
 

@@ -219,10 +219,11 @@ export default function FollowerTrackerPage() {
 
       <section aria-labelledby="unfollowers-heading" className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-8 text-center sm:px-10">
-          <h2 id="unfollowers-heading" className="text-2xl font-semibold tracking-tight">Unfollower Tracking — Coming Soon</h2>
+          <h2 id="unfollowers-heading" className="text-2xl font-semibold tracking-tight">Unfollower Tracker</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">
-            Future versions will compare follower-list snapshots to identify accounts that appeared or disappeared between scans.
+            Compare complete follower-list snapshots to identify which stable account identities disappeared between checks.
           </p>
+          <Link href="/unfollower-tracker" className="focus-ring mt-5 inline-flex rounded-full border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--accent)]">Open Unfollower Tracker</Link>
         </div>
       </section>
 

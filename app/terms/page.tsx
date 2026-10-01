@@ -26,7 +26,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Service description">
-        <p>IG Exporter is a web tool that checks public Instagram profile information, presents an estimated export cost, and can prepare follower data returned by its data provider as a CSV file. The available fields, row count, and completeness depend on the public account and the provider response.</p>
+        <p>IG Exporter is a web tool that checks public Instagram profile information, presents an estimated export cost, can prepare follower data returned by its data provider as a CSV file, and can compare complete public follower-list snapshots over time. The available fields, row count, and completeness depend on the public account and the provider response.</p>
       </LegalSection>
 
       <LegalSection title="Public data only">

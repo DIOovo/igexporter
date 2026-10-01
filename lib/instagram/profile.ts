@@ -29,6 +29,13 @@ function optionalBoolean(record: Record<string, unknown>, key: string): boolean 
   return typeof value === "boolean" ? value : undefined;
 }
 
+function optionalIdentifier(record: Record<string, unknown>, key: string): string | undefined {
+  const value = record[key];
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) return String(value);
+  return undefined;
+}
+
 function upstreamMessage(envelope: Record<string, unknown>): string {
   const candidates = [envelope.message, envelope.error, envelope.code];
   return candidates
@@ -61,6 +68,7 @@ function mapProfile(data: unknown, handle: string): InstagramProfile {
   }
 
   return {
+    ...(optionalIdentifier(author, "id") ? { instagramUserId: optionalIdentifier(author, "id") } : {}),
     handle,
     username,
     ...(optionalString(author, "display_name") ? { displayName: optionalString(author, "display_name") } : {}),

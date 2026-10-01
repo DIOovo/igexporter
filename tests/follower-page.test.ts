@@ -102,6 +102,7 @@ describe("fetchInstagramFollowerPage", () => {
     const fetchPage = vi.fn(async () => page([
       {
         author: {
+          id: "998877",
           username: "verified_user",
           display_name: "Verified User",
           followers: 123,
@@ -119,6 +120,7 @@ describe("fetchInstagramFollowerPage", () => {
     });
 
     expect(result.followers[0]).toEqual({
+      instagramUserId: "998877",
       username: "verified_user",
       fullName: "Verified User",
       followersCount: 123,
