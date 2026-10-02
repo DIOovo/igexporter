@@ -67,6 +67,7 @@ describe("Waffo webhook verification and dispatch", () => {
       status: "recognized_no_entitlement",
       purchase: {
         plan: "starter",
+        productLine: "export",
         rows: 3_000,
         billing: "one_time",
       },

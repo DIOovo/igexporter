@@ -1,0 +1,44 @@
+export const pricingFaqItems = [
+  {
+    question: "What's the difference between Export and Tracking?",
+    answer: "Export gives you a follower list and CSV for a one-time research task. Tracking monitors supported public profiles over time. Tracking Free records follower-count history and net changes, while paid Tracking plans add identity-level unfollower comparison and CSV results.",
+  },
+  {
+    question: "Is there a free plan?",
+    answer: "Yes. Export includes up to 500 follower rows at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
+  },
+  {
+    question: "How is Tracking capacity calculated?",
+    answer: "One Tracking plan covers both Follower Tracker and Unfollower Tracker. Capacity is shared across both tools and equals the sum of the current follower counts for your unique active tracked profiles. Rechecking the same profile, or using it in both tools, does not consume the capacity a second time.",
+  },
+  {
+    question: "How often can I check a profile?",
+    answer: "Paid identity-level checks use complete follower snapshots and have a minimum manual refresh interval of 24 hours. Weekly comparisons are a practical cadence, but checks are not automatically scheduled.",
+  },
+  {
+    question: "Why are very large profiles limited?",
+    answer: "Identity-level tracking requires a complete follower snapshot, so time and data cost grow with profile size. The current per-profile safety capability is 10,000 followers, and Instagram may still limit follower-list availability for some supported public profiles.",
+  },
+  {
+    question: "Can I export CSV files?",
+    answer: "Yes. Export plans create follower-list CSV files. Paid Tracking plans can create CSV files for available identity-level unfollower results. Export rows and Tracking capacity are separate entitlements.",
+  },
+  {
+    question: "Do capacities roll over?",
+    answer: "Tracking capacity is not a monthly pool of consumable rows, so rollover does not apply. It represents the combined follower count of active tracked profiles. Export packs and monthly Export allowances follow the terms shown on their plan cards.",
+  },
+  {
+    question: "Do I need my Instagram password?",
+    answer: "No. IG Follower Exporter does not require an Instagram login or password for supported public profiles. Purchase recovery uses your verified payment email separately from Instagram.",
+  },
+] as const;
+
+export const pricingFaqStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: pricingFaqItems.map((item) => ({
+    "@type": "Question",
+    name: item.question,
+    acceptedAnswer: { "@type": "Answer", text: item.answer },
+  })),
+};

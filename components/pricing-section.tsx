@@ -1,5 +1,6 @@
 import { Check, Clock, Export, Rows } from "@phosphor-icons/react/dist/ssr";
 import type { ReactNode } from "react";
+import Link from "next/link";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
@@ -12,6 +13,7 @@ interface PricingSectionProps {
   freeFeatures?: ReactNode;
   proFeatures?: ReactNode;
   proAction?: ReactNode;
+  showAllPlansLink?: boolean;
 }
 
 export function PricingSection({
@@ -20,6 +22,7 @@ export function PricingSection({
   freeFeatures,
   proFeatures,
   proAction,
+  showAllPlansLink = true,
 }: PricingSectionProps = {}) {
   return (
     <section
@@ -131,6 +134,9 @@ export function PricingSection({
       <div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
         <span>Already purchased?</span> <RestoreAccess />
       </div>
+      {showAllPlansLink && (
+        <p className="mt-5 text-center"><Link href="/pricing" className="focus-ring text-sm font-semibold text-[var(--accent)]">See all Export and Tracking plans</Link></p>
+      )}
     </section>
   );
 }

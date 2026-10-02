@@ -10,6 +10,10 @@ Waffo proves that a payment or subscription event occurred. IG Follower Exporter
 | `scale` | `WAFFO_PRODUCT_ID_39` | One time | 8,000 follower rows |
 | `subscription` | `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Legacy monthly | 8,000 follower rows per billing period; retained for existing subscribers only |
 | `pro_49` | `WAFFO_PRODUCT_ID_PRO_49` | Monthly | 25,000 follower rows per billing period; the public Pro plan |
+| `tracking_weekly` | `WAFFO_PRODUCT_ID_TRACKING_WEEKLY` | Weekly | 4,000 active monitored followers |
+| `tracking_pro` | `WAFFO_PRODUCT_ID_TRACKING_PRO` | Monthly | 5,000 active monitored followers |
+| `tracking_plus` | `WAFFO_PRODUCT_ID_TRACKING_PLUS` | Monthly | 10,000 active monitored followers |
+| `tracking_yearly` | `WAFFO_PRODUCT_ID_TRACKING_YEARLY` | Yearly | 5,000 active monitored followers |
 
 The browser submits only the internal plan key. Product ID, currency, billing type, row allowance, checkout metadata, and success URL are selected on the server. Production rejects the optional local `test` plan.
 
@@ -29,7 +33,13 @@ WAFFO_PRODUCT_ID_19=
 WAFFO_PRODUCT_ID_39=
 WAFFO_PRODUCT_ID_SUBSCRIPTION_29=
 WAFFO_PRODUCT_ID_PRO_49=
+WAFFO_PRODUCT_ID_TRACKING_WEEKLY=
+WAFFO_PRODUCT_ID_TRACKING_PRO=
+WAFFO_PRODUCT_ID_TRACKING_PLUS=
+WAFFO_PRODUCT_ID_TRACKING_YEARLY=
 ```
+
+Tracking checkout buttons remain unavailable until the four corresponding real Product IDs are created in Waffo and configured. Never substitute invented or placeholder IDs.
 
 `WAFFO_MERCHANT_ID` must be the Production Merchant ID (`MER_...`). `WAFFO_STORE_ID` must be the separate Production Store ID (`STO_...`) expected in signed webhook events. They cannot be swapped. The credential, both identifiers, and all Product IDs must belong to the same Waffo Production environment. The Legacy and public Pro Product IDs must be distinct. `WAFFO_ENVIRONMENT=prod` is an explicit fail-closed application marker; it cannot convert a TEST credential into a Production credential.
 

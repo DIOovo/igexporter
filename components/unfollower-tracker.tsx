@@ -16,6 +16,7 @@ import { TurnstileWidget } from "@/components/turnstile-widget";
 import { normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { TURNSTILE_UNFOLLOWER_TRACKER_ACTION } from "@/lib/security/turnstile-shared";
 import type { PublicUnfollowerSnapshot } from "@/lib/unfollower-tracker/types";
+import type { TrackingStatus } from "@/lib/tracking/types";
 
 type Phase = "idle" | "starting" | "running" | "ready" | "error";
 const STORAGE_KEY = "igexporter:unfollower-snapshot";
@@ -43,6 +44,15 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
+async function fetchTrackingStatus(): Promise<TrackingStatus | null> {
+  try {
+    const response = await fetch("/api/tracking/status", { cache: "no-store" });
+    return response.ok ? await response.json() as TrackingStatus : null;
+  } catch {
+    return null;
+  }
+}
+
 export function UnfollowerTracker() {
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
@@ -52,6 +62,7 @@ export function UnfollowerTracker() {
   const [siteKey, setSiteKey] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [trackingStatus, setTrackingStatus] = useState<TrackingStatus | null>(null);
   const stoppedRef = useRef(false);
 
   useEffect(() => {
@@ -69,6 +80,19 @@ export function UnfollowerTracker() {
       })
       .catch(() => undefined);
     return () => controller.abort();
+  }, []);
+
+  const refreshTrackingStatus = useCallback(async () => {
+    const status = await fetchTrackingStatus();
+    if (status) setTrackingStatus(status);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchTrackingStatus().then((status) => {
+      if (active && status) setTrackingStatus(status);
+    });
+    return () => { active = false; };
   }, []);
 
   const refresh = useCallback(async (snapshotId: string): Promise<PublicUnfollowerSnapshot | null> => {
@@ -174,6 +198,7 @@ export function UnfollowerTracker() {
       }
       if (!isPublicSnapshot(payload)) throw { code: "EXPORT_FAILED", message: "The snapshot response was invalid." };
       setResult(payload);
+      void refreshTrackingStatus();
       try { window.localStorage.setItem(STORAGE_KEY, payload.id); } catch { /* optional */ }
       setPhase(payload.status === "ready" || payload.status === "running" ? "running" : "ready");
     } catch (cause) {
@@ -186,6 +211,24 @@ export function UnfollowerTracker() {
   }
 
   const busy = phase === "starting" || phase === "running";
+
+  async function stopTracking() {
+    if (!result || busy) return;
+    const response = await fetch("/api/tracking/targets/stop", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle: result.handle }),
+    });
+    if (!response.ok) {
+      setError(await readError(response));
+      return;
+    }
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch { /* optional */ }
+    setResult(null);
+    setInput("");
+    setPhase("idle");
+    await refreshTrackingStatus();
+  }
   return (
     <div className="w-full">
       <form onSubmit={submit} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_18px_60px_var(--shadow)] sm:p-6">
@@ -218,7 +261,19 @@ export function UnfollowerTracker() {
         <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-left"><p className="font-semibold">Private accounts aren&apos;t supported.</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">@{privateHandle}&apos;s follower list is not publicly available, so no follower traversal was started.</p></div>
       )}
 
+      {trackingStatus?.capacityOverage && (
+        <div className="mt-5 rounded-2xl border border-amber-300/50 bg-amber-50 p-5 text-left dark:bg-amber-950/20">
+          <p className="font-semibold">Your tracked profiles have grown beyond your current monitoring capacity.</p>
+          <p className="mt-2 text-sm text-[var(--muted)]">Upgrade your Tracking plan to add more profiles. Existing history remains available.</p>
+        </div>
+      )}
+
       {result && <SnapshotResult result={result} busy={busy} />}
+      {result && !busy && (
+        <button type="button" onClick={stopTracking} className="focus-ring mt-4 rounded-full border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)]">
+          Stop tracking @{result.handle} across both tools
+        </button>
+      )}
     </div>
   );
 }
@@ -234,7 +289,7 @@ function SnapshotResult({ result, busy }: { result: PublicUnfollowerSnapshot; bu
     return <div aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-left"><div className="flex items-center gap-3"><SpinnerGap aria-hidden className="animate-spin text-[var(--accent)]" size={24} /><p className="font-semibold">{result.state === "CHECKING" ? "Comparing a new follower snapshot…" : "Creating your first follower snapshot…"}</p></div><p className="mt-3 text-sm text-[var(--muted)]">The resumable follower-list check is still in progress.</p></div>;
   }
   if (result.state === "ACCESS_REQUIRED") {
-    return <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-left"><p className="font-semibold">Complete comparison available</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">Follower-row allowance is required before full unfollower identities or CSV access can be shown. Complete verification and track this profile again to authorize access.</p></div>;
+    return <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-left"><p className="font-semibold">Complete comparison available</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">An active paid Tracking plan is required before full unfollower identities or CSV access can be shown.</p><a href="/pricing#tracking-pricing" className="mt-3 inline-flex text-sm font-semibold text-[var(--accent)]">View Tracking plans</a></div>;
   }
   if (result.state === "BASELINE_READY" || result.state === "TOO_SOON") {
     return <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-left"><div className="flex items-center gap-3"><CheckCircle aria-hidden weight="fill" className="text-[var(--accent)]" size={24} /><p className="font-semibold">Baseline created</p></div><p className="mt-3 text-sm leading-6 text-[var(--muted)]">This is your starting point. Unfollowers can only be detected after a later complete follower snapshot is compared with this baseline.</p>{result.nextRefreshAt && <p className="mt-3 text-xs text-[var(--muted)]">Next follower-list refresh available {formatDate(result.nextRefreshAt)}.</p>}</div>;

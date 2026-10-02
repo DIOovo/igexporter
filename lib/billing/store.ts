@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { isProPlan, type PaidPlan, type ProPlan } from "@/lib/pricing";
+import { isProPlan, type PaidPlan, type ProPlan, type PurchasablePlan } from "@/lib/pricing";
 import type {
   BillingCustomer,
   BillingCustomerBinding,
@@ -255,8 +255,8 @@ export class SupabaseBillingStore {
   async recordOrder(input: {
     providerOrderId: string;
     checkout: CheckoutReference;
-    plan: PaidPlan;
-    billingType: "one_time" | "monthly";
+    plan: PurchasablePlan;
+    billingType: "one_time" | "weekly" | "monthly" | "yearly";
     status: string;
     currency: string;
     amount: string;
@@ -422,8 +422,7 @@ export class SupabaseBillingStore {
       .select("billing_subject_id,product_key,status,current_period_start,current_period_end")
       .eq("provider", "waffo").eq("provider_subscription_id", providerSubscriptionId).maybeSingle();
     fail(subscription.error, "Subscription state could not be loaded.");
-    if (!subscription.data) return null;
-    if (!isProPlan(subscription.data.product_key)) throw new Error("Subscription product is invalid.");
+    if (!subscription.data || !isProPlan(subscription.data.product_key)) return null;
     const order = await this.admin.from("orders").select("id,billing_subject_id")
       .eq("provider", "waffo").eq("provider_order_id", providerSubscriptionId).maybeSingle();
     fail(order.error, "Subscription order could not be loaded.");
@@ -548,7 +547,7 @@ export class SupabaseBillingStore {
     const [grants, balance, subscriptions, checkouts] = await Promise.all([
       this.admin.from("entitlement_grants").select("plan,rows_total,billing_period_start,billing_period_end,created_at").eq("billing_subject_id", subjectId).order("created_at", { ascending: true }),
       this.admin.rpc("billing_row_balance", { p_subject_id: subjectId }),
-      this.admin.from("subscriptions").select("product_key,status,current_period_end,updated_at").eq("billing_subject_id", subjectId).eq("provider", "waffo").order("updated_at", { ascending: false }).limit(2),
+      this.admin.from("subscriptions").select("product_key,status,current_period_end,updated_at").eq("billing_subject_id", subjectId).eq("provider", "waffo").in("product_key", ["subscription", "pro_49"]).order("updated_at", { ascending: false }).limit(2),
       this.admin.from("checkout_references").select("status,expires_at").eq("billing_subject_id", subjectId).in("status", ["pending", "completed"]),
     ]);
     for (const result of [grants, balance, subscriptions, checkouts]) fail(result.error, "Billing status could not be loaded.");

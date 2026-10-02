@@ -28,7 +28,7 @@ import type {
   TrackedAccountSummaryDto,
 } from "@/lib/follower-tracker/types";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
-import { paidPlans } from "@/lib/pricing";
+import { trackingPlans } from "@/lib/pricing";
 
 type Phase = "idle" | "loading" | "ready" | "error";
 
@@ -387,7 +387,7 @@ export function FollowerTracker() {
 
   function handleUpgradeClick() {
     trackTrackerEvent("follower_tracker_upgrade_click", { plan: "free" });
-    document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("tracking-pricing")?.scrollIntoView({ behavior: "smooth" });
   }
 
   const busy = phase === "loading" || historyLoadingHandle !== null;
@@ -495,14 +495,14 @@ export function FollowerTracker() {
         <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
           <h2 className="text-xl font-semibold tracking-tight">Track more than one account</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-            The Free plan tracks one public account. Upgrade to Pro to track multiple accounts and export snapshot history to CSV.
+            The Free plan tracks one public account. Upgrade to a paid Tracking plan to track multiple accounts and export snapshot history to CSV.
           </p>
           <button
             type="button"
             onClick={handleUpgradeClick}
             className="focus-ring mt-5 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
           >
-            Upgrade to Pro — {paidPlans.pro_49.priceLabel}
+            View Tracking plans — from {trackingPlans.tracking_weekly.priceLabel}
             <ArrowRight aria-hidden size={18} weight="bold" />
           </button>
         </div>
@@ -629,14 +629,14 @@ export function FollowerTracker() {
             {!result.isPro && (
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--accent-soft)] px-4 py-3">
                 <p className="text-sm font-medium text-[var(--accent-strong)] dark:text-[var(--accent)]">
-                  CSV snapshot export is a Pro feature.
+                  CSV snapshot export requires a paid Tracking plan.
                 </p>
                 <button
                   type="button"
                   onClick={handleUpgradeClick}
                   className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] dark:text-[#101512]"
                 >
-                  Upgrade to Pro
+                  View Tracking plans
                   <ArrowRight aria-hidden size={16} weight="bold" />
                 </button>
               </div>

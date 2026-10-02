@@ -6,7 +6,17 @@ import { getBillingStore, type BillingStore } from "@/lib/billing/store";
 import { oneTimeGrantPeriod } from "@/lib/billing/one-time-expiry";
 import { createEmailIdentityHmac } from "@/lib/billing/customer-identity";
 import type { CheckoutReference } from "@/lib/billing/types";
-import { isProPlan, paidPlans, type PaidPlan, type ProPlan } from "@/lib/pricing";
+import {
+  isProPlan,
+  paidPlans,
+  trackingPlans,
+  type PaidPlan,
+  type ProPlan,
+  type PurchasablePlan,
+  type TrackingPaidPlan,
+} from "@/lib/pricing";
+import { getTrackingStore, type TrackingStore } from "@/lib/tracking/store";
+import type { StoredTrackingSubscription } from "@/lib/tracking/types";
 import { getWaffoStoreId } from "@/lib/waffo/config";
 import { extractWaffoBuyerEmail } from "@/lib/waffo/buyer-identity";
 import { recognizeWaffoPurchase, type VerifiedWaffoEvent } from "@/lib/waffo/webhook";
@@ -32,6 +42,19 @@ function period(event: VerifiedWaffoEvent): { start: string; end: string } {
   const end = new Date(required(event.data.currentPeriodEnd, "period end"));
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
     throw new Error("Verified Waffo period is invalid.");
+  }
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
+function trackingPeriod(
+  event: VerifiedWaffoEvent,
+  expected: "weekly" | "monthly" | "yearly",
+): { start: string; end: string } {
+  if (event.data.billingPeriod !== expected) throw new Error("Verified Waffo Tracking billing period is invalid.");
+  const start = new Date(required(event.data.currentPeriodStart, "period start"));
+  const end = new Date(required(event.data.currentPeriodEnd, "period end"));
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
+    throw new Error("Verified Waffo Tracking period is invalid.");
   }
   return { start: start.toISOString(), end: end.toISOString() };
 }
@@ -87,7 +110,113 @@ async function trustedCheckout(
   return checkout;
 }
 
-function normalizedAudit(event: VerifiedWaffoEvent, plan: PaidPlan) {
+async function trustedTrackingCheckout(
+  event: VerifiedWaffoEvent,
+  plan: TrackingPaidPlan,
+  store: BillingStore,
+): Promise<CheckoutReference> {
+  const metadata = event.data.orderMetadata;
+  const checkoutRef = required(metadata?.checkoutRef, "checkout reference");
+  if (metadata?.integration !== "igfollowerexporter" || metadata.environment !== event.mode
+    || event.data.orderMerchantExternalId !== checkoutRef) {
+    throw new Error("Verified Waffo Tracking checkout reference is not trusted.");
+  }
+  const checkout = await store.getCheckoutReference(checkoutRef);
+  if (!checkout || checkout.mode !== event.mode || checkout.productKey !== plan) {
+    throw new Error("Verified Waffo Tracking checkout reference is not trusted.");
+  }
+  if (event.data.currency.toUpperCase() !== "USD") throw new Error("Verified Waffo currency does not match the catalog.");
+  return checkout;
+}
+
+async function fulfillTrackingSubscription(
+  event: VerifiedWaffoEvent,
+  purchase: Extract<ReturnType<typeof recognizeWaffoPurchase>, { productLine: "tracking" }> | null,
+  existing: StoredTrackingSubscription | null,
+  store: BillingStore,
+  trackingStore: TrackingStore,
+  environment?: Readonly<Record<string, string | undefined>>,
+): Promise<{ result: WaffoFulfillmentResult; plan: TrackingPaidPlan | null }> {
+  const initial = event.eventType === WebhookEventType.SubscriptionActivated;
+  if (initial && !purchase) return { result: "ignored", plan: null };
+  const checkout = initial && purchase ? await trustedTrackingCheckout(event, purchase.plan, store) : null;
+  if (!checkout && !existing) throw new Error("Verified Tracking subscription has no trusted local order.");
+  if (checkout && existing && checkout.billingSubjectId !== existing.subjectId) {
+    throw new Error("Verified Tracking checkout subject does not match the subscription.");
+  }
+  const subjectId = checkout?.billingSubjectId ?? existing!.subjectId;
+  const plan = purchase?.plan ?? existing!.productKey;
+  const definition = trackingPlans[plan];
+  if (definition.billing === "free") throw new Error("Verified Waffo Tracking plan is invalid.");
+  const claim = await store.beginPaymentEvent({
+    eventId: event.id,
+    eventType: event.eventType,
+    mode: event.mode,
+    providerOrderId: event.data.orderId,
+    normalizedPayload: normalizedAudit(event, plan),
+  });
+  if (!claim.claimed || !claim.claimToken) return { result: "duplicate", plan };
+
+  try {
+    if (initial) {
+      if (event.data.orderStatus !== "active") throw new Error("Verified Tracking subscription is not active.");
+      await store.recordOrder({
+        providerOrderId: event.data.orderId,
+        checkout: checkout!,
+        plan,
+        billingType: definition.billing,
+        status: event.data.orderStatus,
+        currency: event.data.currency.toUpperCase(),
+        amount: event.data.amount,
+      });
+    }
+    const activeEvent = initial
+      || event.eventType === WebhookEventType.SubscriptionPaymentSucceeded
+      || event.eventType === WebhookEventType.SubscriptionRenewed
+      || event.eventType === WebhookEventType.SubscriptionRecovered;
+    const nextStatus = activeEvent ? "active" as const : subscriptionStatus(event.eventType, event.data.orderStatus);
+    const hasPeriod = Boolean(event.data.currentPeriodStart && event.data.currentPeriodEnd);
+    const billingPeriod = hasPeriod ? trackingPeriod(event, definition.billing) : {
+      start: existing?.periodStart ?? null,
+      end: existing?.periodEnd ?? null,
+    };
+    if (activeEvent && (!billingPeriod.start || !billingPeriod.end)) {
+      throw new Error("Verified Waffo Tracking period is missing.");
+    }
+    await trackingStore.syncSubscription({
+      providerSubscriptionId: event.data.orderId,
+      subjectId,
+      productKey: plan,
+      status: nextStatus,
+      periodStart: billingPeriod.start,
+      periodEnd: billingPeriod.end,
+    });
+    const result = await trackingStore.syncEntitlement({
+      subjectId,
+      plan,
+      status: nextStatus,
+      providerSubscriptionId: event.data.orderId,
+      periodStart: billingPeriod.start,
+      periodEnd: billingPeriod.end,
+    });
+    if (checkout) await store.markCheckoutStatus(checkout.id, "completed");
+
+    const buyerEmail = extractWaffoBuyerEmail(event);
+    if (buyerEmail) {
+      const emailIdentityHmac = environment
+        ? createEmailIdentityHmac(buyerEmail, environment.BILLING_IDENTITY_HMAC_SECRET ?? "")
+        : createEmailIdentityHmac(buyerEmail);
+      await store.observeBuyerIdentity({ subjectId, emailIdentityHmac, providerOrderId: event.data.orderId });
+    }
+    await store.markPaymentEvent(event.id, claim.claimToken, "processed");
+    return { result: activeEvent ? result : "synchronized", plan };
+  } catch (error) {
+    await store.markPaymentEvent(event.id, claim.claimToken, "failed", "FULFILLMENT_FAILED");
+    throw error;
+  }
+}
+
+function normalizedAudit(event: VerifiedWaffoEvent, plan: PurchasablePlan) {
   return {
     plan,
     storeId: event.storeId,
@@ -104,8 +233,9 @@ export async function fulfillVerifiedWaffoEvent(
   options: {
     environment?: Readonly<Record<string, string | undefined>>;
     store?: BillingStore;
+    trackingStore?: TrackingStore;
   } = {},
-): Promise<{ result: WaffoFulfillmentResult; plan: PaidPlan | null }> {
+): Promise<{ result: WaffoFulfillmentResult; plan: PurchasablePlan | null }> {
   if (event.storeId !== getWaffoStoreId(options.environment)) {
     throw new Error("Verified Waffo event belongs to a different store.");
   }
@@ -136,9 +266,27 @@ export async function fulfillVerifiedWaffoEvent(
     || event.eventType === WebhookEventType.SubscriptionActivated
     || event.eventType === WebhookEventType.RefundSucceeded
     || event.eventType === WebhookEventType.RefundFailed;
-  const purchase = initialEvent || planChangeEvent
+  const recognizedPurchase = initialEvent || planChangeEvent
     ? recognizeWaffoPurchase(event, options.environment)
     : null;
+  const existingSubscription = await store.getWaffoSubscription(event.data.orderId);
+  const shouldCheckTracking = recognizedPurchase?.productLine === "tracking"
+    || (!recognizedPurchase && !existingSubscription);
+  const trackingStore = shouldCheckTracking ? (options.trackingStore ?? getTrackingStore()) : null;
+  const existingTracking = trackingStore
+    ? await trackingStore.getWaffoSubscription(event.data.orderId)
+    : null;
+  if (recognizedPurchase?.productLine === "tracking" || existingTracking) {
+    return fulfillTrackingSubscription(
+      event,
+      recognizedPurchase?.productLine === "tracking" ? recognizedPurchase : null,
+      existingTracking,
+      store,
+      trackingStore!,
+      options.environment,
+    );
+  }
+  const purchase = recognizedPurchase?.productLine === "export" ? recognizedPurchase : null;
   if (planChangeEvent && !purchase) throw new Error("Verified plan change target product is unrecognized.");
   if (initialEvent && !purchase) return { result: "ignored", plan: null };
   const metadata = event.data.orderMetadata;
@@ -150,7 +298,6 @@ export async function fulfillVerifiedWaffoEvent(
     || metadata.environment !== event.mode
   )) throw new Error("Verified plan change does not match a trusted reference.");
   const checkout = initialEvent && purchase ? await trustedCheckout(event, purchase.plan, store) : null;
-  const existingSubscription = await store.getWaffoSubscription(event.data.orderId);
   if (!checkout && !existingSubscription) throw new Error("Verified subscription has no trusted local order.");
   if (checkout && existingSubscription && checkout.billingSubjectId !== existingSubscription.subjectId) {
     throw new Error("Verified checkout subject does not match the subscription.");

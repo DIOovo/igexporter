@@ -37,7 +37,7 @@ describe("legal pages", () => {
     const entries = sitemap();
     const paths = entries.map((entry) => new URL(entry.url).pathname);
 
-    expect(paths).toEqual(["/", "/follower-tracker", "/unfollower-tracker", "/following-viewer", "/terms", "/privacy"]);
+    expect(paths).toEqual(["/", "/pricing", "/follower-tracker", "/unfollower-tracker", "/following-viewer", "/terms", "/privacy"]);
     expect(entries.every((entry) => entry.url.startsWith("https://"))).toBe(true);
   });
 
@@ -46,6 +46,7 @@ describe("legal pages", () => {
 
     expect(footer).toContain('href="/terms"');
     expect(footer).toContain('href="/privacy"');
+    expect(footer).toContain('href="/pricing"');
     expect(footer).toContain('href="mailto:support@igfollowerexporter.com"');
     expect(footer).toContain('href="https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3"');
     expect(footer).toContain('target="_blank"');

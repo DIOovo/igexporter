@@ -17,6 +17,10 @@ const productIds = {
   scale_pack: "PROD_scale_pack_configured",
   subscription: "PROD_subscription_config",
   pro_49: "PROD_pro_49_configured",
+  tracking_weekly: "PROD_5l8qA3gdr5pLYY85RBQt2Q",
+  tracking_pro: "PROD_0RTVCgriKaRM3CkwWq0tOU",
+  tracking_plus: "PROD_15qbauFtPeAcMm7MiyX0X3",
+  tracking_yearly: "PROD_3ECYFOjf8hXJv9Gdmm22ae",
 } as const;
 
 const { privateKey: fixturePrivateKey } = generateKeyPairSync("rsa", {
@@ -35,6 +39,10 @@ function productionEnvironment(overrides: Record<string, string> = {}) {
     WAFFO_PRODUCT_ID_SCALE_149: productIds.scale_pack,
     WAFFO_PRODUCT_ID_SUBSCRIPTION_29: productIds.subscription,
     WAFFO_PRODUCT_ID_PRO_49: productIds.pro_49,
+    WAFFO_PRODUCT_ID_TRACKING_WEEKLY: productIds.tracking_weekly,
+    WAFFO_PRODUCT_ID_TRACKING_PRO: productIds.tracking_pro,
+    WAFFO_PRODUCT_ID_TRACKING_PLUS: productIds.tracking_plus,
+    WAFFO_PRODUCT_ID_TRACKING_YEARLY: productIds.tracking_yearly,
     SITE_URL: "https://igfollowerexporter.com",
     ...overrides,
   };
@@ -59,6 +67,10 @@ describe("Waffo checkout", () => {
     ["scale_pack", productIds.scale_pack],
     ["subscription", productIds.subscription],
     ["pro_49", productIds.pro_49],
+    ["tracking_weekly", productIds.tracking_weekly],
+    ["tracking_pro", productIds.tracking_pro],
+    ["tracking_plus", productIds.tracking_plus],
+    ["tracking_yearly", productIds.tracking_yearly],
   ] as const)("maps %s to its server-only Product ID", async (plan, productId) => {
     const { client, create } = checkoutClient();
 

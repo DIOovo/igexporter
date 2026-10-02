@@ -35,6 +35,7 @@ const trackerStore = {
   listSnapshots: vi.fn(),
   listTrackedAccounts: vi.fn(),
 };
+const trackingStore = { getStatus: vi.fn(), reserveTargetCapacity: vi.fn() };
 
 vi.mock("@/lib/billing/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/billing/store")>();
@@ -45,6 +46,10 @@ vi.mock("@/lib/follower-tracker/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/follower-tracker/store")>();
   return { ...original, getFollowerTrackerStore: vi.fn(() => trackerStore) };
 });
+
+vi.mock("@/lib/tracking/store", () => ({
+  getTrackingStore: vi.fn(() => trackingStore),
+}));
 
 vi.mock("@/lib/billing/identity", () => ({
   getOrCreateBillingIdentity: vi.fn().mockResolvedValue({
@@ -122,7 +127,8 @@ describe("POST /api/follower-tracker", () => {
     vi.mocked(getServerConfig).mockReturnValue({ apiKey: "test-api-key", maxPages: 100 });
     billingStore.ensureBillingSubject.mockResolvedValue(undefined);
     billingStore.resolveCanonicalSubject.mockResolvedValue(subjectId);
-    billingStore.getStatus.mockResolvedValue({ plan: "free" });
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_free", capacityLimit: 0 });
+    trackingStore.reserveTargetCapacity.mockResolvedValue(undefined);
     trackerStore.findTrackedAccount.mockResolvedValue(null);
     trackerStore.countTrackedAccounts.mockResolvedValue(0);
     trackerStore.getLatestSnapshot.mockResolvedValue(null);
@@ -172,6 +178,25 @@ describe("POST /api/follower-tracker", () => {
     expect(trackerStore.updateTrackedAccountProfile).toHaveBeenCalledWith(accountId, {
       displayName: "Instagram",
       avatarUrl: "https://cdn.example.com/avatar.jpg",
+    });
+  });
+
+  it("reserves monitored-follower capacity for a paid Tracking profile", async () => {
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_pro", capacityLimit: 5_000 });
+    vi.mocked(fetchInstagramProfile).mockResolvedValue({
+      ...profileResponse(),
+      profile: profile({ instagramUserId: "ig-123", displayName: "Instagram" }),
+    });
+
+    const response = await postTracker(postRequest({ handle: "instagram" }));
+
+    expect(response.status).toBe(200);
+    expect(trackingStore.reserveTargetCapacity).toHaveBeenCalledWith({
+      subjectId,
+      instagramUserId: "ig-123",
+      username: "instagram",
+      displayName: "Instagram",
+      followersCount: 1200,
     });
   });
 
@@ -227,7 +252,7 @@ describe("GET /api/follower-tracker", () => {
     vi.clearAllMocks();
     billingStore.ensureBillingSubject.mockResolvedValue(undefined);
     billingStore.resolveCanonicalSubject.mockResolvedValue(subjectId);
-    billingStore.getStatus.mockResolvedValue({ plan: "free" });
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_free", capacityLimit: 0 });
     trackerStore.findTrackedAccount.mockResolvedValue(trackedAccount());
     trackerStore.listSnapshots.mockResolvedValue([snapshotRow(1200, "2026-09-01T00:00:00Z")]);
   });
@@ -322,7 +347,7 @@ describe("GET /api/follower-tracker/export", () => {
   });
 
   it("rejects free users with upgrade-required", async () => {
-    billingStore.getStatus.mockResolvedValue({ plan: "free" });
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_free", capacityLimit: 0 });
 
     const response = await getTrackerExport(getRequest("/api/follower-tracker/export?handle=instagram"));
 
@@ -332,7 +357,7 @@ describe("GET /api/follower-tracker/export", () => {
   });
 
   it("returns 404 when no tracked account is found", async () => {
-    billingStore.getStatus.mockResolvedValue({ plan: "subscription" });
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_pro", capacityLimit: 5_000 });
     trackerStore.findTrackedAccount.mockResolvedValue(null);
 
     const response = await getTrackerExport(getRequest("/api/follower-tracker/export?handle=instagram"));
@@ -342,7 +367,7 @@ describe("GET /api/follower-tracker/export", () => {
   });
 
   it("returns a CSV attachment for Pro users without calling SocialCrawl", async () => {
-    billingStore.getStatus.mockResolvedValue({ plan: "subscription" });
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_pro", capacityLimit: 5_000 });
 
     const response = await getTrackerExport(getRequest("/api/follower-tracker/export?handle=instagram"));
 

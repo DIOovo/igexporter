@@ -53,6 +53,10 @@ Configure these variables in Vercel for Production. Configure Preview values sep
 | `WAFFO_PRODUCT_ID_39` | Server only | Advanced Export Pack Production Product ID |
 | `WAFFO_PRODUCT_ID_SUBSCRIPTION_29` | Server only | Legacy Pro Monthly ($29 / 8,000 rows) Production Product ID |
 | `WAFFO_PRODUCT_ID_PRO_49` | Server only | Public Pro Monthly ($49 / 25,000 rows) Production Product ID |
+| `WAFFO_PRODUCT_ID_TRACKING_WEEKLY` | Server only | Tracking Weekly ($4.99/week, 4,000 monitored followers) Product ID; checkout remains disabled while empty |
+| `WAFFO_PRODUCT_ID_TRACKING_PRO` | Server only | Tracking Pro ($29/month, 5,000 monitored followers) Product ID; checkout remains disabled while empty |
+| `WAFFO_PRODUCT_ID_TRACKING_PLUS` | Server only | Tracking Plus ($49/month, 10,000 monitored followers) Product ID; checkout remains disabled while empty |
+| `WAFFO_PRODUCT_ID_TRACKING_YEARLY` | Server only | Tracking Yearly ($290/year, 5,000 monitored followers) Product ID; checkout remains disabled while empty |
 
 Vercel Web Analytics does not require an additional environment variable for the standard Vercel integration. The selected `NEXT_PUBLIC_TURNSTILE_*` values are embedded at build time, so redeploy after changing the selector or Site Key.
 

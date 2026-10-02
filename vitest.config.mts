@@ -5,6 +5,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    // Clean PostgreSQL integration cases apply the complete migration chain.
+    testTimeout: 60_000,
   },
   resolve: {
     alias: {

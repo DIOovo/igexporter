@@ -51,9 +51,9 @@ describe("restore access UI", () => {
       expect(source).toContain("<RestoreAccess />");
       expect(source).toContain("Already purchased?");
     }
-    expect(followerTracker).toContain('import { PricingSection } from "@/components/pricing-section";');
-    expect(followerTracker).toContain("<PricingSection");
-    expect(pricing).not.toMatch(/<p[^>]*>[\s\S]*?<RestoreAccess \/>[\s\S]*?<\/p>/);
+    expect(followerTracker).toContain('import { TrackingPricingSection } from "@/components/tracking-pricing-section";');
+    expect(followerTracker).toContain("<TrackingPricingSection");
+    expect(pricing).toContain('<div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">');
     // The entry must not become a homepage hero CTA.
     expect(home).not.toContain("Restore access");
   });

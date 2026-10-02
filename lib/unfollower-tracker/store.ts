@@ -18,7 +18,7 @@ type Admin = SupabaseClient;
 interface SnapshotRpcRow {
   snapshot_id: string;
   target_id: string;
-  usage_id: string;
+  usage_id: string | null;
   snapshot_status: UnfollowerSnapshotStatus;
   profile_follower_count: number;
   reserved_rows: number;
@@ -117,7 +117,7 @@ function tableToRpc(row: Record<string, unknown>): SnapshotRpcRow {
   return {
     snapshot_id: row.id as string,
     target_id: row.target_id as string,
-    usage_id: row.usage_id as string,
+    usage_id: (row.usage_id as string | null) ?? null,
     snapshot_status: row.status as UnfollowerSnapshotStatus,
     profile_follower_count: row.profile_follower_count as number,
     reserved_rows: row.reserved_rows as number,
@@ -143,6 +143,8 @@ function tableToRpc(row: Record<string, unknown>): SnapshotRpcRow {
 export class UnfollowerSnapshotLeaseConflictError extends Error {}
 export class UnfollowerSnapshotAllowanceError extends Error {}
 export class UnfollowerSnapshotTooLargeError extends Error {}
+export class TrackingEntitlementRequiredError extends Error {}
+export class TrackingCapacityExceededError extends Error {}
 
 export class SupabaseUnfollowerTrackerStore {
   constructor(private readonly admin: Admin = adminClient()) {}
@@ -154,28 +156,28 @@ export class SupabaseUnfollowerTrackerStore {
     displayName?: string;
     avatarUrl?: string;
     profileFollowerCount: number;
-    requestedRows: number;
     supportedSnapshotRows: number;
     maxTotalPages: number;
   }): Promise<StartUnfollowerSnapshotResult> {
-    const result = await this.admin.rpc("start_unfollower_snapshot", {
+    const result = await this.admin.rpc("start_tracking_snapshot", {
       p_subject_id: input.subjectId,
       p_snapshot_id: randomUUID(),
-      p_usage_id: randomUUID(),
       p_instagram_user_id: input.instagramUserId,
       p_username: input.username,
       p_display_name: input.displayName ?? null,
       p_avatar_url: input.avatarUrl ?? null,
       p_profile_follower_count: input.profileFollowerCount,
-      p_requested_rows: input.requestedRows,
       p_supported_snapshot_rows: input.supportedSnapshotRows,
       p_max_total_pages: input.maxTotalPages,
       p_active_ttl_seconds: 3_600,
       p_refresh_hours: 24,
     });
     if (result.error) {
-      if (result.error.message?.includes("insufficient snapshot allowance")) {
-        throw new UnfollowerSnapshotAllowanceError();
+      if (result.error.message?.includes("paid tracking entitlement required")) {
+        throw new TrackingEntitlementRequiredError();
+      }
+      if (result.error.message?.includes("tracking capacity exceeded")) {
+        throw new TrackingCapacityExceededError();
       }
       if (result.error.message?.includes("exceeds supported capacity")) {
         throw new UnfollowerSnapshotTooLargeError();
@@ -193,7 +195,7 @@ export class SupabaseUnfollowerTrackerStore {
   }
 
   async access(snapshotId: string, subjectId: string): Promise<UnfollowerAccessStatus> {
-    const result = await this.admin.rpc("unfollower_snapshot_access_status", {
+    const result = await this.admin.rpc("tracking_unfollower_snapshot_access_status", {
       p_snapshot_id: snapshotId,
       p_subject_id: subjectId,
     });
@@ -235,7 +237,7 @@ export class SupabaseUnfollowerTrackerStore {
       profile_url: row.profileUrl ?? null,
       avatar_url: row.avatarUrl ?? null,
     }));
-    const result = await this.admin.rpc("append_unfollower_snapshot_page", {
+    const result = await this.admin.rpc("append_tracking_snapshot_page", {
       p_snapshot_id: input.snapshotId,
       p_lease_token: input.leaseToken,
       p_expected_page: input.expectedPage,
@@ -260,7 +262,7 @@ export class SupabaseUnfollowerTrackerStore {
   }
 
   async finalize(snapshotId: string, status: "complete" | "incomplete" | "failed", stopReason: string, errorCode?: string) {
-    const result = await this.admin.rpc("finalize_unfollower_snapshot", {
+    const result = await this.admin.rpc("finalize_tracking_snapshot", {
       p_snapshot_id: snapshotId,
       p_status: status,
       p_stop_reason: stopReason,

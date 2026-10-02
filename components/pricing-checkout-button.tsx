@@ -4,13 +4,14 @@ import { ArrowRight, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
 import { useRef, useState } from "react";
 
-import type { PaidPlan } from "@/lib/pricing";
+import type { PurchasablePlan } from "@/lib/pricing";
 
 interface PricingCheckoutButtonProps {
-  plan: PaidPlan;
+  plan: PurchasablePlan;
   label: string;
   emphasized?: boolean;
   subtle?: boolean;
+  unavailable?: boolean;
 }
 
 const checkoutErrorMessages: Record<string, string> = {
@@ -21,7 +22,7 @@ const checkoutErrorMessages: Record<string, string> = {
 
 function trackPricingEvent(
   name: "pricing_plan_click" | "checkout_created" | "checkout_creation_failed",
-  plan: PaidPlan,
+  plan: PurchasablePlan,
 ) {
   try {
     track(name, { plan });
@@ -35,13 +36,14 @@ export function PricingCheckoutButton({
   label,
   emphasized = false,
   subtle = false,
+  unavailable = false,
 }: PricingCheckoutButtonProps) {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const requestInFlightRef = useRef(false);
 
   async function handleCheckout() {
-    if (requestInFlightRef.current) return;
+    if (requestInFlightRef.current || unavailable) return;
 
     requestInFlightRef.current = true;
     setLoading(true);
@@ -88,7 +90,7 @@ export function PricingCheckoutButton({
       <button
         type="button"
         onClick={handleCheckout}
-        disabled={loading}
+        disabled={loading || unavailable}
         aria-describedby={errorMessage ? `${plan}-checkout-error` : undefined}
         className={`focus-ring inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${emphasized
           ? "bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] dark:text-[#101512]"
@@ -100,7 +102,7 @@ export function PricingCheckoutButton({
         {loading
           ? <SpinnerGap aria-hidden size={19} weight="bold" className="animate-spin" />
           : <ArrowRight aria-hidden size={19} weight="bold" />}
-        {loading ? "Creating checkout" : label}
+        {loading ? "Creating checkout" : unavailable ? "Checkout coming soon" : label}
       </button>
       {errorMessage && (
         <p

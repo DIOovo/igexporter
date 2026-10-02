@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
-import { getUnfollowerTrackerStore, UnfollowerSnapshotAllowanceError } from "@/lib/unfollower-tracker/store";
+import { getUnfollowerTrackerStore, TrackingEntitlementRequiredError } from "@/lib/unfollower-tracker/store";
 import { createUnfollowerTrackerService } from "@/lib/unfollower-tracker/service";
 import { POST } from "@/app/api/unfollower-tracker/start/route";
 
@@ -26,6 +26,8 @@ vi.mock("@/lib/unfollower-tracker/store", () => ({
   getUnfollowerTrackerStore: vi.fn(),
   UnfollowerSnapshotAllowanceError: class UnfollowerSnapshotAllowanceError extends Error {},
   UnfollowerSnapshotTooLargeError: class UnfollowerSnapshotTooLargeError extends Error {},
+  TrackingEntitlementRequiredError: class TrackingEntitlementRequiredError extends Error {},
+  TrackingCapacityExceededError: class TrackingCapacityExceededError extends Error {},
 }));
 vi.mock("@/lib/unfollower-tracker/service", () => ({ createUnfollowerTrackerService: vi.fn() }));
 
@@ -65,12 +67,12 @@ describe("POST /api/unfollower-tracker/start", () => {
     expect(start).not.toHaveBeenCalled();
   });
 
-  it("returns a clear allowance error before any follower traversal can start", async () => {
+  it("requires a paid Tracking entitlement before any follower traversal can start", async () => {
     vi.mocked(fetchInstagramProfile).mockResolvedValue({
       profile: { instagramUserId: "123", handle: "demo", username: "demo", followersCount: 2_000, isPrivate: false },
       estimate: { estimatedPages: 40, estimatedFollowersCredits: 200, estimatedTotalCredits: 201, estimatedPageSize: 50, estimateIsCapped: false, maxPages: 100 },
     });
-    const start = vi.fn(async () => { throw new UnfollowerSnapshotAllowanceError(); });
+    const start = vi.fn(async () => { throw new TrackingEntitlementRequiredError(); });
     vi.mocked(getUnfollowerTrackerStore).mockReturnValue({ start } as never);
     const publicSnapshot = vi.fn();
     vi.mocked(createUnfollowerTrackerService).mockReturnValue({ publicSnapshot } as never);
@@ -78,11 +80,11 @@ describe("POST /api/unfollower-tracker/start", () => {
     expect(response.status).toBe(402);
     expect(await response.json()).toEqual({
       error: {
-        code: "INSUFFICIENT_ROW_ALLOWANCE",
-        message: "More follower-row allowance is required to create a complete snapshot for this profile. This profile currently has about 2,000 followers, but your available allowance is 500 rows.",
+        code: "TRACKING_PLAN_REQUIRED",
+        message: "A paid Tracking plan is required for identity-level unfollower comparison.",
       },
     });
-    expect(start).toHaveBeenCalledWith(expect.objectContaining({ requestedRows: 2_000, supportedSnapshotRows: 10_000 }));
+    expect(start).toHaveBeenCalledWith(expect.objectContaining({ profileFollowerCount: 2_000, supportedSnapshotRows: 10_000 }));
     expect(publicSnapshot).not.toHaveBeenCalled();
   });
 });

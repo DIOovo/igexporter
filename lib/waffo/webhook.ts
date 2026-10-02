@@ -7,7 +7,7 @@ import {
   type WebhookEventData,
 } from "@waffo/pancake-ts";
 
-import { isPaidPlan } from "@/lib/pricing";
+import { isPurchasablePlan } from "@/lib/pricing";
 import {
   recognizeWaffoProduct,
   type RecognizedWaffoPurchase,
@@ -126,7 +126,7 @@ export function recognizeWaffoPurchase(
   const metadata = event.data.orderMetadata;
   const purchase = recognizeWaffoProduct(metadata?.productId, environment);
 
-  if (!purchase || !isPaidPlan(metadata?.plan) || metadata.plan !== purchase.plan) {
+  if (!purchase || !isPurchasablePlan(metadata?.plan) || metadata.plan !== purchase.plan) {
     return null;
   }
 

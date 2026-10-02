@@ -12,7 +12,7 @@ import {
   UsersThree,
 } from "@phosphor-icons/react/dist/ssr";
 
-import { PricingSection } from "@/components/pricing-section";
+import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import { UnfollowerTracker } from "@/components/unfollower-tracker";
@@ -68,7 +68,7 @@ export default function UnfollowerTrackerPage() {
           <Link href="/follower-tracker" className="focus-ring hover:text-[var(--text)]">Follower Tracker</Link>
           <Link href="/unfollower-tracker" aria-current="page" className="focus-ring text-[var(--text)]">Unfollower Tracker</Link>
           <Link href="/following-viewer" className="focus-ring hover:text-[var(--text)]">Following Viewer</Link>
-          <Link href="/#pricing" className="focus-ring hover:text-[var(--text)]">Pricing</Link>
+          <Link href="/pricing" className="focus-ring hover:text-[var(--text)]">Pricing</Link>
         </nav>
       </header>
 
@@ -105,9 +105,9 @@ export default function UnfollowerTrackerPage() {
 
       <section aria-labelledby="comparison-heading" className="bg-[var(--surface-strong)]"><div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><h2 id="comparison-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">A direct alternative to manual ZIP comparison</h2><div className="mt-10 overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]"><table className="w-full min-w-[760px] text-left text-sm"><thead><tr className="border-b border-[var(--line)]"><th className="p-4">Feature</th><th className="p-4 text-[var(--accent)]">This tool</th><th className="p-4">Instagram ZIP/manual</th><th className="p-4">Follower-count tracker</th></tr></thead><tbody>{comparison.map((row) => <tr key={row[0]} className="border-b border-[var(--line)] last:border-0">{row.map((cell, index) => <td key={cell} className={`p-4 ${index === 0 ? "font-semibold" : "text-[var(--muted)]"}`}>{cell}</td>)}</tr>)}</tbody></table></div></div></section>
 
-      <PricingSection freeHref="#unfollower-tool" freeLabel="Create a baseline" />
+      <TrackingPricingSection freeHref="/follower-tracker#follower-tracker-handle" heading="Tracking plans for unfollower comparison" />
 
-      <section aria-labelledby="why-heading" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><h2 id="why-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Why choose us</h2><div className="mt-10 grid gap-8 sm:grid-cols-2">{[["No Instagram App Login", "Public profiles work without an Instagram password or account connection."], ["Public Data Only", "Private follower lists are not accessed or inferred."], ["Built for Snapshot Comparison", "Only two complete identity snapshots can produce an unfollower result."], ["CSV-Friendly Results", "Download real available diff results in a spreadsheet-safe format."]].map(([title, body]) => <div key={title}><Check aria-hidden weight="bold" className="text-[var(--accent)]" /><h3 className="mt-4 text-xl font-semibold">{title}</h3><p className="mt-2 leading-7 text-[var(--muted)]">{body}</p></div>)}</div><div className="mt-10 flex flex-wrap gap-5 text-sm font-semibold"><Link href="/" className="text-[var(--accent)]">IG follower export tool</Link><Link href="/follower-tracker" className="text-[var(--accent)]">Follower Tracker</Link><Link href="/following-viewer" className="text-[var(--accent)]">Following Viewer</Link><Link href="/#pricing" className="text-[var(--accent)]">Pricing</Link></div></section>
+      <section aria-labelledby="why-heading" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><h2 id="why-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Why choose us</h2><div className="mt-10 grid gap-8 sm:grid-cols-2">{[["No Instagram App Login", "Public profiles work without an Instagram password or account connection."], ["Public Data Only", "Private follower lists are not accessed or inferred."], ["Built for Snapshot Comparison", "Only two complete identity snapshots can produce an unfollower result."], ["CSV-Friendly Results", "Download real available diff results in a spreadsheet-safe format."]].map(([title, body]) => <div key={title}><Check aria-hidden weight="bold" className="text-[var(--accent)]" /><h3 className="mt-4 text-xl font-semibold">{title}</h3><p className="mt-2 leading-7 text-[var(--muted)]">{body}</p></div>)}</div><div className="mt-10 flex flex-wrap gap-5 text-sm font-semibold"><Link href="/" className="text-[var(--accent)]">IG follower export tool</Link><Link href="/follower-tracker" className="text-[var(--accent)]">Follower Tracker</Link><Link href="/following-viewer" className="text-[var(--accent)]">Following Viewer</Link><Link href="/pricing" className="text-[var(--accent)]">Pricing</Link></div></section>
 
       <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Instagram unfollower tracker FAQ</h2><div className="mt-8 space-y-3">{unfollowerTrackerFaqItems.map((item) => <details key={item.question} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6"><summary className="focus-ring cursor-pointer list-none font-semibold">{item.question}</summary><p className="mt-3 leading-7 text-[var(--muted)]">{item.answer}</p></details>)}</div></section>
 

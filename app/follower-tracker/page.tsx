@@ -14,8 +14,7 @@ import {
 
 import { FollowerTracker } from "@/components/follower-tracker";
 import { FollowerTrackerCta } from "@/components/follower-tracker-cta";
-import { FollowerTrackerProPlan } from "@/components/follower-tracker-pro-plan";
-import { PricingSection } from "@/components/pricing-section";
+import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 import {
@@ -168,22 +167,7 @@ export default function FollowerTrackerPage() {
         </div>
       </section>
 
-      <PricingSection
-        freeHref="#follower-tracker-handle"
-        freeLabel="Start Tracking"
-        freeFeatures={
-          <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
-            Track 1 public account and start a follower-count timeline. No Instagram login required.
-          </p>
-        }
-        proFeatures={
-          <ul className="mt-4 space-y-2 text-sm leading-6 text-[var(--muted)]">
-            <li>Track multiple public accounts</li>
-            <li>Export snapshot history to CSV</li>
-          </ul>
-        }
-        proAction={<FollowerTrackerProPlan />}
-      />
+      <TrackingPricingSection freeHref="#follower-tracker-handle" heading="Choose a Tracking plan" />
 
       <section aria-labelledby="why-heading" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="max-w-2xl">

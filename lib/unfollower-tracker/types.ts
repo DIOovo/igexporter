@@ -24,7 +24,7 @@ export interface UnfollowerTarget {
 export interface InternalUnfollowerSnapshot {
   id: string;
   targetId: string;
-  usageId: string;
+  usageId: string | null;
   status: UnfollowerSnapshotStatus;
   profileFollowerCount: number;
   reservedRows: number;

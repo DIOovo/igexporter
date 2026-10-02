@@ -33,7 +33,7 @@ export default function Home() {
         <nav aria-label="Main navigation" className="flex items-center gap-3 text-xs font-medium text-[var(--muted)] sm:gap-5 sm:text-sm">
           <Link href="/follower-tracker" className="focus-ring transition hover:text-[var(--text)]">Follower Tracker</Link>
           <Link href="/unfollower-tracker" className="focus-ring transition hover:text-[var(--text)]">Unfollower Tracker</Link>
-          <a href="#pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</a>
+          <Link href="/pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</Link>
           <a href="#credits" className="focus-ring transition hover:text-[var(--text)]">Credits</a>
           <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>
         </nav>

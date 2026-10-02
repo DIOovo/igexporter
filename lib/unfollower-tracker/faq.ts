@@ -1,4 +1,4 @@
-import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
+import { TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 
 export const unfollowerTrackerMeta = {
@@ -14,7 +14,7 @@ export const unfollowerTrackerFaqItems = [
   },
   {
     question: "Is there a free way to see who unfollowed me?",
-    answer: "New users receive the site's current free row allowance. A real unfollower result still requires two complete follower snapshots, and each new snapshot is limited by your available follower-row allowance. We never turn a follower-count change into a made-up unfollower list.",
+    answer: "Tracking Free records follower-count history and net changes, but it does not create identity-level follower snapshots. A paid Tracking plan is required for a real unfollower comparison, which still requires two complete snapshots. We never turn a follower-count change into a made-up unfollower list.",
   },
   {
     question: "How often can I check for unfollowers?",
@@ -34,7 +34,7 @@ export const unfollowerTrackerFaqItems = [
   },
   {
     question: "Can I export the unfollower list to CSV?",
-    answer: "Yes. When two complete snapshots produce a real identity-level difference, the available unfollower result can be downloaded as CSV. Incomplete or failed snapshots never produce an unfollower CSV.",
+    answer: "Yes with a paid Tracking plan. When two complete snapshots produce a real identity-level difference, the available unfollower result can be downloaded as CSV. Incomplete or failed snapshots never produce an unfollower CSV.",
   },
   {
     question: "Why can't you show an unfollower list for some profiles?",
@@ -42,14 +42,14 @@ export const unfollowerTrackerFaqItems = [
   },
 ] as const;
 
-const paidOffers = PUBLIC_PAID_PLAN_KEYS.map((key) => {
-  const plan = paidPlans[key];
+const paidOffers = TRACKING_PAID_PLAN_KEYS.map((key) => {
+  const plan = trackingPlans[key];
   return {
     "@type": "Offer",
     name: plan.name,
     price: String(plan.price),
     priceCurrency: "USD",
-    description: plan.allowanceLabel,
+    description: plan.capacityLabel,
   };
 });
 

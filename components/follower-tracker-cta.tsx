@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
-import { isProPlan, paidPlans } from "@/lib/pricing";
+import Link from "next/link";
 
 export function FollowerTrackerCta() {
   const [isPro, setIsPro] = useState<boolean | null>(null);
@@ -12,14 +11,12 @@ export function FollowerTrackerCta() {
     const controller = new AbortController();
     async function loadStatus() {
       try {
-        const response = await fetch("/api/billing/status", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/tracking/status", { cache: "no-store", signal: controller.signal });
         if (!response.ok) return;
         const payload: unknown = await response.json();
-        const plan = payload && typeof payload === "object" && "plan" in payload
-          ? (payload as { plan?: unknown }).plan
-          : null;
-        if (isProPlan(plan)) setIsPro(true);
-        else setIsPro(false);
+        const capacity = payload && typeof payload === "object" && "capacityLimit" in payload
+          ? (payload as { capacityLimit?: unknown }).capacityLimit : 0;
+        setIsPro(typeof capacity === "number" && capacity > 0);
       } catch {
         // Billing status is best effort; the CTA falls back to the free state.
       }
@@ -39,9 +36,7 @@ export function FollowerTrackerCta() {
             Track another account
           </a>
         ) : (
-          <div className="min-w-[16rem]">
-            <PricingCheckoutButton plan="pro_49" label={`Upgrade to Pro — ${paidPlans.pro_49.priceLabel}`} emphasized />
-          </div>
+          <Link href="/pricing#tracking-pricing" className="focus-ring inline-flex min-w-[16rem] items-center justify-center rounded-full bg-[var(--accent)] px-7 py-3.5 font-semibold text-white dark:text-[#101512]">View Tracking plans</Link>
         )}
         <a
           href="#follower-tracker-handle"

@@ -73,7 +73,7 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
   },
   pro_49: {
     key: "pro_49",
-    name: "Pro Monthly",
+    name: "Export Pro Monthly",
     price: 49,
     priceLabel: "$49/month",
     billing: "monthly",
@@ -85,6 +85,108 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     recommended: false,
   },
 };
+
+export const TRACKING_PAID_PLAN_KEYS = [
+  "tracking_weekly",
+  "tracking_pro",
+  "tracking_plus",
+  "tracking_yearly",
+] as const;
+
+export type TrackingPaidPlan = (typeof TRACKING_PAID_PLAN_KEYS)[number];
+export type TrackingPlan = "tracking_free" | TrackingPaidPlan;
+
+export interface TrackingPlanDefinition {
+  key: TrackingPlan;
+  name: string;
+  price: number;
+  priceLabel: string;
+  billing: "free" | "weekly" | "monthly" | "yearly";
+  capacity: number;
+  capacityLabel: string;
+  description: string;
+  cta: string;
+  recommended: boolean;
+  identityTracking: boolean;
+}
+
+export const trackingPlans: Record<TrackingPlan, TrackingPlanDefinition> = {
+  tracking_free: {
+    key: "tracking_free",
+    name: "Tracking Free",
+    price: 0,
+    priceLabel: "$0",
+    billing: "free",
+    capacity: 0,
+    capacityLabel: "Follower-count history",
+    description: "Track follower counts and net gain or loss over time. Identity-level unfollower lists and CSV are not included.",
+    cta: "Start free",
+    recommended: false,
+    identityTracking: false,
+  },
+  tracking_weekly: {
+    key: "tracking_weekly",
+    name: "Tracking Weekly",
+    price: 4.99,
+    priceLabel: "$4.99/week",
+    billing: "weekly",
+    capacity: 4_000,
+    capacityLabel: "Up to 4,000 monitored followers",
+    description: "Identity-level unfollower comparison, CSV results, and snapshot history with weekly billing.",
+    cta: "Choose Weekly",
+    recommended: false,
+    identityTracking: true,
+  },
+  tracking_pro: {
+    key: "tracking_pro",
+    name: "Tracking Pro",
+    price: 29,
+    priceLabel: "$29/month",
+    billing: "monthly",
+    capacity: 5_000,
+    capacityLabel: "Up to 5,000 monitored followers",
+    description: "Identity-level unfollower comparison, CSV results, and snapshot history for monitored public profiles.",
+    cta: "Choose Tracking Pro",
+    recommended: true,
+    identityTracking: true,
+  },
+  tracking_plus: {
+    key: "tracking_plus",
+    name: "Tracking Plus",
+    price: 49,
+    priceLabel: "$49/month",
+    billing: "monthly",
+    capacity: 10_000,
+    capacityLabel: "Up to 10,000 monitored followers",
+    description: "The largest supported identity-level monitoring capacity, with CSV results and snapshot history.",
+    cta: "Choose Tracking Plus",
+    recommended: false,
+    identityTracking: true,
+  },
+  tracking_yearly: {
+    key: "tracking_yearly",
+    name: "Tracking Yearly",
+    price: 290,
+    priceLabel: "$290/year",
+    billing: "yearly",
+    capacity: 5_000,
+    capacityLabel: "Up to 5,000 monitored followers",
+    description: "The same identity-level tracking features and capacity as Tracking Pro, billed yearly.",
+    cta: "Choose Yearly",
+    recommended: false,
+    identityTracking: true,
+  },
+};
+
+export type PurchasablePlan = PaidPlan | TrackingPaidPlan;
+
+export function isTrackingPaidPlan(value: unknown): value is TrackingPaidPlan {
+  return typeof value === "string" && TRACKING_PAID_PLAN_KEYS.includes(value as TrackingPaidPlan);
+}
+
+export function isPurchasablePlan(value: unknown): value is PurchasablePlan {
+  return isPaidPlan(value) || isTrackingPaidPlan(value);
+}
 
 export type ProPlan = "subscription" | "pro_49";
 

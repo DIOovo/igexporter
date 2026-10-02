@@ -24,17 +24,17 @@ export const followerTrackerFaqItems = [
   {
     question: "Is the Instagram follower tracker free?",
     answer:
-      "Yes. You can track one public account for free. Pro adds multiple-account tracking and CSV snapshot export.",
+      "Yes. You can track one public account for free. Paid Tracking plans add multiple-account tracking and CSV snapshot export.",
   },
   {
     question: "Can I track more than one Instagram account?",
     answer:
-      "Yes with Pro. You can track multiple public Instagram accounts and view each account's follower-count history.",
+      "Yes with a paid Tracking plan. You can track multiple public Instagram accounts and view each account's follower-count history.",
   },
   {
     question: "Can I export the follower tracker data?",
     answer:
-      "Yes. Pro users can export snapshot history to CSV, including date, follower count, following count and post count.",
+      "Yes. Paid Tracking users can export snapshot history to CSV, including date, follower count, following count and post count.",
   },
   {
     question: "Why don't I see unfollowers after my first check?",

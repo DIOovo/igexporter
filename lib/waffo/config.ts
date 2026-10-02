@@ -2,11 +2,22 @@ import "server-only";
 
 import { Environment } from "@waffo/pancake-ts";
 
-import { isPaidPlan, paidPlans, type PaidPlan } from "@/lib/pricing";
+import {
+  isPaidPlan,
+  isTrackingPaidPlan,
+  paidPlans,
+  trackingPlans,
+  type PaidPlan,
+  type TrackingPaidPlan,
+} from "@/lib/pricing";
 import { normalizeWaffoPrivateKey } from "@/lib/waffo/private-key";
 
 export const WAFFO_TEST_PLAN = "test" as const;
-export const WAFFO_PLANS = ["starter", "scale", "scale_pack", "subscription", "pro_49", WAFFO_TEST_PLAN] as const;
+export const WAFFO_PLANS = [
+  "starter", "scale", "scale_pack", "subscription", "pro_49",
+  "tracking_weekly", "tracking_pro", "tracking_plus", "tracking_yearly",
+  WAFFO_TEST_PLAN,
+] as const;
 
 export type WaffoPlan = (typeof WAFFO_PLANS)[number];
 export type WaffoRuntimeEnvironment = `${Environment}`;
@@ -19,6 +30,10 @@ const PRODUCT_ID_ENV_BY_PLAN: Record<WaffoPlan, string> = {
   scale_pack: "WAFFO_PRODUCT_ID_SCALE_149",
   subscription: "WAFFO_PRODUCT_ID_SUBSCRIPTION_29",
   pro_49: "WAFFO_PRODUCT_ID_PRO_49",
+  tracking_weekly: "WAFFO_PRODUCT_ID_TRACKING_WEEKLY",
+  tracking_pro: "WAFFO_PRODUCT_ID_TRACKING_PRO",
+  tracking_plus: "WAFFO_PRODUCT_ID_TRACKING_PLUS",
+  tracking_yearly: "WAFFO_PRODUCT_ID_TRACKING_YEARLY",
   test: "WAFFO_PRODUCT_ID_test",
 };
 
@@ -28,6 +43,10 @@ const CURRENCY_BY_PLAN: Record<WaffoPlan, string> = {
   scale_pack: "USD",
   subscription: "USD",
   pro_49: "USD",
+  tracking_weekly: "USD",
+  tracking_pro: "USD",
+  tracking_plus: "USD",
+  tracking_yearly: "USD",
   test: "CNY",
 };
 
@@ -161,10 +180,15 @@ export function getWaffoSuccessUrl(
   return new URL("/payment/success", siteUrl).toString();
 }
 
-export interface RecognizedWaffoPurchase {
-  plan: PaidPlan;
-  rows: number;
-  billing: "one_time" | "monthly";
+export type RecognizedWaffoPurchase =
+  | { plan: PaidPlan; productLine: "export"; rows: number; billing: "one_time" | "monthly" }
+  | { plan: TrackingPaidPlan; productLine: "tracking"; capacity: number; billing: "weekly" | "monthly" | "yearly" };
+
+export function isWaffoProductConfigured(
+  plan: WaffoPlan,
+  environment: WaffoEnvironment = process.env,
+): boolean {
+  return Boolean(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim());
 }
 
 export function recognizeWaffoProduct(
@@ -176,15 +200,16 @@ export function recognizeWaffoProduct(
   assertDistinctProProducts(environment);
 
   for (const plan of WAFFO_PLANS) {
-    if (!isPaidPlan(plan)) continue;
+    if (!isPaidPlan(plan) && !isTrackingPaidPlan(plan)) continue;
     const configuredProductId = environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim();
     if (configuredProductId && configuredProductId === productId) {
-      const definition = paidPlans[plan];
-      return {
-        plan,
-        rows: definition.rows,
-        billing: definition.billing,
-      };
+      if (isPaidPlan(plan)) {
+        const definition = paidPlans[plan];
+        return { plan, productLine: "export", rows: definition.rows, billing: definition.billing };
+      }
+      const definition = trackingPlans[plan as TrackingPaidPlan];
+      if (definition.billing === "free") return null;
+      return { plan, productLine: "tracking", capacity: definition.capacity, billing: definition.billing };
     }
   }
 

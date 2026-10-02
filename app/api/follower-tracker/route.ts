@@ -14,8 +14,8 @@ import { getServerConfig } from "@/lib/config";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
-import { isProPlan } from "@/lib/pricing";
 import { AppError, toErrorResponse } from "@/lib/socialcrawl/errors";
+import { getTrackingStore, TrackingCapacityExceededError } from "@/lib/tracking/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,6 +33,9 @@ function normalizeError(error: unknown): AppError {
   }
   if (error instanceof BillingConfigurationError || error instanceof FollowerTrackerConfigurationError) {
     return new AppError("CONFIGURATION_ERROR", 503, { cause: error });
+  }
+  if (error instanceof TrackingCapacityExceededError) {
+    return new AppError("TRACKING_CAPACITY_EXCEEDED", 409, { cause: error });
   }
   return new AppError("EXPORT_FAILED", 500, { cause: error });
 }
@@ -53,13 +56,25 @@ export async function POST(request: Request) {
     const billingStore = getBillingStore();
     const trackerStore = getFollowerTrackerStore();
     identity = await getOrCreateBillingIdentity(request, billingStore);
-    const status = await billingStore.getStatus(identity.subjectId);
-    const isPro = isProPlan(status.plan);
+    const trackingStore = getTrackingStore();
+    const status = await trackingStore.getStatus(identity.subjectId);
+    const isPro = status.capacityLimit > 0;
 
     const existing = await assertCanTrack(trackerStore, identity.subjectId, handle, isPro);
     const profile = await fetchInstagramProfile(handle, apiKey, maxPages);
     if (profile.profile.isPrivate) {
       throw new AppError("PRIVATE_ACCOUNT", 403);
+    }
+    if (isPro) {
+      if (!profile.profile.instagramUserId) throw new AppError("UPSTREAM_INVALID_RESPONSE", 502);
+      await trackingStore.reserveTargetCapacity({
+        subjectId: identity.subjectId,
+        instagramUserId: profile.profile.instagramUserId,
+        username: profile.profile.username,
+        ...(profile.profile.displayName ? { displayName: profile.profile.displayName } : {}),
+        ...(profile.profile.avatarUrl ? { avatarUrl: profile.profile.avatarUrl } : {}),
+        followersCount: profile.profile.followersCount,
+      });
     }
 
     const { snapshots, snapshotCreated } = await recordSnapshot(
@@ -101,8 +116,8 @@ export async function GET(request: Request) {
     const billingStore = getBillingStore();
     const trackerStore = getFollowerTrackerStore();
     identity = await getOrCreateBillingIdentity(request, billingStore);
-    const status = await billingStore.getStatus(identity.subjectId);
-    const isPro = isProPlan(status.plan);
+    const status = await getTrackingStore().getStatus(identity.subjectId);
+    const isPro = status.capacityLimit > 0;
 
     const account = await trackerStore.findTrackedAccount(identity.subjectId, handle);
     const snapshots = account ? await trackerStore.listSnapshots(account.id) : [];
