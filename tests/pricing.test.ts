@@ -70,4 +70,12 @@ describe("production pricing configuration", () => {
     );
     expect(source).toContain("unavailable rows are not deducted");
   });
+
+  it("gives homepage visitors a lightweight Tracking price cue near the all-plans link", async () => {
+    const homepage = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+    const pricing = await readFile(new URL("../components/pricing-section.tsx", import.meta.url), "utf8");
+    expect(homepage).toContain("Free follower-count tracking · Identity-level Tracking from $4.99/week");
+    expect(pricing).toContain('href="/pricing"');
+    expect(pricing).not.toContain("Tracking from $4.99/week");
+  });
 });

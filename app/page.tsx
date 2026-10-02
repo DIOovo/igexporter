@@ -82,7 +82,7 @@ export default function Home() {
         </ol>
       </section>
 
-      <PricingSection />
+      <PricingSection plansSupportingText="Free follower-count tracking · Identity-level Tracking from $4.99/week" />
 
       <section aria-labelledby="benefits-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <h2 id="benefits-heading" className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Built for focused audience research.</h2>

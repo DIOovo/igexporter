@@ -14,6 +14,7 @@ interface PricingSectionProps {
   proFeatures?: ReactNode;
   proAction?: ReactNode;
   showAllPlansLink?: boolean;
+  plansSupportingText?: string;
 }
 
 export function PricingSection({
@@ -23,6 +24,7 @@ export function PricingSection({
   proFeatures,
   proAction,
   showAllPlansLink = true,
+  plansSupportingText,
 }: PricingSectionProps = {}) {
   return (
     <section
@@ -135,7 +137,18 @@ export function PricingSection({
         <span>Already purchased?</span> <RestoreAccess />
       </div>
       {showAllPlansLink && (
-        <p className="mt-5 text-center"><Link href="/pricing" className="focus-ring text-sm font-semibold text-[var(--accent)]">See all Export and Tracking plans</Link></p>
+        <div className="mt-5 text-center">
+          {plansSupportingText && (
+            <p className="mx-auto max-w-2xl text-sm leading-6 text-[var(--muted)]">
+              {plansSupportingText}
+            </p>
+          )}
+          <p className={plansSupportingText ? "mt-2" : undefined}>
+            <Link href="/pricing" className="focus-ring text-sm font-semibold text-[var(--accent)]">
+              See all Export and Tracking plans
+            </Link>
+          </p>
+        </div>
       )}
     </section>
   );
