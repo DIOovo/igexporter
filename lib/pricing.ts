@@ -30,7 +30,7 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     description:
       "Export up to 3,000 Instagram follower records to CSV with a one-time purchase. Ideal for audience research, competitor analysis, and influencer outreach.",
     cta: "Buy Starter",
-    recommended: true,
+    recommended: false,
   },
   scale: {
     key: "scale",
@@ -147,7 +147,7 @@ export const trackingPlans: Record<TrackingPlan, TrackingPlanDefinition> = {
     capacityLabel: "Up to 5,000 monitored followers",
     description: "Identity-level unfollower comparison, CSV results, and snapshot history for monitored public profiles.",
     cta: "Choose Tracking Pro",
-    recommended: true,
+    recommended: false,
     identityTracking: true,
   },
   tracking_plus: {
@@ -165,14 +165,14 @@ export const trackingPlans: Record<TrackingPlan, TrackingPlanDefinition> = {
   },
   tracking_yearly: {
     key: "tracking_yearly",
-    name: "Tracking Yearly",
+    name: "Tracking Pro Yearly",
     price: 290,
     priceLabel: "$290/year",
     billing: "yearly",
     capacity: 5_000,
     capacityLabel: "Up to 5,000 monitored followers",
     description: "The same identity-level tracking features and capacity as Tracking Pro, billed yearly.",
-    cta: "Choose Yearly",
+    cta: "Choose Pro Yearly",
     recommended: false,
     identityTracking: true,
   },
