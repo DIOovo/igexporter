@@ -16,9 +16,9 @@ import { homepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
 
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
-  "The profile-first workflow is important because follower exports can require several paginated requests. A profile check returns the target account's follower count and the public profile fields made available by SocialCrawl. The page then shows an estimated number of follower pages and estimated credits. These values are clearly labeled as estimates because cached responses, actual page sizes, and available pages can affect the final result. No follower page is requested until you explicitly select Start export.",
-  "After confirmation, the server requests Instagram follower pages through SocialCrawl and follows the cursor returned with each response. The export stops when there are no more pages, when the configured page limit is reached, or when the server time budget is close. Completed and partial exports both report the actual pages fetched, follower rows collected, and credits reported by the provider. The resulting CSV is generated on the server and protected against common spreadsheet formula injection risks.",
-  "For influencer marketing, a CSV can support audience research and campaign planning. For competitor analysis, it can provide a structured starting point for reviewing public follower information across normal spreadsheet workflows. The tool only exports fields that are present in the provider response, so optional values may be empty. Private Instagram accounts cannot be exported, and the service does not promise unlimited or complete exports. With no login barrier, you can begin by checking a profile and decide whether the estimated export fits your needs.",
+  "The profile-first workflow is important because follower exports can require several requests. A profile check returns the target account's follower count and the public profile fields available for export. The page then shows an export estimate before any follower data is requested. These values are clearly labeled as estimates because data availability and plan limits can affect the final result. No follower page is requested until you explicitly select Start export.",
+  "After confirmation, the server requests Instagram follower pages and follows the pagination returned with each response. The export stops when there is no more data, when the plan limit is reached, or when the server time budget is close. Completed and partial exports both report the follower rows collected. The resulting CSV is generated on the server and protected against common spreadsheet formula injection risks.",
+  "For influencer marketing, a CSV can support audience research and campaign planning. For competitor analysis, it can provide a structured starting point for reviewing public follower information across normal spreadsheet workflows. The tool only exports fields that are present in the available public data, so optional values may be empty. Private Instagram accounts cannot be exported, and the service does not promise unlimited or complete exports. With no login barrier, you can begin by checking a profile and decide whether the estimated export fits your needs.",
 ] as const;
 
 export default function Home() {
@@ -34,7 +34,6 @@ export default function Home() {
           <Link href="/follower-tracker" className="focus-ring transition hover:text-[var(--text)]">Follower Tracker</Link>
           <Link href="/unfollower-tracker" className="focus-ring transition hover:text-[var(--text)]">Unfollower Tracker</Link>
           <Link href="/pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</Link>
-          <a href="#credits" className="focus-ring transition hover:text-[var(--text)]">Credits</a>
           <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>
         </nav>
       </header>
@@ -46,7 +45,7 @@ export default function Home() {
               IG Follower Export Tool
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">
-              Check a public profile, review estimated credits, then export Instagram followers to CSV with no login required.
+              Check a public profile, review the export estimate, then export Instagram followers to CSV with no login required.
             </p>
           </div>
           <div className="mx-auto max-w-2xl">
@@ -61,7 +60,7 @@ export default function Home() {
       <section aria-labelledby="workflow-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
         <div className="max-w-2xl">
           <h2 id="workflow-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Profile first, export second.</h2>
-          <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">See the account and estimated cost before any follower page is requested.</p>
+          <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">See the account and the export estimate before any follower page is requested.</p>
         </div>
         <ol className="mt-10 grid gap-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] md:grid-cols-[0.85fr_1.05fr_1.1fr]">
           <li className="p-6 sm:p-8">
@@ -72,7 +71,7 @@ export default function Home() {
           <li className="border-t border-[var(--line)] p-6 sm:p-8 md:border-l md:border-t-0">
             <Receipt aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
             <h3 className="mt-5 text-xl font-semibold">Review the estimate</h3>
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">See estimated pages, follower credits, total credits, and the current export cap.</p>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">See the estimated follower rows and your current export allowance.</p>
           </li>
           <li className="border-t border-[var(--line)] p-6 sm:p-8 md:border-l md:border-t-0">
             <Export aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
@@ -90,7 +89,7 @@ export default function Home() {
           <div>
             <ShieldCheck aria-hidden size={34} weight="duotone" className="text-[var(--accent)]" />
             <h3 className="mt-5 text-2xl font-semibold tracking-tight">Competitor analysis without hidden requests.</h3>
-            <p className="mt-4 max-w-lg leading-7 text-[var(--muted)]">Review account size and the maximum estimated cost before follower pagination starts.</p>
+            <p className="mt-4 max-w-lg leading-7 text-[var(--muted)]">Review account size and the export estimate before any follower data is requested.</p>
           </div>
           <div className="md:pt-20">
             <ArrowRight aria-hidden size={34} weight="duotone" className="text-[var(--accent)]" />
@@ -102,28 +101,6 @@ export default function Home() {
           Need to compare follower identities over time? Try the{" "}
           <Link href="/unfollower-tracker" className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline">Instagram Unfollower Tracker</Link>.
         </p>
-      </section>
-
-      <section id="credits" aria-labelledby="credits-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <div className="max-w-2xl">
-          <h2 id="credits-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Know the credit limit before export.</h2>
-          <p className="mt-4 max-w-xl text-base leading-7 text-[var(--muted)]">Profile lookup costs 1 credit. Follower pages are estimated at 5 credits each and stop at the server limit.</p>
-        </div>
-        <div className="mt-10 grid gap-5 md:grid-cols-[0.8fr_1.2fr]">
-          <div className="rounded-2xl bg-[var(--accent)] p-7 text-white dark:text-[#101512] sm:p-9">
-            <p className="text-sm font-semibold">Profile check</p>
-            <p className="mt-8 text-5xl font-semibold tracking-tight">1</p>
-            <p className="mt-2 text-sm opacity-80">credit per live request</p>
-          </div>
-          <div className="grid gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-7 sm:grid-cols-[auto_1fr] sm:items-end sm:p-9">
-            <div>
-              <p className="text-sm font-semibold text-[var(--muted)]">Follower pages</p>
-              <p className="mt-8 text-5xl font-semibold tracking-tight">5</p>
-              <p className="mt-2 text-sm text-[var(--muted)]">estimated credits per live page</p>
-            </div>
-            <p className="max-w-sm text-base leading-7 text-[var(--muted)]">Cached SocialCrawl responses may report zero actual credits. The completed export uses the response value, not page count times five.</p>
-          </div>
-        </div>
       </section>
 
       <article aria-labelledby="guide-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">

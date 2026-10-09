@@ -32,7 +32,7 @@ export default function PrivacyPage() {
       <LegalSection title="Information processed by the service">
         <ul className="list-disc space-y-3 pl-5 marker:text-[var(--accent)]">
           <li>The submitted Instagram username or profile URL and the normalized username used for the request.</li>
-          <li>Public profile information and public follower rows returned by SocialCrawl, including only fields present in its response.</li>
+          <li>Public profile information and public follower rows returned in response to the request, including only fields present in that response.</li>
           <li>A generated export CSV and its download metadata. Standard export files remain temporary; the Unfollower Tracker separately stores stable public follower identities in long-lived snapshots so complete snapshots can be compared over time.</li>
           <li>A Cloudflare Turnstile token used for server-side bot verification before follower requests.</li>
           <li>Request, device, network, security, performance, and error information that may be processed by Cloudflare, Vercel, or their infrastructure.</li>
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Export processing">
-        <p>The server sends the normalized username to SocialCrawl to request available public profile or follower information. Follower requests begin only after profile review, bot verification, and an explicit export action. The server maps fields actually returned by the provider and generates the CSV during that export request.</p>
+        <p>The server sends the normalized username to a third-party service that supplies public Instagram data in order to request available public profile or follower information. Follower requests begin only after profile review, bot verification, and an explicit export action. The server maps the fields actually returned in the response and generates the CSV during that export request.</p>
       </LegalSection>
 
       <LegalSection title="Data storage">
@@ -53,7 +53,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Third-party services">
         <ul className="list-disc space-y-3 pl-5 marker:text-[var(--accent)]">
-          <li><strong className="font-semibold text-[var(--text)]">SocialCrawl</strong> receives the normalized username from the server and returns available public Instagram data.</li>
+          <li><strong className="font-semibold text-[var(--text)]">A third-party public data service</strong> receives the normalized username from the server and returns available public Instagram data.</li>
           <li><strong className="font-semibold text-[var(--text)]">Cloudflare Turnstile</strong> processes a verification token and request information to help prevent automated abuse before an export.</li>
           <li><strong className="font-semibold text-[var(--text)]">Vercel</strong> hosts the application and provides Web Analytics for page views, visitors, and limited product events.</li>
           <li><strong className="font-semibold text-[var(--text)]">Waffo Pancake</strong> provides payment processing when paid plans are offered. It processes checkout, payment, transaction, and subscription information.</li>

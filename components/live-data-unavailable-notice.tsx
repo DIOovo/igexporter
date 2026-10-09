@@ -26,7 +26,7 @@ export function LiveDataUnavailableNotice({
           <p className="font-semibold text-[var(--text)]">{LIVE_DATA_UNAVAILABLE_TITLE}</p>
           <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
             {savedHistoryAvailable
-              ? "Live checks are temporarily paused while our data provider recovers. Your saved tracking history is still available."
+              ? "Live checks are temporarily paused. Your saved tracking history is still available."
               : "Live data checks are temporarily paused."}
           </p>
           <p className="mt-1 text-sm leading-6 text-[var(--muted)]">Please try again later.</p>

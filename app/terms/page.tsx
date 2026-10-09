@@ -26,7 +26,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Service description">
-        <p>IG Exporter is a web tool that checks public Instagram profile information, presents an estimated export cost, can prepare follower data returned by its data provider as a CSV file, and can compare complete public follower-list snapshots over time. The available fields, row count, and completeness depend on the public account and the provider response.</p>
+        <p>IG Exporter is a web tool that checks public Instagram profile information, presents an export estimate, can prepare publicly available follower data as a CSV file, and can compare complete public follower-list snapshots over time. The available fields, row count, and completeness depend on the public account and data availability.</p>
       </LegalSection>
 
       <LegalSection title="Public data only">
@@ -42,7 +42,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Plans, billing, and payment authorization">
-        <p>IG Exporter currently describes two kinds of paid plans: one-time export packages and a monthly subscription. Plan names, prices, billing periods, and row allowances are shown before checkout. An export allowance is a product limit, not a SocialCrawl credit balance and not a promise that every requested row will be available.</p>
+        <p>IG Exporter currently describes two kinds of paid plans: one-time export packages and a monthly subscription. Plan names, prices, billing periods, and row allowances are shown before checkout. An export allowance is a product limit, not a promise that every requested row will be available.</p>
         <p>Each purchase of a Starter Export Pack or Advanced Export Pack is a separate one-time transaction that you expressly authorize at checkout for the amount displayed. These packages do not automatically renew, automatically recharge, or authorize later recurring charges.</p>
         <p>If you choose Pro Monthly, you expressly authorize the amount shown at checkout to be charged each monthly billing period. The subscription automatically renews at the end of each billing period and recurring charges continue until the subscription is cancelled.</p>
         <p>Payment processing is provided by Waffo Pancake. Full payment card information is handled by the payment processor and is not stored on IG Follower Exporter&apos;s servers.</p>
@@ -81,7 +81,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Third-party services">
-        <p>IG Exporter relies on third parties to operate, including SocialCrawl for public Instagram data, Cloudflare Turnstile for bot verification, Vercel for hosting and web analytics, and Waffo Pancake for checkout and payment processing when paid plans are offered. Your use of those services may also be governed by their own terms and policies.</p>
+        <p>IG Exporter relies on third parties to operate, including services that supply public Instagram data, Cloudflare Turnstile for bot verification, Vercel for hosting and web analytics, and Waffo Pancake for checkout and payment processing when paid plans are offered. Your use of those services may also be governed by their own terms and policies.</p>
       </LegalSection>
 
       <LegalSection title="No affiliation">
@@ -89,7 +89,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Availability and accuracy">
-        <p>The service may be interrupted, limited, or changed. Public profile data can be incomplete, delayed, unavailable, or different from information displayed elsewhere. Estimates are not guarantees: pagination, provider responses, configured limits, and time budgets can change the number of rows or credits used.</p>
+        <p>The service may be interrupted, limited, or changed. Public profile data can be incomplete, delayed, unavailable, or different from information displayed elsewhere. Estimates are not guarantees: data availability, configured limits, and time budgets can change the number of rows exported.</p>
       </LegalSection>
 
       <LegalSection title="Intellectual property">
@@ -97,7 +97,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Suspension and termination">
-        <p>Access may be limited or suspended when reasonably necessary to protect the service, third parties, provider credits, or other users; to respond to legal obligations; or to address suspected misuse. You may stop using the service at any time.</p>
+        <p>Access may be limited or suspended when reasonably necessary to protect the service, third parties, or other users; to respond to legal obligations; or to address suspected misuse. You may stop using the service at any time.</p>
       </LegalSection>
 
       <LegalSection title="Disclaimer">

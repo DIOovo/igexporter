@@ -41,7 +41,7 @@ describe("live data unavailable notice", () => {
     expect(generic).toContain("Live data checks are temporarily paused.");
     expect(generic).toContain("Please try again later.");
     expect(tracker).toContain(
-      "Live checks are temporarily paused while our data provider recovers. Your saved tracking history is still available.",
+      "Live checks are temporarily paused. Your saved tracking history is still available.",
     );
   });
 

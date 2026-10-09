@@ -317,16 +317,16 @@ export function InstagramExporter() {
             </div>
             <div className="border-t border-[var(--line)] p-5 sm:border-l sm:border-t-0 sm:p-6">
               <p className="text-sm font-medium text-[var(--muted)]">Estimated export</p>
-              <p className="mt-1 text-xl font-semibold">Up to {estimate.estimatedPages} pages</p>
+              <p className="mt-1 text-xl font-semibold">Up to {numberFormatter.format(estimate.estimatedPages * estimate.estimatedPageSize)} follower rows</p>
               <p className="mt-1 text-sm text-[var(--muted)]">
-                {estimate.estimatedFollowersCredits} follower credits, {estimate.estimatedTotalCredits} total
+                Final count depends on data availability and your plan limits.
               </p>
             </div>
           </div>
 
           <div className="border-t border-[var(--line)] bg-[var(--surface-strong)] p-5 sm:p-6">
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Estimated with {estimate.estimatedPageSize} followers per page and capped at {estimate.maxPages} pages. Actual pages report their own page size and credits.
+              Only successfully exported rows are deducted from your export allowance.
             </p>
             {estimate.estimateIsCapped && (
               <p className="mt-2 text-sm font-semibold text-[var(--text)]">This account is larger than the current export limit.</p>
