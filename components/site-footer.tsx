@@ -13,10 +13,27 @@ const consumerPortalUrl = "https://pancake.waffo.ai/store/igfollowerexporter-nx1
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-[var(--line)] px-4 py-8 text-sm text-[var(--muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+    <footer className="mx-auto flex max-w-7xl flex-col gap-4 border-t border-[var(--line)] px-4 py-8 text-sm text-[var(--muted)] sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+      <div className="flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-4">
         <p className="font-medium text-[var(--text)]">IG Exporter</p>
         <p>Public data only. No login required.</p>
+      </div>
+      <div className="flex shrink-0 items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <a
+          href="https://findly.tools/igfollowerexporter?utm_source=igfollowerexporter"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <img
+            src="https://findly.tools/badges/findly-tools-badge-light.svg"
+            alt="Featured on Findly.tools"
+            width="175"
+            height="55"
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
       </div>
       <nav aria-label="Legal and support">
         <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
