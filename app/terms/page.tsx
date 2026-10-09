@@ -67,7 +67,7 @@ export default function TermsPage() {
         <p>Nothing in this policy limits refund, withdrawal, or other consumer rights that cannot lawfully be excluded.</p>
 
         <h3 className="pt-2 font-semibold text-[var(--text)]">How to request a refund</h3>
-        <p>You can submit a refund request through the <a href="https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Waffo Consumer Portal</a>. Enter the email used for the purchase, use the email magic link to sign in, and request a refund for an eligible payment.</p>
+        <p>You can submit a refund request through the <a href="https://pancake.waffo.ai/consumer/portal/login" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Waffo Consumer Portal</a>. Enter the email used for the purchase, use the email magic link to sign in, and request a refund for an eligible payment.</p>
         <p>You can also email <a href="mailto:support@igfollowerexporter.com" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">support@igfollowerexporter.com</a>. Include the purchase email, transaction or order ID if available, and the reason for the request. Do not send a card number, CVV, or other complete payment-card credentials.</p>
 
         <h3 className="pt-2 font-semibold text-[var(--text)]">Refund timing</h3>
@@ -75,7 +75,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Subscription Cancellation">
-        <p>Pro Monthly automatically renews monthly until cancelled. By subscribing, you expressly authorize recurring monthly billing at the amount shown at checkout. You may cancel at any time through the online <a href="https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Waffo Consumer Portal</a>.</p>
+        <p>Pro Monthly automatically renews monthly until cancelled. By subscribing, you expressly authorize recurring monthly billing at the amount shown at checkout. You may cancel at any time through the online <a href="https://pancake.waffo.ai/consumer/portal/login" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Waffo Consumer Portal</a>.</p>
         <p>Enter the email used for the purchase and use the Waffo Pancake email magic link to manage or cancel the subscription online. You can also email <a href="mailto:support@igfollowerexporter.com" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">support@igfollowerexporter.com</a> for cancellation assistance, but email is not the only cancellation method.</p>
         <p>Cancellation prevents future renewals. The current paid billing period remains active until its scheduled end. Cancellation does not automatically create a refund; refund eligibility is determined by the Refund Policy above.</p>
       </LegalSection>
@@ -113,7 +113,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Contact">
-        <p>For general support, billing questions, refunds, or cancellation help, email <a href="mailto:support@igfollowerexporter.com" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">support@igfollowerexporter.com</a>. Subscriptions, orders, refund requests, invoices, and billing details can also be managed through the <a href="https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Waffo Consumer Portal</a>.</p>
+        <p>For general support, billing questions, refunds, or cancellation help, email <a href="mailto:support@igfollowerexporter.com" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">support@igfollowerexporter.com</a>. Subscriptions, orders, refund requests, invoices, and billing details can also be managed through the <a href="https://pancake.waffo.ai/consumer/portal/login" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-sm font-medium text-[var(--accent)] underline underline-offset-4">Waffo Consumer Portal</a>.</p>
       </LegalSection>
     </LegalPageShell>
   );

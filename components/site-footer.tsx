@@ -9,7 +9,7 @@ const footerLinks = [
 ] as const;
 
 const supportEmail = "support@igfollowerexporter.com";
-const consumerPortalUrl = "https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3";
+const consumerPortalUrl = "https://pancake.waffo.ai/consumer/portal/login";
 
 export function SiteFooter() {
   return (
@@ -18,7 +18,7 @@ export function SiteFooter() {
         <p className="font-medium text-[var(--text)]">IG Exporter</p>
         <p>Public data only. No login required.</p>
       </div>
-      <div className="flex shrink-0 items-center">
+      <div className="flex shrink-0 flex-wrap items-center gap-4">
         <a
           href="https://findly.tools/igfollowerexporter?utm_source=igfollowerexporter"
           target="_blank"
@@ -30,6 +30,17 @@ export function SiteFooter() {
             alt="Featured on Findly.tools"
             width="175"
             height="55"
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+        <a href="https://www.toolpilot.ai/" target="_blank" rel="noopener noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/toolpilotbadge.png"
+            alt="Featured on ToolPilot"
+            width={175}
+            height={39}
             loading="lazy"
             decoding="async"
           />

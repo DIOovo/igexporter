@@ -20,7 +20,7 @@ describe("legal pages", () => {
     expect(terms).toContain("7 calendar days");
     expect(terms).toContain("Subscription Cancellation");
     expect(terms).toContain("support@igfollowerexporter.com");
-    expect(terms).toContain("https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3");
+    expect(terms).toContain("https://pancake.waffo.ai/consumer/portal/login");
     expect(terms).not.toContain("not yet been published");
     expect(terms).not.toContain("does not currently publish a dedicated support");
     expect(terms).not.toContain("Payment-review status");
@@ -48,7 +48,7 @@ describe("legal pages", () => {
     expect(footer).toContain('href="/privacy"');
     expect(footer).toContain('href="/pricing"');
     expect(footer).toContain('href="mailto:support@igfollowerexporter.com"');
-    expect(footer).toContain('href="https://pancake.waffo.ai/store/igfollowerexporter-nx14gzn3"');
+    expect(footer).toContain('href="https://pancake.waffo.ai/consumer/portal/login"');
     expect(footer).toContain('target="_blank"');
     expect(footer).toContain('rel="noopener noreferrer"');
   });
