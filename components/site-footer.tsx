@@ -45,6 +45,22 @@ export function SiteFooter() {
             decoding="async"
           />
         </a>
+        <a
+          href="https://wired.business"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-md bg-neutral-900 p-2"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="https://wired.business/badge0-white.svg"
+            alt="Featured on Wired Business"
+            width={200}
+            height={54}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
       </div>
       <nav aria-label="Legal and support">
         <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
