@@ -18,7 +18,7 @@ export function SiteFooter() {
         <p className="font-medium text-[var(--text)]">IG Exporter</p>
         <p>Public data only. No login required.</p>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <a
           href="https://findly.tools/igfollowerexporter?utm_source=igfollowerexporter"
           target="_blank"
@@ -57,6 +57,18 @@ export function SiteFooter() {
             alt="Featured on Wired Business"
             width={200}
             height={54}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+        <a href="https://submitaitools.org" target="_blank" rel="noopener noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="https://submitaitools.org/static_submitaitools/images/submitaitools.png"
+            alt="Submit AI Tools"
+            width={200}
+            height={60}
+            style={{ borderRadius: "10px" }}
             loading="lazy"
             decoding="async"
           />
