@@ -1,4 +1,5 @@
 import type { BillingPlan, BillingStatus } from "@/lib/billing/types";
+import { formatCredits, rowsToExportCredits } from "@/lib/credits";
 
 const BILLING_PLANS = new Set<BillingPlan>(["free", "starter", "scale", "scale_pack", "subscription", "pro_49"]);
 
@@ -11,6 +12,7 @@ const PAID_PLAN_LABELS: Record<Exclude<BillingPlan, "free">, string> = {
 };
 
 export interface ExportCreditsPresentation {
+  creditsLabel: string;
   rowsLabel: string;
   planLabel: string | null;
 }
@@ -28,17 +30,42 @@ export function isBillingStatus(value: unknown): value is BillingStatus {
 export function getExportCreditsPresentation(
   status: Pick<BillingStatus, "plan" | "remainingRows">,
 ): ExportCreditsPresentation {
+  const planLabel = status.plan === "free" ? null : PAID_PLAN_LABELS[status.plan];
+
   if (status.remainingRows === 0) {
     return {
-      rowsLabel: "No rows remaining",
-      planLabel: status.plan === "free" ? null : PAID_PLAN_LABELS[status.plan],
+      creditsLabel: "No Export Credits remaining",
+      rowsLabel: "0 follower rows remaining",
+      planLabel,
     };
   }
 
+  const credits = formatCredits(rowsToExportCredits(status.remainingRows));
+  const rows = status.remainingRows.toLocaleString("en-US");
   return {
+    creditsLabel: `${credits} Export Credits available`,
     rowsLabel: status.plan === "free"
-      ? `${status.remainingRows.toLocaleString("en-US")} free rows available`
-      : `${status.remainingRows.toLocaleString("en-US")} rows available`,
-    planLabel: status.plan === "free" ? null : PAID_PLAN_LABELS[status.plan],
+      ? `Free allowance · up to ${rows} follower rows`
+      : `Up to ${rows} follower rows`,
+    planLabel,
+  };
+}
+
+export interface PaymentCreditsPresentation {
+  heading: string;
+  creditsLabel: string;
+  rowsLabel: string;
+  planLabel: string | null;
+}
+
+export function getPaymentCreditsPresentation(
+  status: Pick<BillingStatus, "plan" | "remainingRows">,
+): PaymentCreditsPresentation {
+  const planLabel = status.plan === "free" ? null : PAID_PLAN_LABELS[status.plan];
+  return {
+    heading: "Export Credits available",
+    creditsLabel: `${formatCredits(rowsToExportCredits(status.remainingRows))} Export Credits available`,
+    rowsLabel: `Equivalent to ${status.remainingRows.toLocaleString("en-US")} exportable rows`,
+    planLabel,
   };
 }

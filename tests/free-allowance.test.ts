@@ -168,10 +168,10 @@ describe("Free 500 lifetime grants", () => {
 
   it("uses Free 500 in pricing and the shared visible/schema FAQ", async () => {
     const pricing = await readFile(new URL("../components/pricing-section.tsx", import.meta.url), "utf8");
-    expect(pricing).toContain("Up to 500 follower rows");
-    expect(pricing).toContain("Export up to 500 Instagram follower records");
+    expect(pricing).toContain("50 Export Credits — Export up to 500 rows");
+    expect(pricing).toContain("Start with 50 Export Credits (500 follower rows)");
     const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
-    expect(faq?.answer).toContain("up to 500 follower rows");
+    expect(faq?.answer).toContain("50 Export Credits (up to 500 follower rows)");
     const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
     expect(schema?.mainEntity?.find((item) => item.name === faq?.question)?.acceptedAnswer.text).toBe(faq?.answer);
   });

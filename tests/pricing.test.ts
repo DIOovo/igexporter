@@ -13,13 +13,13 @@ import { homepageStructuredData } from "@/lib/structured-data";
 describe("production pricing configuration", () => {
   it("publishes current public pricing in the FAQ and identical FAQPage answers", () => {
     const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
-    expect(faq?.answer).toContain("up to 500 follower rows and no payment");
-    expect(faq?.answer).toContain("Starter Export Pack is $19 for up to 3,000 follower rows");
-    expect(faq?.answer).toContain("Advanced Export Pack is $39 for up to 8,000 follower rows");
-    expect(faq?.answer).toContain("Scale is $149 for up to 50,000 follower rows");
+    expect(faq?.answer).toContain("Free includes 50 Export Credits (up to 500 follower rows)");
+    expect(faq?.answer).toContain("Starter Export Pack is $19 for 300 Export Credits (up to 3,000 follower rows)");
+    expect(faq?.answer).toContain("Advanced Export Pack is $39 for 800 Export Credits (up to 8,000 follower rows)");
+    expect(faq?.answer).toContain("Scale is $149 for 5,000 Export Credits (up to 50,000 follower rows)");
     expect(faq?.answer).toContain("one-time payments");
     expect(faq?.answer).toContain("valid for 12 months from purchase");
-    expect(faq?.answer).toContain("Pro Monthly is a monthly subscription at $49/month with 25,000 follower rows per month");
+    expect(faq?.answer).toContain("Pro Monthly is a monthly subscription at $49/month with 2,500 Export Credits (up to 25,000 follower rows) per month");
     const schemas = homepageStructuredData["@graph"].filter((item) => item["@type"] === "FAQPage");
     expect(schemas).toHaveLength(1);
     expect(schemas[0].mainEntity).toEqual(faqItems.map((item) => ({
@@ -66,9 +66,10 @@ describe("production pricing configuration", () => {
       "utf8",
     );
     expect(source).toContain(
-      "Rows are deducted only when follower records are successfully exported.",
+      "Export Credits are used only when follower records are successfully exported",
     );
-    expect(source).toContain("unavailable rows are not deducted");
+    expect(source).toContain("rows that cannot");
+    expect(source).toContain("do not use your Credits");
   });
 
   it("gives homepage visitors a lightweight Tracking price cue near the all-plans link", async () => {

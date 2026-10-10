@@ -13,6 +13,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { capacityToTrackingCredits, formatCredits } from "@/lib/credits";
 import { normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { TURNSTILE_UNFOLLOWER_TRACKER_ACTION } from "@/lib/security/turnstile-shared";
 import type { PublicUnfollowerSnapshot } from "@/lib/unfollower-tracker/types";
@@ -231,14 +232,14 @@ export function UnfollowerTracker() {
   }
   return (
     <div className="w-full">
-      <form onSubmit={submit} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_18px_60px_var(--shadow)] sm:p-6">
+      <form onSubmit={submit} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_var(--shadow)] sm:p-6">
         <label htmlFor="unfollower-handle" className="sr-only">Instagram username</label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <InstagramLogo aria-hidden size={21} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input id="unfollower-handle" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Enter an Instagram username" className="focus-ring h-12 w-full rounded-full border border-[var(--line)] bg-[var(--background)] pl-12 pr-4 outline-none" />
+            <input id="unfollower-handle" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Enter an Instagram username" className="focus-ring h-12 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] pl-12 pr-4 outline-none" />
           </div>
-          <button disabled={busy || !turnstileToken} className="focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
+          <button disabled={busy || !turnstileToken} className="focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
             {busy ? <SpinnerGap aria-hidden className="animate-spin" /> : <UserMinus aria-hidden />}
             {busy ? "Creating snapshot…" : "Track Unfollowers"}
           </button>
@@ -261,6 +262,12 @@ export function UnfollowerTracker() {
         <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-left"><p className="font-semibold">Private accounts aren&apos;t supported.</p><p className="mt-2 text-sm leading-6 text-[var(--muted)]">@{privateHandle}&apos;s follower list is not publicly available, so no follower traversal was started.</p></div>
       )}
 
+      {trackingStatus && trackingStatus.capacityLimit > 0 && (
+        <p className="mt-4 text-sm tabular-nums text-[var(--muted)]">
+          Tracking Credits: {formatCredits(capacityToTrackingCredits(trackingStatus.capacityUsed))} of {formatCredits(capacityToTrackingCredits(trackingStatus.capacityLimit))} occupied ({trackingStatus.capacityUsed.toLocaleString()} of {trackingStatus.capacityLimit.toLocaleString()} monitored followers)
+        </p>
+      )}
+
       {trackingStatus?.capacityOverage && (
         <div className="mt-5 rounded-2xl border border-amber-300/50 bg-amber-50 p-5 text-left dark:bg-amber-950/20">
           <p className="font-semibold">Your tracked profiles have grown beyond your current monitoring capacity.</p>
@@ -270,7 +277,7 @@ export function UnfollowerTracker() {
 
       {result && <SnapshotResult result={result} busy={busy} />}
       {result && !busy && (
-        <button type="button" onClick={stopTracking} className="focus-ring mt-4 rounded-full border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)]">
+        <button type="button" onClick={stopTracking} className="focus-ring mt-4 rounded-lg border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)]">
           Stop tracking @{result.handle} across both tools
         </button>
       )}
@@ -296,8 +303,8 @@ function SnapshotResult({ result, busy }: { result: PublicUnfollowerSnapshot; bu
   }
   return (
     <div className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left sm:p-7">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-medium text-[var(--muted)]">@{result.handle}</p><h2 className="mt-1 text-2xl font-semibold">{result.unfollowerCount?.toLocaleString()} accounts unfollowed since your previous snapshot</h2><p className="mt-2 text-sm text-[var(--muted)]">Compared {formatDate(result.previousCapturedAt)} with {formatDate(result.capturedAt)}</p></div>{result.csvAvailable && <a href={`/api/unfollower-tracker/jobs/${encodeURIComponent(result.id)}/download`} className="focus-ring inline-flex items-center justify-center gap-2 rounded-full border border-[var(--line)] px-5 py-3 text-sm font-semibold"><DownloadSimple aria-hidden />Download CSV</a>}</div>
-      {result.unfollowers.length > 0 ? <div className="mt-6 divide-y divide-[var(--line)] border-y border-[var(--line)]">{result.unfollowers.slice(0, 100).map((row) => <div key={row.instagramUserId} className="flex items-center justify-between gap-4 py-4"><div><p className="font-semibold">@{row.username}</p>{row.fullName && <p className="text-sm text-[var(--muted)]">{row.fullName}</p>}</div><span className="text-xs font-medium text-[var(--muted)]">No longer in snapshot</span></div>)}</div> : <div className="mt-6 rounded-xl bg-[var(--accent-soft)] p-5"><p className="font-semibold">No identities disappeared between these complete snapshots.</p></div>}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-medium text-[var(--muted)]">@{result.handle}</p><h2 className="mt-1 text-2xl font-semibold">{result.unfollowerCount?.toLocaleString()} accounts unfollowed since your previous snapshot</h2><p className="mt-2 text-sm text-[var(--muted)]">Compared {formatDate(result.previousCapturedAt)} with {formatDate(result.capturedAt)}</p></div>{result.csvAvailable && <a href={`/api/unfollower-tracker/jobs/${encodeURIComponent(result.id)}/download`} className="focus-ring inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-5 py-3 text-sm font-semibold"><DownloadSimple aria-hidden />Download CSV</a>}</div>
+      {result.unfollowers.length > 0 ? <div className="mt-6 divide-y divide-[var(--line)] border-y border-[var(--line)]">{result.unfollowers.slice(0, 100).map((row) => <div key={row.instagramUserId} className="flex items-center justify-between gap-4 py-4"><div><p className="font-semibold">@{row.username}</p>{row.fullName && <p className="text-sm text-[var(--muted)]">{row.fullName}</p>}</div><span className="text-xs font-medium text-[var(--muted)]">No longer in snapshot</span></div>)}</div> : <div className="mt-6 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-5"><p className="font-semibold">No identities disappeared between these complete snapshots.</p></div>}
       {result.nextRefreshAt && <p className="mt-5 flex items-center gap-2 text-xs text-[var(--muted)]"><ArrowClockwise aria-hidden />Next follower-list refresh available {formatDate(result.nextRefreshAt)}.</p>}
     </div>
   );

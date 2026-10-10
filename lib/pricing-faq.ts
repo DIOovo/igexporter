@@ -5,11 +5,11 @@ export const pricingFaqItems = [
   },
   {
     question: "Is there a free plan?",
-    answer: "Yes. Export includes up to 500 follower rows at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
+    answer: "Yes. Export includes 50 Export Credits (up to 500 follower rows) at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
   },
   {
     question: "How is Tracking capacity calculated?",
-    answer: "One Tracking plan covers both Follower Tracker and Unfollower Tracker. Capacity is shared across both tools and equals the sum of the current follower counts for your unique active tracked profiles. Rechecking the same profile, or using it in both tools, does not consume the capacity a second time.",
+    answer: "One Tracking plan covers both Follower Tracker and Unfollower Tracker. Your Tracking Credits are shared across both tools and equal the sum of the current follower counts for your unique active tracked profiles (1 Credit per 10 followers). Rechecking the same profile, or using it in both tools, does not occupy the capacity a second time. Tracking Credits are released when you stop tracking a profile.",
   },
   {
     question: "How often can I check a profile?",
@@ -21,11 +21,11 @@ export const pricingFaqItems = [
   },
   {
     question: "Can I export CSV files?",
-    answer: "Yes. Export plans create follower-list CSV files. Paid Tracking plans can create CSV files for available identity-level unfollower results. Export rows and Tracking capacity are separate entitlements.",
+    answer: "Yes. Export plans create follower-list CSV files. Paid Tracking plans can create CSV files for available identity-level unfollower results. Export Credits and Tracking Credits are separate entitlements and cannot be exchanged.",
   },
   {
     question: "Do capacities roll over?",
-    answer: "Tracking capacity is not a monthly pool of consumable rows, so rollover does not apply. It represents the combined follower count of active tracked profiles. Export packs and monthly Export allowances follow the terms shown on their plan cards.",
+    answer: "Tracking Credits are not a monthly pool of consumable rows, so rollover does not apply. They represent the combined follower count of active tracked profiles and are released when you stop tracking. Export Credits follow the terms shown on their plan cards.",
   },
   {
     question: "Do I need my Instagram password?",

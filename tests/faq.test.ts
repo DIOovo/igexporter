@@ -58,7 +58,7 @@ describe("homepage FAQ", () => {
 
   it("includes the follower-count explanation once with identical schema text", () => {
     const question = "Why does my export contain fewer followers than the number shown on Instagram?";
-    const answer = "Instagram may limit follower-list visibility for some profiles. In these cases, third-party services may only be able to access part of the list. IG Follower Export Tool exports the follower data available to our service, up to your plan limit, and only successfully exported unique rows count against your allowance.";
+    const answer = "Instagram may limit follower-list visibility for some profiles. In these cases, third-party services may only be able to access part of the list. IG Follower Export Tool exports the follower data available to our service, up to your plan limit, and only successfully exported unique rows use your Export Credits.";
     expect(faqItems.filter((item) => item.question === question)).toEqual([{ question, answer }]);
     const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
     expect(schema?.mainEntity?.filter((item) => item.name === question)).toEqual([

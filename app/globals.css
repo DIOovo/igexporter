@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f6f3;
-  --surface: #fbfcfa;
-  --surface-strong: #e8ece8;
+  --background: #f6f7f6;
+  --surface: #ffffff;
+  --surface-strong: #eef0ef;
   --text: #16201b;
-  --muted: #526058;
-  --line: #cdd5cf;
+  --muted: #5b6560;
+  --line: #e2e6e3;
   --accent: #176b4d;
   --accent-strong: #0f5039;
-  --accent-soft: #dcebe3;
+  --accent-soft: #e4efe9;
   --danger: #a43f3f;
   --danger-soft: #f8e5e3;
-  --shadow: rgba(27, 64, 46, 0.12);
+  --shadow: rgba(23, 42, 33, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {

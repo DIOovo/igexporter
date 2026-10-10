@@ -51,21 +51,26 @@ export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
           <Rows aria-hidden size={22} weight="duotone" className="shrink-0 text-[var(--accent)]" />
           <div className="min-w-0">
             <h2 id="export-credits-heading" className="text-sm font-semibold text-[var(--text)]">
-              Export Allowance
+              Export Credits
             </h2>
             {presentation ? (
-              <p className="mt-0.5 text-sm tabular-nums text-[var(--muted)]">
-                {presentation.rowsLabel}
-              </p>
+              <div className="mt-0.5">
+                <p className="text-sm font-semibold tabular-nums text-[var(--text)]">
+                  {presentation.creditsLabel}
+                </p>
+                <p className="text-xs tabular-nums text-[var(--muted)]">
+                  {presentation.rowsLabel}
+                </p>
+              </div>
             ) : unavailable ? (
               <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
                 <WarningCircle aria-hidden size={16} className="shrink-0" />
-                Allowance temporarily unavailable
+                Balance temporarily unavailable
               </p>
             ) : (
               <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--muted)]">
                 <SpinnerGap aria-hidden size={16} className="shrink-0 animate-spin" />
-                Checking available rows
+                Checking Export Credits balance
               </p>
             )}
           </div>

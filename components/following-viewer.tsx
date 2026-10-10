@@ -10,6 +10,7 @@ import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
+import { formatCredits, rowsToExportCredits } from "@/lib/credits";
 import type { FollowingViewerPublicResult } from "@/lib/following-viewer/types";
 import { normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { isProPlan } from "@/lib/pricing";
@@ -29,7 +30,7 @@ function event(name: string, properties?: Record<string, string | number | boole
 
 function errorMessage(code?: string) {
   if (code === "PRIVATE_ACCOUNT") return "This following list isn't publicly available. Following Viewer only supports public Instagram accounts.";
-  if (code === "ALLOWANCE_EXHAUSTED") return "No website rows remain. Choose a plan to continue.";
+  if (code === "ALLOWANCE_EXHAUSTED") return "No Export Credits remain. Choose a plan to continue.";
   if (code === "BOT_VERIFICATION_REQUIRED" || code === "BOT_VERIFICATION_FAILED") return "Complete a new verification and try again.";
   if (code === "ACCOUNT_NOT_FOUND" || code === "INVALID_USERNAME") return "Enter a valid public Instagram username.";
   if (code === "EXPORT_JOB_BUSY") return "Today’s list is being updated. Wait a moment and try again.";
@@ -155,7 +156,7 @@ export function FollowingViewer() {
   }
 
   return (
-    <div className="w-full rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left shadow-[0_20px_55px_var(--shadow)] sm:p-7">
+    <div className="w-full rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left shadow-[0_1px_2px_var(--shadow)] sm:p-7">
       <form onSubmit={checkProfile}>
         <label htmlFor="following-handle" className="text-sm font-semibold">Instagram username</label>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row">
@@ -163,7 +164,7 @@ export function FollowingViewer() {
             <span aria-hidden className="text-[var(--muted)]">@</span>
             <input id="following-handle" value={input} onChange={(e) => changeInput(e.target.value)} placeholder="Enter an Instagram username" autoComplete="off" className="min-w-0 flex-1 bg-transparent px-2 py-3 outline-none" />
           </div>
-          <button type="submit" disabled={!token || phase === "checking"} className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
+          <button type="submit" disabled={!token || phase === "checking"} className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
             {phase === "checking" ? <SpinnerGap aria-hidden className="animate-spin" /> : <ArrowRight aria-hidden />}
             View Following
           </button>
@@ -184,25 +185,25 @@ export function FollowingViewer() {
         <div className="mt-6 border-t border-[var(--line)] pt-6">
           <div className="flex items-center gap-3">
             {result.profile.avatarUrl && <Image unoptimized src={result.profile.avatarUrl} alt="" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />}
-            <div className="min-w-0"><p className="truncate font-semibold">@{result.profile.username}</p><p className="text-sm text-[var(--muted)]">Following <span className="font-semibold text-[var(--text)]">{result.profile.followingCount.toLocaleString()}</span></p><p className="text-sm text-[var(--muted)]">Available row allowance · {(result.rowsUnlocked + result.remainingRows).toLocaleString()} rows</p></div>
+            <div className="min-w-0"><p className="truncate font-semibold">@{result.profile.username}</p><p className="text-sm text-[var(--muted)]">Following <span className="font-semibold text-[var(--text)]">{result.profile.followingCount.toLocaleString()}</span></p><p className="text-sm text-[var(--muted)]">Available allowance · {formatCredits(rowsToExportCredits(result.rowsUnlocked + result.remainingRows))} Export Credits ({(result.rowsUnlocked + result.remainingRows).toLocaleString()} rows)</p></div>
           </div>
-          {phase === "ready" && <button type="button" onClick={startList} className="focus-ring mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]"><CheckCircle aria-hidden />View Following List</button>}
+          {phase === "ready" && <button type="button" onClick={startList} className="focus-ring mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]"><CheckCircle aria-hidden />View Following List</button>}
         </div>
       )}
 
       {rows.length > 0 && (
         <div className="mt-6">
-          <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-semibold">Instagram Following List</h2><p className="text-sm text-[var(--muted)]">Showing {result?.rowsUnlocked.toLocaleString()} of {result?.profile.followingCount.toLocaleString()} · Updated today</p></div>{result?.csvAvailable && <a href={`/api/instagram/following-viewer/csv?handle=${encodeURIComponent(handle)}`} onClick={() => event("following_viewer_csv_download", { rows: result.rowsUnlocked })} className="focus-ring inline-flex items-center gap-2 rounded-full border border-[var(--line)] px-4 py-2 text-sm font-semibold"><DownloadSimple aria-hidden />Download CSV</a>}</div>
+          <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-lg font-semibold">Instagram Following List</h2><p className="text-sm text-[var(--muted)]">Showing {result?.rowsUnlocked.toLocaleString()} of {result?.profile.followingCount.toLocaleString()} · Updated today</p></div>{result?.csvAvailable && <a href={`/api/instagram/following-viewer/csv?handle=${encodeURIComponent(handle)}`} onClick={() => event("following_viewer_csv_download", { rows: result.rowsUnlocked })} className="focus-ring inline-flex items-center gap-2 rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold"><DownloadSimple aria-hidden />Download CSV</a>}</div>
           <div className="mt-4 overflow-hidden rounded-xl border border-[var(--line)]">
             <ul className="divide-y divide-[var(--line)]">
               {rows.map((row) => <li key={row.username} className="flex items-center justify-between gap-4 px-4 py-3"><div className="min-w-0"><p className="truncate font-medium">@{row.username}</p>{row.fullName && <p className="truncate text-sm text-[var(--muted)]">{row.fullName}</p>}</div><a href={row.profileUrl} target="_blank" rel="noreferrer" className="focus-ring shrink-0 text-sm font-semibold text-[var(--accent)]">Open profile</a></li>)}
             </ul>
           </div>
-          {result?.canLoadMore && <button type="button" onClick={loadMore} disabled={phase === "loading"} className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--line)] px-5 py-3 font-semibold disabled:opacity-50">{phase === "loading" && <SpinnerGap aria-hidden className="animate-spin" />}Load more</button>}
-          {!result?.csvAvailable && <div className="mt-5 rounded-xl bg-[var(--accent-soft)] p-4"><p className="font-semibold">View more with Pro</p><p className="mt-1 text-sm text-[var(--muted)]">Pro includes 25,000 rows per month and repeat views.</p><div className="mt-4" onClickCapture={() => event("following_viewer_upgrade_click", { plan: "pro_49" })}><PricingCheckoutButton plan="pro_49" label="Upgrade to Pro — $49/month" emphasized /></div></div>}
+          {result?.canLoadMore && <button type="button" onClick={loadMore} disabled={phase === "loading"} className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--line)] px-5 py-3 font-semibold disabled:opacity-50">{phase === "loading" && <SpinnerGap aria-hidden className="animate-spin" />}Load more</button>}
+          {!result?.csvAvailable && <div className="mt-5 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] p-4"><p className="font-semibold">View more with Pro</p><p className="mt-1 text-sm text-[var(--muted)]">Pro includes 2,500 Export Credits per month (25,000 rows) and repeat views.</p><div className="mt-4" onClickCapture={() => event("following_viewer_upgrade_click", { plan: "pro_49" })}><PricingCheckoutButton plan="pro_49" label="Upgrade to Pro — $49/month" emphasized /></div></div>}
         </div>
       )}
-      {result && phase === "shown" && rows.length === 0 && <div className="mt-6 rounded-xl border border-[var(--line)] p-4 text-sm text-[var(--muted)]">No following rows are available with the current row allowance.</div>}
+      {result && phase === "shown" && rows.length === 0 && <div className="mt-6 rounded-xl border border-[var(--line)] p-4 text-sm text-[var(--muted)]">No following rows are available with your current Export Credits.</div>}
       <p className="mt-5 text-center text-xs leading-5 text-[var(--muted)]">Public profiles only. No Instagram login required.</p>
     </div>
   );
@@ -216,7 +217,7 @@ export function FollowingViewerFinalCta() {
       .then((payload: { plan?: unknown } | null) => setPro(isProPlan(payload?.plan)))
       .catch(() => undefined);
   }, []);
-  return <div><div className="flex flex-col justify-center gap-3 sm:flex-row">{pro ? <><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">View another public account</a><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-6 py-3 font-semibold">Download CSV</a></> : <><Link href="/pricing#export-pricing" onClick={() => event("following_viewer_upgrade_click", { plan: "pro_49" })} className="focus-ring inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">Upgrade to Pro — $49/month</Link><a href="#following-viewer-tool" className="focus-ring inline-flex items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] px-6 py-3 font-semibold">Try it free</a></>}</div></div>;
+  return <div><div className="flex flex-col justify-center gap-3 sm:flex-row">{pro ? <><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white dark:text-[#101512]">View another public account</a><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold">Download CSV</a></> : <><Link href="/pricing#export-pricing" onClick={() => event("following_viewer_upgrade_click", { plan: "pro_49" })} className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white dark:text-[#101512]">Upgrade to Pro — $49/month</Link><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold">Try it free</a></>}</div></div>;
 }
 
 export function FollowingViewerUpgradeButton() {

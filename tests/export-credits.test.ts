@@ -10,32 +10,37 @@ import {
 describe("Export Credits", () => {
   it("shows the anonymous Free allowance", () => {
     expect(getExportCreditsPresentation({ plan: "free", remainingRows: 500 })).toEqual({
-      rowsLabel: "500 free rows available",
+      creditsLabel: "50 Export Credits available",
+      rowsLabel: "Free allowance · up to 500 follower rows",
       planLabel: null,
     });
   });
 
-  it("shows the actual remaining allowance after 400 rows have been used", () => {
-    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 100 }).rowsLabel)
-      .toBe("100 free rows available");
+  it("shows fractional Credits after partial usage", () => {
+    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 125 }).creditsLabel)
+      .toBe("12.5 Export Credits available");
+    expect(getExportCreditsPresentation({ plan: "free", remainingRows: 100 }).creditsLabel)
+      .toBe("10 Export Credits available");
   });
 
-  it("shows paid remaining rows with the customer-facing plan name", () => {
+  it("shows paid remaining Credits with the customer-facing plan name", () => {
     expect(getExportCreditsPresentation({ plan: "starter", remainingRows: 3_000 })).toEqual({
-      rowsLabel: "3,000 rows available",
+      creditsLabel: "300 Export Credits available",
+      rowsLabel: "Up to 3,000 follower rows",
       planLabel: "Starter Plan",
     });
     expect(getExportCreditsPresentation({ plan: "scale", remainingRows: 8_000 }).planLabel)
       .toBe("Advanced Plan");
-    expect(getExportCreditsPresentation({ plan: "scale_pack", remainingRows: 50_000 }).planLabel)
-      .toBe("Scale");
+    expect(getExportCreditsPresentation({ plan: "scale_pack", remainingRows: 50_000 }).creditsLabel)
+      .toBe("5,000 Export Credits available");
     expect(getExportCreditsPresentation({ plan: "subscription", remainingRows: 8_000 }).planLabel)
       .toBe("Pro Monthly");
   });
 
   it("uses a clear exhausted state", () => {
     expect(getExportCreditsPresentation({ plan: "starter", remainingRows: 0 })).toEqual({
-      rowsLabel: "No rows remaining",
+      creditsLabel: "No Export Credits remaining",
+      rowsLabel: "0 follower rows remaining",
       planLabel: "Starter Plan",
     });
   });

@@ -422,14 +422,14 @@ export function FollowerTracker() {
               autoComplete="off"
               spellCheck={false}
               aria-describedby="tracker-help tracker-error"
-              className="focus-ring h-13 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-12 pr-4 text-base text-[var(--text)] shadow-[0_8px_28px_var(--shadow)] placeholder:text-[var(--muted)]"
+              className="focus-ring h-13 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-12 pr-4 text-base text-[var(--text)] shadow-[0_2px_10px_var(--shadow)] placeholder:text-[var(--muted)]"
               disabled={busy}
             />
           </div>
           <button
             type="submit"
             disabled={busy}
-            className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
+            className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
           >
             <MagnifyingGlass aria-hidden size={19} weight="bold" />
             {busy ? "Tracking" : "Track Followers"}
@@ -500,7 +500,7 @@ export function FollowerTracker() {
           <button
             type="button"
             onClick={handleUpgradeClick}
-            className="focus-ring mt-5 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
+            className="focus-ring mt-5 inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
           >
             View Tracking plans — from {trackingPlans.tracking_weekly.priceLabel}
             <ArrowRight aria-hidden size={18} weight="bold" />
@@ -583,7 +583,7 @@ export function FollowerTracker() {
                 <button
                   type="button"
                   onClick={handleExportCsv}
-                  className="focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
+                  className="focus-ring inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
                 >
                   <DownloadSimple aria-hidden size={16} weight="bold" />
                   Export CSV
@@ -627,14 +627,14 @@ export function FollowerTracker() {
               </div>
             )}
             {!result.isPro && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--accent-soft)] px-4 py-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--surface-strong)] px-4 py-3">
                 <p className="text-sm font-medium text-[var(--accent-strong)] dark:text-[var(--accent)]">
                   CSV snapshot export requires a paid Tracking plan.
                 </p>
                 <button
                   type="button"
                   onClick={handleUpgradeClick}
-                  className="focus-ring inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] dark:text-[#101512]"
+                  className="focus-ring inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] dark:text-[#101512]"
                 >
                   View Tracking plans
                   <ArrowRight aria-hidden size={16} weight="bold" />
@@ -647,7 +647,7 @@ export function FollowerTracker() {
             <button
               type="button"
               onClick={resetResult}
-              className="focus-ring inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
+              className="focus-ring inline-flex items-center gap-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-5 py-2.5 text-sm font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
             >
               Track another account
             </button>

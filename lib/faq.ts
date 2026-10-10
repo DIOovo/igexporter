@@ -1,3 +1,4 @@
+import { formatCredits, rowsToExportCredits } from "@/lib/credits";
 import { paidPlans } from "@/lib/pricing";
 
 export const featuredFaqItems = [
@@ -29,7 +30,7 @@ export const featuredFaqItems = [
   {
     question: "Is this IG Follower Export Tool free?",
     answer:
-      `Yes. The Free plan includes up to 500 follower rows and no payment. The ${paidPlans.starter.name} is ${paidPlans.starter.priceLabel} for up to ${paidPlans.starter.rows.toLocaleString("en-US")} follower rows, the ${paidPlans.scale.name} is ${paidPlans.scale.priceLabel} for up to ${paidPlans.scale.rows.toLocaleString("en-US")} follower rows, and ${paidPlans.scale_pack.name} is ${paidPlans.scale_pack.priceLabel} for up to ${paidPlans.scale_pack.rows.toLocaleString("en-US")} follower rows. These are one-time payments. Scale rows are valid for 12 months from purchase. ${paidPlans.pro_49.name} is a monthly subscription at ${paidPlans.pro_49.priceLabel} with ${paidPlans.pro_49.rows.toLocaleString("en-US")} follower rows per month. Completed CSV files stay available for download for 24 hours. Before follower pages are requested, the site shows an export estimate.`,
+      `Yes. Free includes 50 Export Credits (up to 500 follower rows). The ${paidPlans.starter.name} is ${paidPlans.starter.priceLabel} for ${formatCredits(rowsToExportCredits(paidPlans.starter.rows))} Export Credits (up to ${paidPlans.starter.rows.toLocaleString("en-US")} follower rows), the ${paidPlans.scale.name} is ${paidPlans.scale.priceLabel} for ${formatCredits(rowsToExportCredits(paidPlans.scale.rows))} Export Credits (up to ${paidPlans.scale.rows.toLocaleString("en-US")} follower rows), and ${paidPlans.scale_pack.name} is ${paidPlans.scale_pack.priceLabel} for ${formatCredits(rowsToExportCredits(paidPlans.scale_pack.rows))} Export Credits (up to ${paidPlans.scale_pack.rows.toLocaleString("en-US")} follower rows). These are one-time payments. Scale Export Credits are valid for 12 months from purchase. ${paidPlans.pro_49.name} is a monthly subscription at ${paidPlans.pro_49.priceLabel} with ${formatCredits(rowsToExportCredits(paidPlans.pro_49.rows))} Export Credits (up to ${paidPlans.pro_49.rows.toLocaleString("en-US")} follower rows) per month. Completed CSV files stay available for download for 24 hours. Before follower pages are requested, the site shows an export estimate.`,
   },
 ] as const;
 
@@ -73,7 +74,7 @@ export const faqItems = [
   {
     question: "Why does my export contain fewer followers than the number shown on Instagram?",
     answer:
-      "Instagram may limit follower-list visibility for some profiles. In these cases, third-party services may only be able to access part of the list. IG Follower Export Tool exports the follower data available to our service, up to your plan limit, and only successfully exported unique rows count against your allowance.",
+      "Instagram may limit follower-list visibility for some profiles. In these cases, third-party services may only be able to access part of the list. IG Follower Export Tool exports the follower data available to our service, up to your plan limit, and only successfully exported unique rows use your Export Credits.",
   },
   {
     question: "How do you remember my purchases without an account?",

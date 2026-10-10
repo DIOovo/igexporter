@@ -92,7 +92,7 @@ export function PricingCheckoutButton({
         onClick={handleCheckout}
         disabled={loading || unavailable}
         aria-describedby={errorMessage ? `${plan}-checkout-error` : undefined}
-        className={`focus-ring inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-3 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${emphasized
+        className={`focus-ring inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${emphasized
           ? "bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] dark:text-[#101512]"
           : subtle
             ? "border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-strong)]"

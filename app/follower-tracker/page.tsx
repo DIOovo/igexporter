@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import {
   ChartLineUp,
+  CaretDown,
   DownloadSimple,
   LockSimple,
   MagnifyingGlass,
@@ -16,7 +17,7 @@ import { FollowerTracker } from "@/components/follower-tracker";
 import { FollowerTrackerCta } from "@/components/follower-tracker-cta";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteLogo } from "@/components/site-logo";
+import { SiteHeader } from "@/components/site-header";
 import {
   followerTrackerFaqItems,
   followerTrackerPageMeta,
@@ -80,18 +81,11 @@ export default function FollowerTrackerPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(followerTrackerStructuredData) }}
       />
 
-      <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <SiteLogo />
-        <nav aria-label="Site navigation" className="flex items-center gap-5 text-sm font-medium text-[var(--muted)]">
-          <Link href="/" className="focus-ring transition hover:text-[var(--text)]">
-            Export Instagram Followers to CSV
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20">
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.045em] sm:text-5xl">
+          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
             Instagram Follower Tracker
           </h1>
           <p className="mt-5 text-base leading-7 text-[var(--muted)] sm:text-lg">
@@ -103,17 +97,22 @@ export default function FollowerTrackerPage() {
         </div>
       </section>
 
-      <section aria-labelledby="how-heading" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <section aria-labelledby="how-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <h2 id="how-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">How it works</h2>
         </div>
-        <ol className="mt-10 grid gap-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] md:grid-cols-3">
+        <ol className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
           {steps.map((step, index) => {
             const Icon = step.icon;
             return (
-              <li key={step.title} className={`p-6 sm:p-8 ${index > 0 ? "border-t border-[var(--line)] md:border-l md:border-t-0" : ""}`}>
-                <Icon aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
-                <h3 className="mt-5 text-xl font-semibold">{step.title}</h3>
+              <li key={step.title} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="grid size-10 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-semibold tabular-nums text-[var(--accent)]">
+                    {`0${index + 1}`}
+                  </span>
+                  <Icon aria-hidden size={24} weight="duotone" className="text-[var(--accent)]" />
+                </div>
+                <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{step.body}</p>
               </li>
             );
@@ -121,16 +120,16 @@ export default function FollowerTrackerPage() {
         </ol>
       </section>
 
-      <section aria-labelledby="features-heading" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <section aria-labelledby="features-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <h2 id="features-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Built for follower-count tracking</h2>
         </div>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
           {features.map((feature) => {
             const Icon = feature.icon;
             return (
               <article key={feature.title} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
-                <Icon aria-hidden size={28} weight="duotone" className="text-[var(--accent)]" />
+                <Icon aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
                 <h3 className="mt-5 text-lg font-semibold">{feature.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{feature.body}</p>
               </article>
@@ -139,14 +138,14 @@ export default function FollowerTrackerPage() {
         </div>
       </section>
 
-      <section aria-labelledby="comparison-heading" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <section aria-labelledby="comparison-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <h2 id="comparison-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
             Browser-based tracking without Instagram login
           </h2>
         </div>
         <div className="mt-10 overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
-          <table className="w-full text-left text-sm">
+          <table className="w-full min-w-[42rem] text-left text-sm">
             <thead>
               <tr className="border-b border-[var(--line)]">
                 <th scope="col" className="px-5 py-4 font-semibold text-[var(--text)]">Feature</th>
@@ -169,50 +168,53 @@ export default function FollowerTrackerPage() {
 
       <TrackingPricingSection freeHref="#follower-tracker-handle" heading="Choose a Tracking plan" />
 
-      <section aria-labelledby="why-heading" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <section aria-labelledby="why-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <h2 id="why-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Why choose us</h2>
         </div>
-        <div className="mt-10 grid gap-12 sm:grid-cols-2">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 md:gap-5">
           {whyChoose.map((item) => {
             const Icon = item.icon;
             return (
-              <div key={item.title}>
-                <Icon aria-hidden size={34} weight="duotone" className="text-[var(--accent)]" />
-                <h3 className="mt-5 text-2xl font-semibold tracking-tight">{item.title}</h3>
-                <p className="mt-4 max-w-lg leading-7 text-[var(--muted)]">{item.body}</p>
+              <div key={item.title} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
+                <Icon aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
+                <h3 className="mt-5 text-lg font-semibold">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{item.body}</p>
               </div>
             );
           })}
         </div>
       </section>
 
-      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Instagram follower tracker FAQ</h2>
-        <div className="mt-8 space-y-3">
-          {followerTrackerFaqItems.map((faq) => (
-            <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
-              <summary className="focus-ring cursor-pointer list-none marker:hidden">
-                <h2 className="pr-8 text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
-              </summary>
-              <p className="mt-3 max-w-3xl leading-7 text-[var(--muted)]">{faq.answer}</p>
-            </details>
-          ))}
+      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="max-w-4xl">
+          <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Instagram follower tracker FAQ</h2>
+          <div className="mt-8 space-y-3">
+            {followerTrackerFaqItems.map((faq) => (
+              <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+                <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 marker:hidden">
+                  <h2 className="text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
+                  <CaretDown aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--muted)] transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="mt-3 max-w-3xl whitespace-pre-line leading-7 text-[var(--muted)]">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="unfollowers-heading" className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
-        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-8 text-center sm:px-10">
+      <section aria-labelledby="unfollowers-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
+        <div className="mx-auto max-w-4xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-10 text-center sm:px-10">
           <h2 id="unfollowers-heading" className="text-2xl font-semibold tracking-tight">Unfollower Tracker</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">
             Compare complete follower-list snapshots to identify which stable account identities disappeared between checks.
           </p>
-          <Link href="/unfollower-tracker" className="focus-ring mt-5 inline-flex rounded-full border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--accent)]">Open Unfollower Tracker</Link>
+          <Link href="/unfollower-tracker" className="focus-ring mt-5 inline-flex rounded-xl border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--accent)]">Open Unfollower Tracker</Link>
         </div>
       </section>
 
-      <section aria-labelledby="cta-heading" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="rounded-2xl bg-[var(--accent-soft)] px-6 py-14 text-center sm:px-10 sm:py-20">
+      <section aria-labelledby="cta-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-14 text-center sm:px-10 sm:py-16">
           <h2 id="cta-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Start tracking any public account.</h2>
           <p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--muted)]">
             Enter a username, record a snapshot, and watch the follower count move over time.

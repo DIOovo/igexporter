@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
 import { PricingSection } from "@/components/pricing-section";
 import { RestoreAccess } from "@/components/restore-access";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteLogo } from "@/components/site-logo";
+import { SiteHeader } from "@/components/site-header";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { pricingFaqItems, pricingFaqStructuredData } from "@/lib/pricing-faq";
 import { siteUrl } from "@/lib/site";
@@ -28,22 +29,15 @@ export default function PricingPage() {
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqStructuredData) }} />
-      <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
-        <SiteLogo />
-        <nav aria-label="Site navigation" className="flex items-center gap-4 text-sm font-medium text-[var(--muted)]">
-          <Link href="/" className="focus-ring hover:text-[var(--text)]">Export</Link>
-          <Link href="/follower-tracker" className="focus-ring hover:text-[var(--text)]">Follower Tracker</Link>
-          <Link href="/unfollower-tracker" className="focus-ring hover:text-[var(--text)]">Unfollower Tracker</Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
-      <section className="mx-auto max-w-5xl px-4 pb-12 pt-16 text-center sm:px-6 lg:px-8 lg:pt-24">
+      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-14 text-center sm:px-6 sm:pb-16 lg:px-8 lg:pt-20">
         <p className="text-sm font-semibold text-[var(--accent)]">Export or monitor</p>
-        <h1 className="mt-4 text-5xl font-semibold tracking-[-0.04em] sm:text-6xl">Pricing</h1>
-        <p className="mx-auto mt-6 max-w-3xl text-lg leading-8 text-[var(--muted)]">
+        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl lg:text-6xl">Pricing</h1>
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
           Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. Start free and upgrade when you need more.
         </p>
-        <div className="mx-auto mt-10 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
+        <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
           <a href="#export-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
           <a href="#tracking-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need to watch it change?</span><strong className="mt-2 block text-xl">Choose Tracking</strong></a>
         </div>
@@ -52,7 +46,7 @@ export default function PricingPage() {
       <div id="export-pricing"><PricingSection showAllPlansLink={false} /></div>
       <TrackingPricingSection />
 
-      <section aria-labelledby="compare-products" className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+      <section aria-labelledby="compare-products" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <h2 id="compare-products" className="text-3xl font-semibold tracking-tight sm:text-4xl">Export vs Tracking</h2>
         <div className="mt-8 overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
           <table className="w-full min-w-[42rem] text-left text-sm">
@@ -60,7 +54,7 @@ export default function PricingPage() {
             <tbody className="text-[var(--muted)]">
               {[
                 ["Use case", "One-time follower-list research", "Monitor supported profiles over time"],
-                ["Entitlement unit", "Follower rows", "Active monitored followers"],
+                ["Entitlement unit", "Export Credits (1 Credit per 10 rows)", "Tracking Credits (1 Credit per 10 monitored followers)"],
                 ["Purchase type", "Free, one-time packs, or monthly", "Free count history or paid subscription"],
                 ["Identity-level list", "Follower list", "Paid identity comparison"],
                 ["CSV", "Follower CSV", "Paid unfollower-result CSV"],
@@ -71,11 +65,11 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="bg-[var(--surface-strong)]"><div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><h2 className="text-3xl font-semibold tracking-tight">How capacity works</h2><div className="mt-6 grid gap-5 sm:grid-cols-2"><article className="rounded-2xl bg-[var(--surface)] p-6"><h3 className="text-xl font-semibold">Export uses follower rows</h3><p className="mt-3 leading-7 text-[var(--muted)]">A new follower-list export deducts the rows successfully delivered. Completed CSV files can be downloaded again during their availability window without another row deduction.</p></article><article className="rounded-2xl bg-[var(--surface)] p-6"><h3 className="text-xl font-semibold">Tracking uses monitored followers</h3><p className="mt-3 leading-7 text-[var(--muted)]">The current follower counts of active tracked profiles are added together. Rechecking the same active profile does not reserve that capacity again.</p></article></div></div></section>
+      <section aria-labelledby="capacity-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"><h2 id="capacity-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">How capacity works</h2><div className="mt-10 grid gap-5 sm:grid-cols-2"><article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7"><h3 className="text-lg font-semibold">Export uses Export Credits</h3><p className="mt-3 text-sm leading-6 text-[var(--muted)]">A new follower-list export uses Export Credits only for rows successfully delivered (1 Credit per 10 rows). Completed CSV files can be downloaded again during their availability window without using more Credits.</p></article><article className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7"><h3 className="text-lg font-semibold">Tracking uses Tracking Credits</h3><p className="mt-3 text-sm leading-6 text-[var(--muted)]">Tracking Credits are occupied by the combined current follower counts of your active tracked profiles (1 Credit per 10 followers) and released when you stop tracking a profile. Tracking the same profile in both tracker tools never occupies capacity twice.</p></article></div></section>
 
-      <section id="faq" aria-labelledby="pricing-faq" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24"><h2 id="pricing-faq" className="text-3xl font-semibold tracking-tight">Pricing FAQ</h2><div className="mt-8 space-y-3">{pricingFaqItems.map((item) => <details key={item.question} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5"><summary className="focus-ring cursor-pointer list-none font-semibold">{item.question}</summary><p className="mt-3 leading-7 text-[var(--muted)]">{item.answer}</p></details>)}</div></section>
+      <section id="faq" aria-labelledby="pricing-faq" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"><div className="mx-auto max-w-4xl"><h2 id="pricing-faq" className="text-3xl font-semibold tracking-tight sm:text-4xl">Pricing FAQ</h2><div className="mt-8 space-y-3">{pricingFaqItems.map((item) => <details key={item.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6"><summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 font-semibold marker:hidden"><span>{item.question}</span><CaretDown aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--muted)] transition-transform duration-200 group-open:rotate-180" /></summary><p className="mt-3 leading-7 text-[var(--muted)]">{item.answer}</p></details>)}</div></div></section>
 
-      <section className="mx-auto max-w-4xl px-4 pb-20 text-center sm:px-6 lg:px-8"><div className="rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-8 sm:p-12"><h2 className="text-3xl font-semibold">Start with the product that fits the job</h2><p className="mx-auto mt-4 max-w-2xl leading-7 text-[var(--muted)]">Use Export when you need a list. Use Tracking when you need to understand change over time.</p><div className="mt-7 flex flex-wrap justify-center gap-3"><Link href="/#instagram-handle" className="focus-ring rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white dark:text-[#101512]">Start an export</Link><Link href="/follower-tracker#follower-tracker-handle" className="focus-ring rounded-full border border-[var(--line)] px-6 py-3 font-semibold">Start free tracking</Link></div><p className="mt-6 text-sm text-[var(--muted)]">Secure checkout through Waffo · Already purchased? <RestoreAccess /></p></div></section>
+      <section className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20"><div className="mx-auto max-w-4xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-8 text-center sm:p-12"><h2 className="text-3xl font-semibold tracking-tight">Start with the product that fits the job</h2><p className="mx-auto mt-4 max-w-2xl leading-7 text-[var(--muted)]">Use Export when you need a list. Use Tracking when you need to understand change over time.</p><div className="mt-7 flex flex-wrap justify-center gap-3"><Link href="/#instagram-handle" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]">Start an export</Link><Link href="/follower-tracker#follower-tracker-handle" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] px-6 font-semibold transition hover:border-[var(--accent)]">Start free tracking</Link></div><p className="mt-6 text-sm text-[var(--muted)]">Secure checkout through Waffo · Already purchased? <RestoreAccess /></p></div></section>
       <SiteFooter />
     </main>
   );

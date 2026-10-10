@@ -19,6 +19,7 @@ import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-no
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import { isProfileResponse, loadLastProfile, saveLastProfile } from "@/lib/client/profile-cache";
+import { formatCredits, rowsToExportCredits } from "@/lib/credits";
 import { toExportView } from "@/lib/export-jobs/view";
 import { useExportController } from "@/lib/export-jobs/use-export-controller";
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
@@ -230,7 +231,7 @@ export function InstagramExporter() {
       : "Start export";
 
   return (
-    <div className="mx-auto mt-7 w-full max-w-2xl">
+    <div className="mx-auto w-full max-w-2xl">
       <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
         <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
           Instagram username
@@ -247,14 +248,14 @@ export function InstagramExporter() {
               autoComplete="off"
               spellCheck={false}
               aria-describedby="handle-help handle-error"
-              className="focus-ring h-13 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-12 pr-4 text-base text-[var(--text)] shadow-[0_8px_28px_var(--shadow)] placeholder:text-[var(--muted)]"
+              className="focus-ring h-13 w-full scroll-mt-24 rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-12 pr-4 text-base text-[var(--text)] shadow-[0_2px_10px_var(--shadow)] placeholder:text-[var(--muted)]"
               disabled={busy}
             />
           </div>
           <button
             type="submit"
             disabled={busy}
-            className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
+            className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
           >
             <MagnifyingGlass aria-hidden size={19} weight="bold" />
             {profilePhase === "loading" ? "Checking profile" : "Try it free"}
@@ -290,7 +291,7 @@ export function InstagramExporter() {
       )}
 
       {profile && estimate && (
-        <section aria-live="polite" className="mt-6 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[0_18px_60px_var(--shadow)]">
+        <section aria-live="polite" className="mt-6 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[0_1px_2px_var(--shadow)]">
           <div className="flex items-start gap-4 p-5 sm:p-6">
             {profile.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -317,16 +318,16 @@ export function InstagramExporter() {
             </div>
             <div className="border-t border-[var(--line)] p-5 sm:border-l sm:border-t-0 sm:p-6">
               <p className="text-sm font-medium text-[var(--muted)]">Estimated export</p>
-              <p className="mt-1 text-xl font-semibold">Up to {numberFormatter.format(estimate.estimatedPages * estimate.estimatedPageSize)} follower rows</p>
+              <p className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(estimate.estimatedPages * estimate.estimatedPageSize))} Export Credits</p>
               <p className="mt-1 text-sm text-[var(--muted)]">
-                Final count depends on data availability and your plan limits.
+                Up to {numberFormatter.format(estimate.estimatedPages * estimate.estimatedPageSize)} follower rows · final count depends on data availability and your plan limits.
               </p>
             </div>
           </div>
 
           <div className="border-t border-[var(--line)] bg-[var(--surface-strong)] p-5 sm:p-6">
             <p className="text-sm leading-6 text-[var(--muted)]">
-              Only successfully exported rows are deducted from your export allowance.
+              Only successfully exported rows use your Export Credits (1 Credit per 10 rows).
             </p>
             {estimate.estimateIsCapped && (
               <p className="mt-2 text-sm font-semibold text-[var(--text)]">This account is larger than the current export limit.</p>
@@ -359,7 +360,7 @@ export function InstagramExporter() {
                   onClick={handleExport}
                   disabled={isExportActive || !turnstileToken}
                   aria-describedby="turnstile-help"
-                  className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
+                  className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
                 >
                   <Export aria-hidden size={20} weight="bold" />
                   {exportButtonLabel}
@@ -386,7 +387,7 @@ export function InstagramExporter() {
               <button
                 type="button"
                 onClick={handleCancel}
-                className="focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:text-[var(--text)]"
+                className="focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:text-[var(--text)]"
               >
                 <X aria-hidden size={16} />
                 Cancel
@@ -403,7 +404,7 @@ export function InstagramExporter() {
       )}
 
       {view.kind === "settled" && view.canDownload && (
-        <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_18px_60px_var(--shadow)] sm:p-6">
+        <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_var(--shadow)] sm:p-6">
           <div className="flex items-start gap-3">
             {view.status === "partial"
               ? <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
@@ -415,11 +416,12 @@ export function InstagramExporter() {
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--line)] pt-5">
             <div><dt className="text-sm text-[var(--muted)]">Followers exported</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(view.progress?.currentRows ?? 0)}</dd></div>
+            <div><dt className="text-sm text-[var(--muted)]">Export Credits used</dt><dd className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(view.progress?.currentRows ?? 0))}</dd></div>
           </dl>
           {view.downloadUrl && (
             <a
               href={view.downloadUrl}
-              className="focus-ring mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
+              className="focus-ring mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
             >
               <DownloadSimple aria-hidden size={20} weight="bold" />
               Download CSV

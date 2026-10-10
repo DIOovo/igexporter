@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/billing/status/route";
 import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
 import { getBillingStore } from "@/lib/billing/store";
+import { getPaymentCreditsPresentation } from "@/lib/export-credits";
 
 vi.mock("@/lib/billing/identity", () => ({
   billingCookieHeader: vi.fn(),
@@ -158,5 +159,51 @@ describe("payment success page safety", () => {
     expect(`${page}\n${component}`).not.toMatch(/localStorage|sessionStorage/);
     expect(`${page}\n${component}`).not.toMatch(/insertGrant|fulfillVerifiedWaffoEvent|markCheckoutStatus/);
     expect(component).not.toMatch(/method:\s*["']POST["']/);
+  });
+
+  it("renders Export Credits as the primary confirmed-payment display", async () => {
+    const component = await readFile(
+      new URL("../components/payment-status.tsx", import.meta.url),
+      "utf8",
+    );
+
+    expect(component).toContain('import { getPaymentCreditsPresentation } from "@/lib/export-credits";');
+    expect(component).toContain("{presentation.heading}");
+    expect(component).toContain("{presentation.creditsLabel}");
+    expect(component).toContain("{presentation.rowsLabel}");
+    expect(component).not.toContain("follower rows remaining on your");
+    expect(component).not.toMatch(/\{status\.plan\}/);
+  });
+});
+
+describe("confirmed payment Export Credits presentation", () => {
+  it("shows 275 Export Credits for 2,750 remaining rows with the customer-facing plan name", () => {
+    expect(getPaymentCreditsPresentation({ plan: "starter", remainingRows: 2_750 })).toEqual({
+      heading: "Export Credits available",
+      creditsLabel: "275 Export Credits available",
+      rowsLabel: "Equivalent to 2,750 exportable rows",
+      planLabel: "Starter Plan",
+    });
+  });
+
+  it("keeps one-decimal precision for partial credit balances", () => {
+    expect(getPaymentCreditsPresentation({ plan: "free", remainingRows: 125 }).creditsLabel)
+      .toBe("12.5 Export Credits available");
+  });
+
+  it("shows a zero balance as 0 Export Credits", () => {
+    expect(getPaymentCreditsPresentation({ plan: "starter", remainingRows: 0 })).toEqual({
+      heading: "Export Credits available",
+      creditsLabel: "0 Export Credits available",
+      rowsLabel: "Equivalent to 0 exportable rows",
+      planLabel: "Starter Plan",
+    });
+  });
+
+  it("maps the Scale plan to its customer-facing label without leaking internal keys", () => {
+    const presentation = getPaymentCreditsPresentation({ plan: "scale_pack", remainingRows: 50_000 });
+    expect(presentation.planLabel).toBe("Scale");
+    expect(JSON.stringify(presentation)).not.toContain("scale_pack");
+    expect(presentation.creditsLabel).toBe("5,000 Export Credits available");
   });
 });

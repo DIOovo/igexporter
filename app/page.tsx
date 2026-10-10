@@ -1,5 +1,7 @@
 import {
   ArrowRight,
+  CaretDown,
+  CheckCircle,
   Export,
   MagnifyingGlass,
   Receipt,
@@ -10,7 +12,7 @@ import Link from "next/link";
 import { InstagramExporter } from "@/components/instagram-exporter";
 import { PricingSection } from "@/components/pricing-section";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteLogo } from "@/components/site-logo";
+import { SiteHeader } from "@/components/site-header";
 import { faqItems } from "@/lib/faq";
 import { homepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
 
@@ -21,6 +23,33 @@ const longFormParagraphs = [
   "For influencer marketing, a CSV can support audience research and campaign planning. For competitor analysis, it can provide a structured starting point for reviewing public follower information across normal spreadsheet workflows. The tool only exports fields that are present in the available public data, so optional values may be empty. Private Instagram accounts cannot be exported, and the service does not promise unlimited or complete exports. With no login barrier, you can begin by checking a profile and decide whether the estimated export fits your needs.",
 ] as const;
 
+const heroAdvantages = [
+  "Public profiles only",
+  "Clean CSV export",
+  "No Instagram login required",
+] as const;
+
+const workflowSteps = [
+  {
+    number: "01",
+    title: "Check the profile",
+    icon: MagnifyingGlass,
+    copy: "Normalize the handle and retrieve the public profile plus its follower count.",
+  },
+  {
+    number: "02",
+    title: "Review the estimate",
+    icon: Receipt,
+    copy: "See the estimated follower rows and your current Export Credits balance.",
+  },
+  {
+    number: "03",
+    title: "Start the export",
+    icon: Export,
+    copy: "Follower pages begin only after your confirmation, then the server prepares the CSV.",
+  },
+] as const;
+
 export default function Home() {
   return (
     <main>
@@ -28,115 +57,124 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(homepageStructuredData) }}
       />
-      <header className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <SiteLogo />
-        <nav aria-label="Main navigation" className="flex items-center gap-3 text-xs font-medium text-[var(--muted)] sm:gap-5 sm:text-sm">
-          <Link href="/follower-tracker" className="focus-ring transition hover:text-[var(--text)]">Follower Tracker</Link>
-          <Link href="/unfollower-tracker" className="focus-ring transition hover:text-[var(--text)]">Unfollower Tracker</Link>
-          <Link href="/pricing" className="focus-ring transition hover:text-[var(--text)]">Pricing</Link>
-          <a href="#faq" className="focus-ring transition hover:text-[var(--text)]">FAQ</a>
-        </nav>
-      </header>
+      <SiteHeader />
 
-      <section id="top" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-7xl items-center px-4 py-12 sm:px-6 md:py-16 lg:px-8">
-        <div className="mx-auto w-full max-w-4xl">
-          <div className="text-center">
-            <h1 className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
+      <section id="top" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-[1200px] items-center px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
+        <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
+          <div>
+            <h1 className="max-w-2xl text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
               IG Follower Export Tool
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">
+            <p className="mt-5 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
               Check a public profile, review the export estimate, then export Instagram followers to CSV with no login required.
             </p>
+            <ul className="mt-7 flex flex-col gap-2.5 text-sm font-medium sm:text-base">
+              {heroAdvantages.map((advantage) => (
+                <li key={advantage} className="flex items-center gap-2.5">
+                  <CheckCircle aria-hidden size={19} weight="fill" className="shrink-0 text-[var(--accent)]" />
+                  {advantage}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <a
+                href="#instagram-handle"
+                className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-7 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
+              >
+                Try it free
+              </a>
+              <p className="text-sm text-[var(--muted)]">Start with a free profile check.</p>
+            </div>
           </div>
-          <div className="mx-auto max-w-2xl">
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_16px_48px_var(--shadow)] sm:p-6 lg:p-7">
             <InstagramExporter />
           </div>
-          <p className="mx-auto mt-7 max-w-2xl text-center text-sm leading-6 text-[var(--muted)]">
-            Public profiles only · Clean CSV export · No Instagram login required
-          </p>
         </div>
       </section>
 
-      <section aria-labelledby="workflow-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      <section aria-labelledby="workflow-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
           <h2 id="workflow-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Profile first, export second.</h2>
           <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">See the account and the export estimate before any follower page is requested.</p>
         </div>
-        <ol className="mt-10 grid gap-0 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] md:grid-cols-[0.85fr_1.05fr_1.1fr]">
-          <li className="p-6 sm:p-8">
-            <MagnifyingGlass aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
-            <h3 className="mt-5 text-xl font-semibold">Check the profile</h3>
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Normalize the handle and retrieve the public profile plus its follower count.</p>
-          </li>
-          <li className="border-t border-[var(--line)] p-6 sm:p-8 md:border-l md:border-t-0">
-            <Receipt aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
-            <h3 className="mt-5 text-xl font-semibold">Review the estimate</h3>
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">See the estimated follower rows and your current export allowance.</p>
-          </li>
-          <li className="border-t border-[var(--line)] p-6 sm:p-8 md:border-l md:border-t-0">
-            <Export aria-hidden size={26} weight="duotone" className="text-[var(--accent)]" />
-            <h3 className="mt-5 text-xl font-semibold">Start the export</h3>
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Follower pages begin only after your confirmation, then the server prepares the CSV.</p>
-          </li>
+        <ol className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
+          {workflowSteps.map((step) => {
+            const StepIcon = step.icon;
+            return (
+              <li key={step.number} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="grid size-10 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-semibold tabular-nums text-[var(--accent)]">
+                    {step.number}
+                  </span>
+                  <StepIcon aria-hidden size={24} weight="duotone" className="text-[var(--accent)]" />
+                </div>
+                <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted)]">{step.copy}</p>
+              </li>
+            );
+          })}
         </ol>
       </section>
 
       <PricingSection plansSupportingText="Free follower-count tracking · Identity-level Tracking from $4.99/week" />
 
-      <section aria-labelledby="benefits-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      <section aria-labelledby="benefits-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <h2 id="benefits-heading" className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Built for focused audience research.</h2>
-        <div className="mt-10 grid gap-12 md:grid-cols-2 md:gap-20">
-          <div>
-            <ShieldCheck aria-hidden size={34} weight="duotone" className="text-[var(--accent)]" />
-            <h3 className="mt-5 text-2xl font-semibold tracking-tight">Competitor analysis without hidden requests.</h3>
-            <p className="mt-4 max-w-lg leading-7 text-[var(--muted)]">Review account size and the export estimate before any follower data is requested.</p>
+        <div className="mt-10 grid gap-4 md:grid-cols-2 md:gap-5">
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8">
+            <ShieldCheck aria-hidden size={28} weight="duotone" className="text-[var(--accent)]" />
+            <h3 className="mt-5 text-xl font-semibold tracking-tight sm:text-2xl">Competitor analysis without hidden requests.</h3>
+            <p className="mt-3 max-w-lg leading-7 text-[var(--muted)]">Review account size and the export estimate before any follower data is requested.</p>
           </div>
-          <div className="md:pt-20">
-            <ArrowRight aria-hidden size={34} weight="duotone" className="text-[var(--accent)]" />
-            <h3 className="mt-5 text-2xl font-semibold tracking-tight">Audience lists for influencer marketing.</h3>
-            <p className="mt-4 max-w-lg leading-7 text-[var(--muted)]">Download validated public fields in a spreadsheet-safe CSV for analysis and outreach planning.</p>
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-8">
+            <ArrowRight aria-hidden size={28} weight="duotone" className="text-[var(--accent)]" />
+            <h3 className="mt-5 text-xl font-semibold tracking-tight sm:text-2xl">Audience lists for influencer marketing.</h3>
+            <p className="mt-3 max-w-lg leading-7 text-[var(--muted)]">Download validated public fields in a spreadsheet-safe CSV for analysis and outreach planning.</p>
           </div>
         </div>
-        <p className="mt-10 text-sm leading-6 text-[var(--muted)]">
+        <p className="mt-8 text-sm leading-6 text-[var(--muted)]">
           Need to compare follower identities over time? Try the{" "}
           <Link href="/unfollower-tracker" className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline">Instagram Unfollower Tracker</Link>.
         </p>
       </section>
 
-      <article aria-labelledby="guide-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
+      <article aria-labelledby="guide-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-3xl">
           <h2 id="guide-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">How the IG follower export tool works</h2>
           <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">A practical workflow for public profile research, transparent cost estimates, and CSV downloads.</p>
         </div>
-        <div className="mt-10 columns-1 gap-12 text-[var(--muted)] md:columns-2">
+        <div className="mt-10 max-w-3xl space-y-6">
           {longFormParagraphs.map((paragraph) => (
-            <p key={paragraph} className="mb-6 break-inside-avoid text-base leading-8">{paragraph}</p>
+            <p key={paragraph} className="text-base leading-8 text-[var(--muted)]">{paragraph}</p>
           ))}
         </div>
       </article>
 
-      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-4xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">IG follower export tool FAQ</h2>
-        <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">
-          Practical answers about browser access, mobile use, public account limits, safety, pricing, and export availability.
-        </p>
-        <div className="mt-8 space-y-3">
-          {faqItems.map((faq) => (
-            <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
-              <summary className="focus-ring cursor-pointer list-none marker:hidden">
-                <h2 className="pr-8 text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
-              </summary>
-              <p className="mt-3 max-w-3xl whitespace-pre-line leading-7 text-[var(--muted)]">{faq.answer}</p>
-            </details>
-          ))}
+      <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="max-w-4xl">
+          <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">IG follower export tool FAQ</h2>
+          <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">
+            Practical answers about browser access, mobile use, public account limits, safety, pricing, and export availability.
+          </p>
+          <div className="mt-8 space-y-3">
+            {faqItems.map((faq) => (
+              <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+                <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 marker:hidden">
+                  <h2 className="text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
+                  <CaretDown aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--muted)] transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="mt-3 max-w-3xl whitespace-pre-line leading-7 text-[var(--muted)]">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="cta-heading" className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-        <div className="rounded-2xl bg-[var(--accent-soft)] px-6 py-14 text-center sm:px-10 sm:py-20">
+      <section aria-labelledby="cta-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-14 text-center sm:px-10 sm:py-16">
           <h2 id="cta-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Start with a free profile check.</h2>
           <p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--muted)]">Enter a public Instagram username, review the estimate, and decide when to start the export.</p>
-          <a href="#instagram-handle" className="focus-ring mt-7 inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[var(--accent)] px-7 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]">
+          <a href="#instagram-handle" className="focus-ring mt-7 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-7 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]">
             Try it free
           </a>
         </div>

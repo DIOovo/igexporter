@@ -4,6 +4,7 @@ import { CheckCircle, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 import type { BillingStatus } from "@/lib/billing/types";
+import { getPaymentCreditsPresentation } from "@/lib/export-credits";
 
 const MAX_POLLS = 12;
 const POLL_INTERVAL_MS = 2_500;
@@ -44,14 +45,19 @@ export function PaymentStatus() {
   }, []);
 
   if (status?.paymentConfirmed) {
+    const presentation = getPaymentCreditsPresentation(status);
     return (
       <div className="mt-7 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5" role="status">
         <div className="flex items-center gap-3 font-semibold">
           <CheckCircle aria-hidden size={22} weight="fill" className="text-[var(--accent)]" />
-          Allowance available
+          {presentation.heading}
         </div>
-        <p className="mt-2 text-[var(--muted)]">
-          {status.remainingRows.toLocaleString()} follower rows remaining on your {status.plan} allowance.
+        <p className="mt-2 font-semibold tabular-nums text-[var(--text)]">
+          {presentation.creditsLabel}
+        </p>
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          {presentation.rowsLabel}
+          {presentation.planLabel ? ` · ${presentation.planLabel}` : null}
         </p>
       </div>
     );
