@@ -51,10 +51,10 @@ export function PricingSection({
           <div className="min-w-0 flex-1 lg:border-l lg:border-[var(--line)] lg:pl-8">
             <p className="flex items-start gap-2 font-semibold">
               <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-              50 Export Credits — Export up to 500 rows
+              10 Export Credits — Export up to 100 rows
             </p>
             <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-              Start with 50 Export Credits (500 follower rows) for free — enough to try the core IG Follower Exporter workflow and export Instagram followers to CSV.
+              Start with 10 free Export Credits (100 follower or following rows). Export public Instagram data to CSV. No payment required.
             </p>
             {freeFeatures}
           </div>

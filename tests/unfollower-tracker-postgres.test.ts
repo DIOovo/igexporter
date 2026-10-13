@@ -238,8 +238,8 @@ describe("015 Unfollower Tracker migration", () => {
       await db.query("select public.finalize_unfollower_snapshot($1,'complete','complete',null)", [snapshotId]);
       await db.query("select public.ensure_billing_subject($1)", [subjectB]);
       const drainUsageId = randomUUID();
-      await db.query("select public.reserve_export_rows($1,499,$2)", [subjectB, drainUsageId]);
-      await db.query("select public.settle_export_rows($1,499)", [drainUsageId]);
+      await db.query("select public.reserve_export_rows($1,99,$2)", [subjectB, drainUsageId]);
+      await db.query("select public.settle_export_rows($1,99)", [drainUsageId]);
       const beforeAccess = await db.query<{ status: string | null }>(
         "select public.unfollower_snapshot_access_status($1,$2) status",
         [snapshotId, subjectB],

@@ -8,7 +8,7 @@ import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
 import { homepageStructuredData } from "@/lib/structured-data";
 
 const subjectId = "11111111-1111-4111-8111-111111111111";
-const migrationUrl = new URL("../supabase/migrations/011_restore_free_500_rows.sql", import.meta.url);
+const migrationUrl = new URL("../supabase/migrations/017_reduce_free_rows_to_100.sql", import.meta.url);
 
 interface Grant {
   plan: BillingPlan;
@@ -25,7 +25,7 @@ interface SubscriptionRow {
 }
 
 // Injected persistence models the unchanged Free unique constraint / ON CONFLICT
-// behavior for new subjects. Upgrade of existing subjects is tested in PostgreSQL.
+// behavior for new subjects. Preservation of existing grants is tested in PostgreSQL.
 async function mockStore(
   existing: Grant[] = [],
   canonicalAlias = false,
@@ -69,35 +69,35 @@ async function mockStore(
   return { store: new SupabaseBillingStore({ rpc, from } as never), grants, subjects, rpc };
 }
 
-describe("Free 500 lifetime grants", () => {
-  it("upgrades only undersized Free grants and creates future Free 500 grants", async () => {
+describe("Free 100 lifetime grants", () => {
+  it("creates future Free 100 grants and never modifies or re-heals existing grants", async () => {
     const sql = await readFile(migrationUrl, "utf8");
-    expect(sql).toContain("values (p_subject_id, 'free', 500) on conflict do nothing");
-    expect(sql).toContain("where plan = 'free' and rows_total < 500");
-    expect(sql).toContain("set rows_total = 500");
-    expect(sql).toContain("free_allowance_upgrade_audit");
+    expect(sql).toContain("values (p_subject_id, 'free', 100) on conflict do nothing");
+    expect(sql).not.toMatch(/update\s+public\.entitlement_grants/i);
+    expect(sql).not.toContain("free_allowance_upgrade_audit");
+    expect(sql).not.toContain("set rows_total = 500");
     expect(sql).not.toMatch(/\b(?:delete|truncate|drop)\s+(?:public\.)?(?:entitlement_grants|entitlement_usage)/i);
     expect(sql).toContain("on conflict do nothing");
     expect(sql).toContain("from anon, authenticated");
     expect(sql).toContain("to service_role");
   });
 
-  it("gives a new billing subject 500 Free rows", async () => {
+  it("gives a new billing subject 100 Free rows", async () => {
     const { store, subjects, grants } = await mockStore();
-    expect(await store.getStatus(subjectId)).toMatchObject({ plan: "free", totalRows: 500, remainingRows: 500 });
+    expect(await store.getStatus(subjectId)).toMatchObject({ plan: "free", totalRows: 100, remainingRows: 100 });
     expect(subjects.size).toBe(1);
-    expect(grants).toEqual([{ plan: "free", rows_total: 500 }]);
+    expect(grants).toEqual([{ plan: "free", rows_total: 100 }]);
   });
 
-  it("repeated ensure calls do not grant another 500 rows", async () => {
+  it("repeated ensure calls do not grant another 100 rows", async () => {
     const { store, grants } = await mockStore();
     await store.ensureBillingSubject(subjectId);
     await store.ensureBillingSubject(subjectId);
-    expect((await store.getStatus(subjectId)).totalRows).toBe(500);
+    expect((await store.getStatus(subjectId)).totalRows).toBe(100);
     expect(grants).toHaveLength(1);
   });
 
-  it("keeps an existing Free 500 grant unchanged", async () => {
+  it("keeps an existing legacy Free 500 grant unchanged", async () => {
     const { store, grants } = await mockStore([{ plan: "free", rows_total: 500 }]);
     await store.ensureBillingSubject(subjectId);
     expect(await store.getStatus(subjectId)).toMatchObject({ plan: "free", totalRows: 500, remainingRows: 500 });
@@ -105,13 +105,13 @@ describe("Free 500 lifetime grants", () => {
   });
 
   it.each(["starter", "scale", "scale_pack", "subscription", "pro_49"] as const)(
-    "preserves additive Free 500 plus %s entitlement",
+    "preserves additive Free 100 plus %s entitlement",
     async (plan) => {
       const paidRows = paidPlans[plan].rows;
       const { store, grants } = await mockStore();
       await store.ensureBillingSubject(subjectId);
       grants.push({ plan, rows_total: paidRows });
-      expect(await store.getStatus(subjectId)).toMatchObject({ plan, totalRows: 500 + paidRows, remainingRows: 500 + paidRows });
+      expect(await store.getStatus(subjectId)).toMatchObject({ plan, totalRows: 100 + paidRows, remainingRows: 100 + paidRows });
       expect(grants.find((grant) => grant.plan === plan)?.rows_total).toBe(paidRows);
     },
   );
@@ -120,7 +120,7 @@ describe("Free 500 lifetime grants", () => {
     const supportGrant = { plan: "starter" as const, rows_total: 500, provider: "support", provider_grant_key: "support:ORDER_ID:500" };
     const { store, grants } = await mockStore([supportGrant]);
     await store.ensureBillingSubject(subjectId);
-    expect((await store.getStatus(subjectId)).totalRows).toBe(1000);
+    expect((await store.getStatus(subjectId)).totalRows).toBe(600);
     expect(grants[0]).toEqual(supportGrant);
   });
 
@@ -166,12 +166,12 @@ describe("Free 500 lifetime grants", () => {
     expect(PUBLIC_PAID_PLAN_KEYS).not.toContain("subscription");
   });
 
-  it("uses Free 500 in pricing and the shared visible/schema FAQ", async () => {
+  it("uses Free 100 in pricing and the shared visible/schema FAQ", async () => {
     const pricing = await readFile(new URL("../components/pricing-section.tsx", import.meta.url), "utf8");
-    expect(pricing).toContain("50 Export Credits — Export up to 500 rows");
-    expect(pricing).toContain("Start with 50 Export Credits (500 follower rows)");
+    expect(pricing).toContain("10 Export Credits — Export up to 100 rows");
+    expect(pricing).toContain("Start with 10 free Export Credits (100 follower or following rows)");
     const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
-    expect(faq?.answer).toContain("50 Export Credits (up to 500 follower rows)");
+    expect(faq?.answer).toContain("10 Export Credits (up to 100 follower rows)");
     const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
     expect(schema?.mainEntity?.find((item) => item.name === faq?.question)?.acceptedAnswer.text).toBe(faq?.answer);
   });

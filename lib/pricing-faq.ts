@@ -5,7 +5,7 @@ export const pricingFaqItems = [
   },
   {
     question: "Is there a free plan?",
-    answer: "Yes. Export includes 50 Export Credits (up to 500 follower rows) at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
+    answer: "Yes. Export includes 10 Export Credits (up to 100 follower rows) at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
   },
   {
     question: "How is Tracking capacity calculated?",
