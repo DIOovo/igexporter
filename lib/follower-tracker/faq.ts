@@ -44,14 +44,16 @@ export const followerTrackerFaqItems = [
 ] as const;
 
 export function getFollowerTrackerFaqItems(freeTrackingEnabled: boolean) {
-  return followerTrackerFaqItems.map((item) => {
-    if (item.question === "Is the Instagram follower tracker free?") {
-      return freeTrackingEnabled
-        ? item
-        : { ...item, answer: "A paid Tracking plan is required to start new tracking. Existing tracked accounts remain viewable. Paid plans include multiple-account tracking and CSV snapshot export." };
-    }
-    return item;
-  });
+  return followerTrackerFaqItems
+    .filter((item) => freeTrackingEnabled || item.question !== "Is the Instagram follower tracker free?")
+    .map((item) => {
+      if (item.question === "Is the Instagram follower tracker free?") {
+        return freeTrackingEnabled
+          ? item
+          : { ...item, answer: "A paid Tracking plan is required to start new tracking. Existing free Tracking users can view their follower-count history but cannot create new snapshots. Paid plans include multiple-account tracking and CSV snapshot export." };
+      }
+      return item;
+    });
 }
 
 export const followerTrackerStructuredData = {
@@ -84,3 +86,9 @@ export const followerTrackerPageMeta = {
     "Track any public Instagram account's follower count over time. No app, no login, no password. See growth, drops and historical changes for free.",
   url: new URL("/follower-tracker", siteUrl).href,
 } as const;
+
+export function getFollowerTrackerDescription(freeTrackingEnabled: boolean) {
+  return freeTrackingEnabled
+    ? followerTrackerPageMeta.description
+    : followerTrackerPageMeta.description.replace(" for free.", ".");
+}

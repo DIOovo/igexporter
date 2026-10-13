@@ -44,25 +44,25 @@ export const pricingFaqStructuredData = {
 };
 
 export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true) {
-  return pricingFaqItems.map((item) => {
-    if (item.question === "What's the difference between Export and Tracking?") {
-      return freeTrackingEnabled
-        ? item
-        : { ...item, answer: "Export gives you a follower list and CSV for a one-time research task. Tracking monitors supported public profiles over time with paid plans for identity-level unfollower comparison and CSV results." };
-    }
-    if (item.question === "Is there a free plan?") {
-      if (!freeExportEnabled && !freeTrackingEnabled) {
-        return { ...item, answer: "New Export and Tracking access require a paid plan. Existing Credits and tracked accounts remain available under their original terms." };
+  const bothOff = !freeExportEnabled && !freeTrackingEnabled;
+  return pricingFaqItems
+    .filter((item) => !(bothOff && item.question === "Is there a free plan?"))
+    .map((item) => {
+      if (item.question === "What's the difference between Export and Tracking?") {
+        return freeTrackingEnabled
+          ? item
+          : { ...item, answer: "Export gives you a follower list and CSV for a one-time research task. Tracking monitors supported public profiles over time with paid plans for identity-level unfollower comparison and CSV results." };
       }
-      if (!freeExportEnabled) {
-        return { ...item, answer: "Tracking Free includes follower-count history and net follower changes. New Export access requires a paid plan. Existing Export Credits remain available under their original terms." };
+      if (item.question === "Is there a free plan?") {
+        if (!freeExportEnabled) {
+          return { ...item, answer: "Tracking Free includes follower-count history and net follower changes. New Export access requires a paid plan. Existing Export Credits remain available until used or expired." };
+        }
+        if (!freeTrackingEnabled) {
+          return { ...item, answer: "Export includes 10 Export Credits (up to 100 follower rows) at no cost. New Tracking access requires a paid plan. Existing free Tracking users can view their follower-count history but cannot create new snapshots." };
+        }
       }
-      if (!freeTrackingEnabled) {
-        return { ...item, answer: "Export includes 10 Export Credits (up to 100 follower rows) at no cost. New Tracking access requires a paid plan. Existing tracked accounts remain available." };
-      }
-    }
-    return item;
-  });
+      return item;
+    });
 }
 
 export function getPricingFaqStructuredData(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true) {

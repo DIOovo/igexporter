@@ -22,27 +22,27 @@ import {
   getFollowerTrackerFaqItems,
   getFollowerTrackerStructuredData,
   followerTrackerPageMeta,
+  getFollowerTrackerDescription,
 } from "@/lib/follower-tracker/faq";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { serializeJsonLd } from "@/lib/structured-data";
 
-export const metadata: Metadata = {
-  title: followerTrackerPageMeta.title,
-  description: followerTrackerPageMeta.description,
-  alternates: {
-    canonical: followerTrackerPageMeta.url,
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  openGraph: {
-    type: "website",
-    url: followerTrackerPageMeta.url,
+export async function generateMetadata() {
+  const freeTrackingEnabled = await getFreeTrackingEnabled();
+  const description = getFollowerTrackerDescription(freeTrackingEnabled);
+  return {
     title: followerTrackerPageMeta.title,
-    description: followerTrackerPageMeta.description,
-  },
-};
+    description,
+    alternates: { canonical: followerTrackerPageMeta.url },
+    robots: { index: true, follow: true },
+    openGraph: {
+      type: "website",
+      url: followerTrackerPageMeta.url,
+      title: followerTrackerPageMeta.title,
+      description,
+    },
+  } satisfies Metadata;
+}
 
 const steps = [
   { title: "Enter a username", body: "Any public Instagram account.", icon: MagnifyingGlass },

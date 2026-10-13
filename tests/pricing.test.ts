@@ -60,6 +60,12 @@ describe("production pricing configuration", () => {
     expect(EXPORT_JOB_DOWNLOAD_TTL_SECONDS).toBe(86_400);
   });
 
+  it("includes 12-month validity in every one-time Export pack description", () => {
+    for (const key of ["starter", "scale", "scale_pack"] as const) {
+      expect(paidPlans[key].description).toContain("valid for 12 months from purchase");
+    }
+  });
+
   it("explains successful-row charging without changing plan allowances", async () => {
     const source = await readFile(
       new URL("../components/pricing-section.tsx", import.meta.url),

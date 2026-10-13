@@ -41,6 +41,16 @@ describe("independent Export and Tracking pricing page", () => {
     expect(html).not.toContain("provider credits");
   });
 
+  it("shows the 12-month validity badge on every one-time Export pack card", async () => {
+    const html = renderToStaticMarkup(await PricingPage());
+    for (const key of ["starter", "scale", "scale_pack"] as const) {
+      const cardPattern = new RegExp(
+        `<article[^>]*>[\\s\\S]*?${paidPlans[key].name}[\\s\\S]*?Valid for 12 months from purchase[\\s\\S]*?</article>`,
+      );
+      expect(html).toMatch(cardPattern);
+    }
+  });
+
   it("uses one FAQ source for visible copy and FAQPage JSON-LD", async () => {
     const html = renderToStaticMarkup(await PricingPage());
     expect(pricingFaqStructuredData.mainEntity).toHaveLength(pricingFaqItems.length);

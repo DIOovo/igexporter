@@ -28,7 +28,7 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     allowanceLabel: "300 Export Credits — Export up to 3,000 rows",
     rows: 3_000,
     description:
-      "300 Export Credits (up to 3,000 Instagram follower records) to CSV with a one-time purchase. Export Credits are only used when records are successfully exported. Ideal for audience research, competitor analysis, and influencer outreach.",
+      "300 Export Credits (up to 3,000 Instagram follower records) to CSV with a one-time purchase. Export Credits are valid for 12 months from purchase and are only used when records are successfully exported. Ideal for audience research, competitor analysis, and influencer outreach.",
     cta: "Buy Starter",
     recommended: false,
   },
@@ -41,7 +41,7 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     allowanceLabel: "800 Export Credits — Export up to 8,000 rows",
     rows: 8_000,
     description:
-      "800 Export Credits (up to 8,000 Instagram follower records) to CSV with a one-time purchase. Export Credits are only used when records are successfully exported. Built for larger audience research and higher-volume exports.",
+      "800 Export Credits (up to 8,000 Instagram follower records) to CSV with a one-time purchase. Export Credits are valid for 12 months from purchase and are only used when records are successfully exported. Built for larger audience research and higher-volume exports.",
     cta: "Buy Advanced",
     recommended: false,
   },

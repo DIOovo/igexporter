@@ -94,7 +94,7 @@ export async function PricingSection({
                   <Export aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
                   {plan.allowanceLabel}
                 </p>
-                {plan.key === "scale_pack" && (
+                {plan.billing === "one_time" && (
                   <p className="mt-3 text-sm font-medium text-[var(--muted)]">Valid for 12 months from purchase</p>
                 )}
                 {plan.billing === "monthly" && (

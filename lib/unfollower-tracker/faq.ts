@@ -43,14 +43,9 @@ export const unfollowerTrackerFaqItems = [
 ] as const;
 
 export function getUnfollowerTrackerFaqItems(freeTrackingEnabled: boolean) {
-  return unfollowerTrackerFaqItems.map((item) => {
-    if (item.question === "Is there a free way to see who unfollowed me?") {
-      return freeTrackingEnabled
-        ? item
-        : { ...item, answer: "A paid Tracking plan is required for identity-level unfollower comparison, which still requires two complete snapshots. We never turn a follower-count change into a made-up unfollower list." };
-    }
-    return item;
-  });
+  return unfollowerTrackerFaqItems.filter(
+    (item) => freeTrackingEnabled || item.question !== "Is there a free way to see who unfollowed me?",
+  );
 }
 
 const paidOffers = TRACKING_PAID_PLAN_KEYS.map((key) => {

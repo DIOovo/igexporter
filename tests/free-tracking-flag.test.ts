@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getPricingFaqItems, getPricingFaqStructuredData } from "@/lib/pricing-faq";
-import { getFollowerTrackerFaqItems, getFollowerTrackerStructuredData } from "@/lib/follower-tracker/faq";
+import { getFollowerTrackerFaqItems, getFollowerTrackerStructuredData, getFollowerTrackerDescription } from "@/lib/follower-tracker/faq";
 import { getUnfollowerTrackerFaqItems, getUnfollowerTrackerStructuredData } from "@/lib/unfollower-tracker/faq";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { trackingPlans, TRACKING_PAID_PLAN_KEYS } from "@/lib/pricing";
@@ -36,6 +36,7 @@ describe("free_tracking_enabled feature flag", () => {
       const freeAnswer = items.find((i) => i.question === "Is there a free plan?")?.answer ?? "";
       expect(freeAnswer).toContain("10 Export Credits");
       expect(freeAnswer).toContain("New Tracking access requires a paid plan");
+      expect(freeAnswer).toContain("view their follower-count history but cannot create new snapshots");
       expect(freeAnswer).not.toContain("Tracking Free includes");
       const diffAnswer = items.find((i) => i.question === "What's the difference between Export and Tracking?")?.answer ?? "";
       expect(diffAnswer).not.toContain("Tracking Free");
@@ -46,15 +47,15 @@ describe("free_tracking_enabled feature flag", () => {
       const freeAnswer = items.find((i) => i.question === "Is there a free plan?")?.answer ?? "";
       expect(freeAnswer).toContain("Tracking Free");
       expect(freeAnswer).toContain("New Export access requires a paid plan");
+      expect(freeAnswer).toContain("Existing Export Credits remain available until used or expired");
       expect(freeAnswer).not.toContain("10 Export Credits");
     });
 
-    it("export=OFF tracking=OFF: no free plans", () => {
+    it("export=OFF tracking=OFF: free plan question is removed entirely", () => {
       const items = getPricingFaqItems(false, false);
-      const freeAnswer = items.find((i) => i.question === "Is there a free plan?")?.answer ?? "";
-      expect(freeAnswer).toContain("New Export and Tracking access require a paid plan");
-      expect(freeAnswer).not.toContain("10 Export Credits");
-      expect(freeAnswer).not.toContain("Tracking Free includes");
+      const freeQ = items.find((i) => i.question === "Is there a free plan?");
+      expect(freeQ).toBeUndefined();
+      expect(items.every((i) => i.question !== "Is there a free plan?")).toBe(true);
     });
   });
 
@@ -72,39 +73,48 @@ describe("free_tracking_enabled feature flag", () => {
   });
 
   describe("Follower Tracker FAQ and structured data", () => {
-    it("replaces free answer when tracking flag is off", () => {
+    it("removes free question when tracking flag is off", () => {
       const onItems = getFollowerTrackerFaqItems(true);
       const offItems = getFollowerTrackerFaqItems(false);
-      const onAnswer = onItems.find((i) => i.question === "Is the Instagram follower tracker free?")?.answer ?? "";
-      const offAnswer = offItems.find((i) => i.question === "Is the Instagram follower tracker free?")?.answer ?? "";
-      expect(onAnswer).toContain("track one public account for free");
-      expect(offAnswer).toContain("paid Tracking plan is required");
-      expect(offAnswer).toContain("Existing tracked accounts remain viewable");
+      const onQ = onItems.find((i) => i.question === "Is the Instagram follower tracker free?");
+      const offQ = offItems.find((i) => i.question === "Is the Instagram follower tracker free?");
+      expect(onQ).toBeDefined();
+      expect(onQ?.answer).toContain("track one public account for free");
+      expect(offQ).toBeUndefined();
     });
 
-    it("structured data uses conditional FAQ items", () => {
-      const sd = getFollowerTrackerStructuredData(false);
-      const freeQ = sd.mainEntity.find((item) => item.name === "Is the Instagram follower tracker free?");
-      expect(freeQ?.acceptedAnswer.text).toContain("paid Tracking plan is required");
+    it("structured data excludes free question when tracking is off", () => {
+      const sdOn = getFollowerTrackerStructuredData(true);
+      const sdOff = getFollowerTrackerStructuredData(false);
+      expect(sdOn.mainEntity.find((item) => item.name === "Is the Instagram follower tracker free?")).toBeDefined();
+      expect(sdOff.mainEntity.find((item) => item.name === "Is the Instagram follower tracker free?")).toBeUndefined();
+    });
+
+    it("strips 'for free' from meta description when tracking is off", () => {
+      expect(getFollowerTrackerDescription(true)).toContain("for free.");
+      expect(getFollowerTrackerDescription(false)).not.toContain("for free");
+      expect(getFollowerTrackerDescription(false)).toContain("See growth, drops and historical changes.");
     });
   });
 
   describe("Unfollower Tracker FAQ and structured data", () => {
-    it("replaces free answer when tracking flag is off", () => {
+    it("removes free question when tracking flag is off", () => {
       const onItems = getUnfollowerTrackerFaqItems(true);
       const offItems = getUnfollowerTrackerFaqItems(false);
-      const onAnswer = onItems.find((i) => i.question === "Is there a free way to see who unfollowed me?")?.answer ?? "";
-      const offAnswer = offItems.find((i) => i.question === "Is there a free way to see who unfollowed me?")?.answer ?? "";
-      expect(onAnswer).toContain("Tracking Free records");
-      expect(offAnswer).toContain("paid Tracking plan is required");
-      expect(offAnswer).not.toContain("Tracking Free records");
+      const onQ = onItems.find((i) => i.question === "Is there a free way to see who unfollowed me?");
+      const offQ = offItems.find((i) => i.question === "Is there a free way to see who unfollowed me?");
+      expect(onQ).toBeDefined();
+      expect(onQ?.answer).toContain("Tracking Free records");
+      expect(offQ).toBeUndefined();
     });
 
-    it("structured data uses conditional FAQ items", () => {
-      const sd = getUnfollowerTrackerStructuredData(false);
-      const faqEntry = sd.find((entry) => entry["@type"] === "FAQPage");
-      const freeQ = faqEntry?.mainEntity?.find((item) => item.name === "Is there a free way to see who unfollowed me?");
-      expect(freeQ?.acceptedAnswer.text).toContain("paid Tracking plan is required");
+    it("structured data excludes free question when tracking is off", () => {
+      const sdOn = getUnfollowerTrackerStructuredData(true);
+      const sdOff = getUnfollowerTrackerStructuredData(false);
+      const onFaq = sdOn.find((entry) => entry["@type"] === "FAQPage");
+      const offFaq = sdOff.find((entry) => entry["@type"] === "FAQPage");
+      expect(onFaq?.mainEntity?.find((item) => item.name === "Is there a free way to see who unfollowed me?")).toBeDefined();
+      expect(offFaq?.mainEntity?.find((item) => item.name === "Is there a free way to see who unfollowed me?")).toBeUndefined();
     });
   });
 
