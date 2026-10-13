@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { BillingConfigurationError } from "@/lib/billing/store";
+import { AppError } from "@/lib/socialcrawl/errors";
 import { EXPORT_JOB_MAX_TOTAL_PAGES } from "@/lib/config";
 import { EXPORT_JOB_DOWNLOAD_TTL_SECONDS } from "@/lib/export-jobs/constants";
 import type {
@@ -221,6 +222,9 @@ export class SupabaseExportJobStore {
       }
       if (result.error.message?.includes("daily export limit reached")) {
         throw new DailyExportLimitReachedError();
+      }
+      if (result.error.message?.includes("insufficient export allowance")) {
+        throw new AppError("ALLOWANCE_EXHAUSTED", 403);
       }
       throw new Error("Export job could not be created.");
     }

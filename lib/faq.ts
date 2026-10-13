@@ -34,6 +34,12 @@ export const featuredFaqItems = [
   },
 ] as const;
 
+export function getExportFaqItems(enabled: boolean) {
+  return enabled ? faqItems : faqItems
+    .filter((item) => item.question !== "Is this IG Follower Export Tool free?")
+    .map((item) => ({ ...item, answer: item.answer.replace("Run the free profile check", "Run the profile check") }));
+}
+
 export const faqItems = [
   ...featuredFaqItems,
   {

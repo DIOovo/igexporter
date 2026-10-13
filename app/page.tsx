@@ -13,8 +13,9 @@ import { InstagramExporter } from "@/components/instagram-exporter";
 import { PricingSection } from "@/components/pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { faqItems } from "@/lib/faq";
-import { homepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
+import { getExportFaqItems } from "@/lib/faq";
+import { getHomepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
+import { getFreeExportEnabled } from "@/lib/free-export";
 
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
@@ -50,12 +51,14 @@ const workflowSteps = [
   },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  const freeExportEnabled = await getFreeExportEnabled();
+  const faqItems = getExportFaqItems(freeExportEnabled);
   return (
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homepageStructuredData) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(getHomepageStructuredData(freeExportEnabled)) }}
       />
       <SiteHeader />
 
@@ -78,12 +81,12 @@ export default function Home() {
             </ul>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
               <a
-                href="#instagram-handle"
+                href={freeExportEnabled ? "#instagram-handle" : "/pricing"}
                 className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-7 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
               >
-                Try it free
+                {freeExportEnabled ? "Try it free" : "View Pricing"}
               </a>
-              <p className="text-sm text-[var(--muted)]">Start with a free profile check.</p>
+              <p className="text-sm text-[var(--muted)]">{freeExportEnabled ? "Start with a free profile check." : "Use your Export Credits or choose a plan."}</p>
             </div>
           </div>
           <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_16px_48px_var(--shadow)] sm:p-6 lg:p-7">
@@ -172,10 +175,10 @@ export default function Home() {
 
       <section aria-labelledby="cta-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-14 text-center sm:px-10 sm:py-16">
-          <h2 id="cta-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Start with a free profile check.</h2>
+          <h2 id="cta-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">{freeExportEnabled ? "Start with a free profile check." : "Choose an export plan."}</h2>
           <p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--muted)]">Enter a public Instagram username, review the estimate, and decide when to start the export.</p>
-          <a href="#instagram-handle" className="focus-ring mt-7 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-7 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]">
-            Try it free
+          <a href={freeExportEnabled ? "#instagram-handle" : "/pricing"} className="focus-ring mt-7 inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-7 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]">
+            {freeExportEnabled ? "Try it free" : "View Pricing"}
           </a>
         </div>
       </section>

@@ -7,25 +7,30 @@ import { RestoreAccess } from "@/components/restore-access";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
-import { pricingFaqItems, pricingFaqStructuredData } from "@/lib/pricing-faq";
+import { getPricingFaqItems, getPricingFaqStructuredData } from "@/lib/pricing-faq";
 import { siteUrl } from "@/lib/site";
+
+import { getFreeExportEnabled } from "@/lib/free-export";
 
 const url = new URL("/pricing", siteUrl).href;
 
 export const metadata: Metadata = {
   title: "Pricing — Export Packs & Unfollower Tracking",
-  description: "Export Instagram followers to CSV or track supported public profiles over time. Start free, choose an export pack, or upgrade to follower tracking.",
+  description: "Export Instagram followers to CSV or track supported public profiles over time. Choose an export pack or start follower tracking.",
   alternates: { canonical: url },
   robots: { index: true, follow: true },
   openGraph: {
     title: "Pricing — Export Packs & Unfollower Tracking",
-    description: "Export Instagram followers to CSV or track supported public profiles over time. Start free, choose an export pack, or upgrade to follower tracking.",
+    description: "Export Instagram followers to CSV or track supported public profiles over time. Choose an export pack or start follower tracking.",
     url,
     type: "website",
   },
 };
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const enabled = await getFreeExportEnabled();
+  const pricingFaqItems = getPricingFaqItems(enabled);
+  const pricingFaqStructuredData = getPricingFaqStructuredData(enabled);
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqStructuredData) }} />
@@ -35,7 +40,7 @@ export default function PricingPage() {
         <p className="text-sm font-semibold text-[var(--accent)]">Export or monitor</p>
         <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl lg:text-6xl">Pricing</h1>
         <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
-          Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. Start free and upgrade when you need more.
+          Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. {enabled ? "Start free and upgrade when you need more." : "Choose the plan that fits your research."}
         </p>
         <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
           <a href="#export-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
@@ -55,7 +60,7 @@ export default function PricingPage() {
               {[
                 ["Use case", "One-time follower-list research", "Monitor supported profiles over time"],
                 ["Entitlement unit", "Export Credits (1 Credit per 10 rows)", "Tracking Credits (1 Credit per 10 monitored followers)"],
-                ["Purchase type", "Free, one-time packs, or monthly", "Free count history or paid subscription"],
+                ["Purchase type", enabled ? "Free, one-time packs, or monthly" : "One-time packs or monthly", "Free count history or paid subscription"],
                 ["Identity-level list", "Follower list", "Paid identity comparison"],
                 ["CSV", "Follower CSV", "Paid unfollower-result CSV"],
                 ["Historical monitoring", "No", "Yes"],

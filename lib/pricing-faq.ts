@@ -42,3 +42,15 @@ export const pricingFaqStructuredData = {
     acceptedAnswer: { "@type": "Answer", text: item.answer },
   })),
 };
+
+export function getPricingFaqItems(enabled: boolean) {
+  return pricingFaqItems.map((item) => !enabled && item.question === "Is there a free plan?"
+    ? { ...item, answer: "Tracking Free includes follower-count history and net follower changes. New Export access requires a paid plan. Existing Export Credits remain available under their original terms." }
+    : item);
+}
+
+export function getPricingFaqStructuredData(enabled: boolean) {
+  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(enabled).map((item) => ({
+    "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer },
+  })) };
+}

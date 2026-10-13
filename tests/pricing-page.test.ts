@@ -1,10 +1,18 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PricingPage, { metadata } from "@/app/pricing/page";
 import { paidPlans, TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import { pricingFaqItems, pricingFaqStructuredData } from "@/lib/pricing-faq";
+
+vi.mock("@/lib/free-export", () => ({ getFreeExportEnabled: vi.fn(async () => true) }));
+let renderedPricing: ReactNode;
+vi.mock("@/components/pricing-section", () => ({ PricingSection: () => renderedPricing }));
+beforeEach(async () => {
+  const original = await vi.importActual<typeof import("@/components/pricing-section")>("@/components/pricing-section");
+  renderedPricing = await original.PricingSection({ showAllPlansLink: false });
+});
 
 vi.mock("@/components/pricing-checkout-button", () => ({
   PricingCheckoutButton: ({ plan, unavailable }: { plan: string; unavailable?: boolean }) =>
@@ -14,8 +22,8 @@ vi.mock("@/components/pricing-checkout-button", () => ({
 vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false }));
 
 describe("independent Export and Tracking pricing page", () => {
-  it("publishes the requested self-canonical metadata and both product lines", () => {
-    const html = renderToStaticMarkup(createElement(PricingPage));
+  it("publishes the requested self-canonical metadata and both product lines", async () => {
+    const html = renderToStaticMarkup(await PricingPage());
 
     expect(metadata.title).toBe("Pricing — Export Packs & Unfollower Tracking");
     expect(metadata.robots).toEqual({ index: true, follow: true });
@@ -33,8 +41,8 @@ describe("independent Export and Tracking pricing page", () => {
     expect(html).not.toContain("provider credits");
   });
 
-  it("uses one FAQ source for visible copy and FAQPage JSON-LD", () => {
-    const html = renderToStaticMarkup(createElement(PricingPage));
+  it("uses one FAQ source for visible copy and FAQPage JSON-LD", async () => {
+    const html = renderToStaticMarkup(await PricingPage());
     expect(pricingFaqStructuredData.mainEntity).toHaveLength(pricingFaqItems.length);
     for (const [index, item] of pricingFaqItems.entries()) {
       expect(html).toContain(item.question.replaceAll("'", "&#x27;"));

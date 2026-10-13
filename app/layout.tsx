@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { GeistSans } from "geist/font/sans";
+import { connection } from "next/server";
+import { getFreeExportEnabled } from "@/lib/free-export";
+import { FreeExportProvider } from "@/components/free-export-provider";
 
 import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site";
 
 import "./globals.css";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: siteUrl,
   title: siteTitle,
   description: siteDescription,
@@ -45,15 +48,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const enabled = await getFreeExportEnabled();
+  const title = enabled ? siteTitle : siteTitle.replace(" (Free)", "");
+  return { ...baseMetadata, title,
+    openGraph: { ...baseMetadata.openGraph, title },
+    twitter: { ...baseMetadata.twitter, title } };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
+  const enabled = await getFreeExportEnabled();
   return (
     <html lang="en" className={GeistSans.variable}>
       <body>
-        {children}
+        <FreeExportProvider enabled={enabled}>{children}</FreeExportProvider>
 
         {/* Vercel Analytics */}
         <Analytics />

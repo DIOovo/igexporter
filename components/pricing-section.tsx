@@ -6,6 +6,7 @@ import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
 import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
+import { getFreeExportEnabled } from "@/lib/free-export";
 
 interface PricingSectionProps {
   freeHref?: string;
@@ -17,7 +18,7 @@ interface PricingSectionProps {
   plansSupportingText?: string;
 }
 
-export function PricingSection({
+export async function PricingSection({
   freeHref = "#instagram-handle",
   freeLabel = "Try for free",
   freeFeatures,
@@ -26,6 +27,7 @@ export function PricingSection({
   showAllPlansLink = true,
   plansSupportingText,
 }: PricingSectionProps = {}) {
+  const freeExportEnabled = await getFreeExportEnabled();
   return (
     <section
       id="pricing"
@@ -37,12 +39,12 @@ export function PricingSection({
           Simple pricing for every export
         </h2>
         <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">
-          Start free, then choose a one-time export pack or a monthly plan for recurring audience research.
+          {freeExportEnabled ? "Start free, then choose a one-time export pack or a monthly plan for recurring audience research." : "Choose a one-time export pack or a monthly plan for recurring audience research."}
         </p>
       </div>
 
       <div className="mt-10 flex flex-col gap-5">
-        <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        {freeExportEnabled && <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="shrink-0 lg:w-44">
             <p className="text-sm font-semibold text-[var(--muted)]">Free</p>
             <p className="mt-2 text-4xl font-semibold tracking-tight">$0</p>
@@ -64,7 +66,7 @@ export function PricingSection({
           >
             {freeLabel}
           </a>
-        </article>
+        </article>}
 
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {PUBLIC_PAID_PLAN_KEYS.map((planKey) => {

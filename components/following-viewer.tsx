@@ -1,5 +1,7 @@
 "use client";
 
+import { useFreeExportEnabled } from "@/components/free-export-provider";
+
 import { ArrowRight, CheckCircle, DownloadSimple, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
 import Image from "next/image";
@@ -210,6 +212,7 @@ export function FollowingViewer() {
 }
 
 export function FollowingViewerFinalCta() {
+  const freeExportEnabled = useFreeExportEnabled();
   const [pro, setPro] = useState(false);
   useEffect(() => {
     fetch("/api/billing/status", { cache: "no-store" })
@@ -217,7 +220,7 @@ export function FollowingViewerFinalCta() {
       .then((payload: { plan?: unknown } | null) => setPro(isProPlan(payload?.plan)))
       .catch(() => undefined);
   }, []);
-  return <div><div className="flex flex-col justify-center gap-3 sm:flex-row">{pro ? <><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white dark:text-[#101512]">View another public account</a><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold">Download CSV</a></> : <><Link href="/pricing#export-pricing" onClick={() => event("following_viewer_upgrade_click", { plan: "pro_49" })} className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white dark:text-[#101512]">Upgrade to Pro — $49/month</Link><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold">Try it free</a></>}</div></div>;
+  return <div><div className="flex flex-col justify-center gap-3 sm:flex-row">{pro ? <><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white dark:text-[#101512]">View another public account</a><a href="#following-viewer-tool" className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold">Download CSV</a></> : <><Link href="/pricing#export-pricing" onClick={() => event("following_viewer_upgrade_click", { plan: "pro_49" })} className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white dark:text-[#101512]">Upgrade to Pro — $49/month</Link><a href={freeExportEnabled ? "#following-viewer-tool" : "/pricing#export-pricing"} className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold">{freeExportEnabled ? "Try it free" : "View Pricing"}</a></>}</div></div>;
 }
 
 export function FollowingViewerUpgradeButton() {

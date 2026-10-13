@@ -46,3 +46,19 @@ export const followingViewerStructuredData = [
     ],
   },
 ];
+
+export function getFollowingViewerFaqItems(enabled: boolean) {
+  return followingViewerFaqItems.filter((item) => enabled || item.question !== "Is the Instagram following viewer free?");
+}
+
+export function getFollowingViewerStructuredData(enabled: boolean) {
+  return followingViewerStructuredData.map((entry) => {
+    if (entry["@type"] === "FAQPage") return { ...entry, mainEntity: getFollowingViewerFaqItems(enabled).map((item) => ({
+      "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })) };
+    if (!enabled && entry["@type"] === "SoftwareApplication") {
+      return { ...entry, offers: undefined, description: followingViewerMeta.description.replace(" Free to start.", "") };
+    }
+    return entry;
+  });
+}

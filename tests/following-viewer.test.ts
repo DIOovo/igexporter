@@ -72,7 +72,7 @@ function profile(handle: string, followingCount = 500, isPrivate = false) {
   return { profile: { handle, username: handle, followersCount: 1, followingCount, isPrivate }, estimate: { estimatedPages: 1, estimatedFollowersCredits: 5, estimatedTotalCredits: 6, estimatedPageSize: 50, estimateIsCapped: false, maxPages: 100 } };
 }
 
-function harness(options: { balance?: number; plan?: BillingPlan; pages?: FollowingViewerRow[][]; private?: boolean; followingCount?: number } = {}) {
+function harness(options: { balance?: number; plan?: BillingPlan; pages?: FollowingViewerRow[][]; private?: boolean; followingCount?: number; freeEnabled?: boolean } = {}) {
   const store = new MemoryFollowingStore();
   store.balance.set("subject-a", options.balance ?? 100);
   store.balance.set("subject-b", options.balance ?? 100);
@@ -84,7 +84,7 @@ function harness(options: { balance?: number; plan?: BillingPlan; pages?: Follow
     return { following: page.map((row) => ({ username: row.username, fullName: row.fullName, verified: row.isVerified, profileUrl: row.profileUrl })), hasMore: pageIndex < (options.pages?.length ?? 2), nextCursor: pageIndex < (options.pages?.length ?? 2) ? `cursor-${pageIndex}` : undefined, pageSize: page.length, creditsUsed: 5, cursor };
   });
   const billing = { getStatus: vi.fn(async (subject: string): Promise<BillingStatus> => ({ plan: options.plan ?? "free", subscriptionStatus: null, subscriptionProductKey: null, remainingRows: store.balance.get(subject) ?? 0, totalRows: options.plan ? (options.balance ?? 100) : 500, billingPeriodEnd: null, paymentConfirmed: false, paymentProcessing: false })) };
-  const service = new FollowingViewerService({ store, billing, now: () => new Date("2026-09-19T01:01:00.000Z"), fetchProfile, fetchFollowingPage, getConfig: () => ({ apiKey: "test", maxPages: 100 }) });
+  const service = new FollowingViewerService({ store, billing, freeExportEnabled: async () => options.freeEnabled ?? true, now: () => new Date("2026-09-19T01:01:00.000Z"), fetchProfile, fetchFollowingPage, getConfig: () => ({ apiKey: "test", maxPages: 100 }) });
   return { store, service, fetchProfile, fetchFollowingPage, billing };
 }
 
@@ -107,6 +107,33 @@ describe("Following provider page", () => {
 });
 
 describe("Following Viewer state and billing", () => {
+  it("OFF with no entitlement stops profile and following requests before the provider", async () => {
+    const h = harness({ freeEnabled: false, balance: 0 });
+    await expect(h.service.preflight("demo", "subject-a")).rejects.toMatchObject({ code: "ALLOWANCE_EXHAUSTED" });
+    expect(h.fetchProfile).not.toHaveBeenCalled();
+    expect(h.fetchFollowingPage).not.toHaveBeenCalled();
+  });
+  it.each(["free", "starter", "pro_49"] as const)("OFF preserves existing %s allowance and cached reads", async (plan) => {
+    const h = harness({ freeEnabled: false, balance: 100, plan });
+    await h.service.preflight("demo", "subject-a");
+    expect((await h.service.start("demo", "subject-a")).rowsUnlocked).toBe(100);
+    expect((await h.service.read("demo", "subject-a", 0, 50)).rows).toHaveLength(50);
+    const calls = h.fetchProfile.mock.calls.length;
+    await h.service.preflight("demo", "subject-a");
+    expect(h.fetchProfile).toHaveBeenCalledTimes(calls);
+  });
+  it("OFF shared cache never unlocks rows for an unentitled visitor", async () => {
+    const h = harness({ freeEnabled: false, balance: 100 });
+    await h.service.preflight("demo", "subject-a");
+    await h.service.start("demo", "subject-a");
+    h.store.balance.set("subject-b", 0);
+    const cached = await h.service.preflight("demo", "subject-b");
+    expect(cached.rows).toEqual([]);
+    expect(cached.rowsUnlocked).toBe(0);
+    const calls = h.fetchFollowingPage.mock.calls.length;
+    await expect(h.service.start("demo", "subject-b")).rejects.toMatchObject({ code: "ALLOWANCE_EXHAUSTED" });
+    expect(h.fetchFollowingPage).toHaveBeenCalledTimes(calls);
+  });
   it("does not charge during profile preflight", async () => { const h = harness(); await h.service.preflight("demo", "subject-a"); expect(h.store.unlockDeltas).toEqual([]); });
   it("gives a new Free subject at most 500 shared rows", async () => {
     const pages = Array.from({ length: 10 }, (_, page) => rows(page * 50, 50));
@@ -119,7 +146,7 @@ describe("Following Viewer state and billing", () => {
     expect(result.rowsUnlocked).toBe(500);
     expect(h.store.unlockDeltas.reduce((sum, delta) => sum + delta, 0)).toBe(500);
   });
-  it("does not create another free allowance after the site balance is used", async () => { const h = harness({ balance: 0 }); await h.service.preflight("demo", "subject-a"); const result = await h.service.start("demo", "subject-a"); expect(result.rowsUnlocked).toBe(0); expect(h.fetchFollowingPage).not.toHaveBeenCalled(); expect(h.store.unlockDeltas).toEqual([]); });
+  it("does not create another free allowance after the site balance is used", async () => { const h = harness({ balance: 0 }); await h.service.preflight("demo", "subject-a"); await expect(h.service.start("demo", "subject-a")).rejects.toMatchObject({ code: "ALLOWANCE_EXHAUSTED" }); expect(h.fetchFollowingPage).not.toHaveBeenCalled(); expect(h.store.unlockDeltas).toEqual([]); });
   it("does not charge a repeated daily visit", async () => { const h = harness(); await h.service.preflight("demo", "subject-a"); await h.service.start("demo", "subject-a"); await h.service.start("demo", "subject-a"); expect(h.store.unlockDeltas).toEqual([100]); });
   it.each([
     ["starter" as const, 3_000, 50],

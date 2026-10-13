@@ -8,6 +8,7 @@ import { fetchInstagramFollowingPage } from "@/lib/instagram/following-page";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
 import { AppError } from "@/lib/socialcrawl/errors";
 import { isProPlan } from "@/lib/pricing";
+import { getFreeExportEnabled } from "@/lib/free-export";
 import type {
   FollowingViewerCacheRun,
   FollowingViewerPublicResult,
@@ -26,6 +27,7 @@ type Dependencies = {
   fetchProfile?: typeof fetchInstagramProfile;
   fetchFollowingPage?: typeof fetchInstagramFollowingPage;
   getConfig?: typeof getServerConfig;
+  freeExportEnabled?: () => Promise<boolean>;
 };
 
 function dateKey(now: Date) {
@@ -80,6 +82,10 @@ export class FollowingViewerService {
     let run = await this.dependencies.store.findTodayRun(handle, today);
     const cacheHit = run !== null;
     if (!run) {
+      if (!await (this.dependencies.freeExportEnabled ?? getFreeExportEnabled)()) {
+        const status = await this.dependencies.billing.getStatus(subjectId);
+        if (status.remainingRows <= 0) throw new AppError("ALLOWANCE_EXHAUSTED", 403);
+      }
       const config = (this.dependencies.getConfig ?? getServerConfig)();
       const response = await (this.dependencies.fetchProfile ?? fetchInstagramProfile)(
         handle,
@@ -117,6 +123,9 @@ export class FollowingViewerService {
 
     const status = await this.dependencies.billing.getStatus(subjectId);
     const currentUnlocked = access?.rowsUnlocked ?? 0;
+    if (status.remainingRows <= 0 && currentUnlocked === 0) {
+      throw new AppError("ALLOWANCE_EXHAUSTED", 403);
+    }
     const targetRows = Math.min(
       run.profile.followingCount,
       currentUnlocked + status.remainingRows,

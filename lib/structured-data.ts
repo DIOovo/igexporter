@@ -1,4 +1,4 @@
-import { faqItems } from "@/lib/faq";
+import { faqItems, getExportFaqItems } from "@/lib/faq";
 import { siteDescription, siteUrl } from "@/lib/site";
 
 export const homepageStructuredData = {
@@ -29,4 +29,11 @@ export const homepageStructuredData = {
 
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c");
+}
+
+export function getHomepageStructuredData(enabled: boolean) {
+  return { ...homepageStructuredData, "@graph": homepageStructuredData["@graph"].map((entry) =>
+    entry["@type"] === "FAQPage" ? { ...entry, mainEntity: getExportFaqItems(enabled).map((faq) => ({
+      "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })) } : entry) };
 }

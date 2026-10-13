@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { SiteLogo } from "@/components/site-logo";
+import { useFreeExportEnabled } from "@/components/free-export-provider";
 
 const navLinks = [
   { href: "/follower-tracker", label: "Follower Tracker" },
@@ -17,6 +18,7 @@ const navLinks = [
 const freeEntryHref = "/#instagram-handle";
 
 export function SiteHeader() {
+  const freeExportEnabled = useFreeExportEnabled();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -47,10 +49,10 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <Link
-            href={freeEntryHref}
+            href={freeExportEnabled ? freeEntryHref : "/pricing"}
             className="focus-ring hidden h-10 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] lg:inline-flex dark:text-[#101512]"
           >
-            Try it free
+            {freeExportEnabled ? "Try it free" : "View Pricing"}
           </Link>
           <button
             type="button"
@@ -80,11 +82,11 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              href={freeEntryHref}
+              href={freeExportEnabled ? freeEntryHref : "/pricing"}
               onClick={() => setMenuOpen(false)}
               className="focus-ring mt-2 inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
             >
-              Try it free
+              {freeExportEnabled ? "Try it free" : "View Pricing"}
             </Link>
           </nav>
         </div>

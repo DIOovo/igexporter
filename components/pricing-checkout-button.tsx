@@ -5,6 +5,8 @@ import { track } from "@vercel/analytics";
 import { useRef, useState } from "react";
 
 import type { PurchasablePlan } from "@/lib/pricing";
+import { useFreeExportEnabled } from "@/components/free-export-provider";
+import { trackFreeExportExperiment } from "@/lib/free-export-analytics";
 
 interface PricingCheckoutButtonProps {
   plan: PurchasablePlan;
@@ -38,6 +40,7 @@ export function PricingCheckoutButton({
   subtle = false,
   unavailable = false,
 }: PricingCheckoutButtonProps) {
+  const freeExportEnabled = useFreeExportEnabled();
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const requestInFlightRef = useRef(false);
@@ -49,8 +52,10 @@ export function PricingCheckoutButton({
     setLoading(true);
     setErrorMessage(null);
     trackPricingEvent("pricing_plan_click", plan);
+    trackFreeExportExperiment("pricing_plan_click", freeExportEnabled, plan);
 
     try {
+      trackFreeExportExperiment("checkout_start", freeExportEnabled, plan);
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

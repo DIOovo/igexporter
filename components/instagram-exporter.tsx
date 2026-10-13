@@ -1,5 +1,7 @@
 "use client";
 
+import { useFreeExportEnabled } from "@/components/free-export-provider";
+
 import {
   CheckCircle,
   DownloadSimple,
@@ -50,6 +52,7 @@ async function readError(response: Response): Promise<{ code?: string; message: 
 }
 
 export function InstagramExporter() {
+  const freeExportEnabled = useFreeExportEnabled();
   const [input, setInput] = useState("");
   const [profilePhase, setProfilePhase] = useState<ProfilePhase>("idle");
   const [profileResponse, setProfileResponse] = useState<ProfileResponse | null>(null);
@@ -258,11 +261,11 @@ export function InstagramExporter() {
             className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
           >
             <MagnifyingGlass aria-hidden size={19} weight="bold" />
-            {profilePhase === "loading" ? "Checking profile" : "Try it free"}
+            {profilePhase === "loading" ? "Checking profile" : freeExportEnabled ? "Try it free" : "Check profile"}
           </button>
         </div>
         <p id="handle-help" className="text-sm leading-6 text-[var(--muted)]">
-          Start with a free profile check. Followers are not fetched until you confirm.
+          {freeExportEnabled ? "Start with a free profile check. Followers are not fetched until you confirm." : "Use your existing Export Credits or choose a plan. Followers are not fetched until you confirm."}
         </p>
         {profileError && isLiveDataUnavailable(profileErrorCode) ? (
           <LiveDataUnavailableNotice id="handle-error" />
