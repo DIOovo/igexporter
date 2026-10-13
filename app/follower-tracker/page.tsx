@@ -19,10 +19,11 @@ import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import {
-  followerTrackerFaqItems,
+  getFollowerTrackerFaqItems,
+  getFollowerTrackerStructuredData,
   followerTrackerPageMeta,
-  followerTrackerStructuredData,
 } from "@/lib/follower-tracker/faq";
+import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { serializeJsonLd } from "@/lib/structured-data";
 
 export const metadata: Metadata = {
@@ -72,13 +73,16 @@ const whyChoose = [
   { title: "Export Your History", body: "Download your follower-count snapshots as CSV whenever you need them.", icon: DownloadSimple },
 ] as const;
 
-export default function FollowerTrackerPage() {
+export default async function FollowerTrackerPage() {
+  const freeTrackingEnabled = await getFreeTrackingEnabled();
+  const faqItems = getFollowerTrackerFaqItems(freeTrackingEnabled);
+  const structuredData = getFollowerTrackerStructuredData(freeTrackingEnabled);
 
   return (
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(followerTrackerStructuredData) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }}
       />
 
       <SiteHeader />
@@ -166,7 +170,7 @@ export default function FollowerTrackerPage() {
         </div>
       </section>
 
-      <TrackingPricingSection freeHref="#follower-tracker-handle" heading="Choose a Tracking plan" />
+      <TrackingPricingSection freeHref="#follower-tracker-handle" heading="Choose a Tracking plan" freeEnabled={freeTrackingEnabled} />
 
       <section aria-labelledby="why-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="max-w-2xl">
@@ -190,7 +194,7 @@ export default function FollowerTrackerPage() {
         <div className="max-w-4xl">
           <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Instagram follower tracker FAQ</h2>
           <div className="mt-8 space-y-3">
-            {followerTrackerFaqItems.map((faq) => (
+            {faqItems.map((faq) => (
               <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
                 <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 marker:hidden">
                   <h2 className="text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>

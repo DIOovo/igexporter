@@ -43,14 +43,30 @@ export const pricingFaqStructuredData = {
   })),
 };
 
-export function getPricingFaqItems(enabled: boolean) {
-  return pricingFaqItems.map((item) => !enabled && item.question === "Is there a free plan?"
-    ? { ...item, answer: "Tracking Free includes follower-count history and net follower changes. New Export access requires a paid plan. Existing Export Credits remain available under their original terms." }
-    : item);
+export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true) {
+  return pricingFaqItems.map((item) => {
+    if (item.question === "What's the difference between Export and Tracking?") {
+      return freeTrackingEnabled
+        ? item
+        : { ...item, answer: "Export gives you a follower list and CSV for a one-time research task. Tracking monitors supported public profiles over time with paid plans for identity-level unfollower comparison and CSV results." };
+    }
+    if (item.question === "Is there a free plan?") {
+      if (!freeExportEnabled && !freeTrackingEnabled) {
+        return { ...item, answer: "New Export and Tracking access require a paid plan. Existing Credits and tracked accounts remain available under their original terms." };
+      }
+      if (!freeExportEnabled) {
+        return { ...item, answer: "Tracking Free includes follower-count history and net follower changes. New Export access requires a paid plan. Existing Export Credits remain available under their original terms." };
+      }
+      if (!freeTrackingEnabled) {
+        return { ...item, answer: "Export includes 10 Export Credits (up to 100 follower rows) at no cost. New Tracking access requires a paid plan. Existing tracked accounts remain available." };
+      }
+    }
+    return item;
+  });
 }
 
-export function getPricingFaqStructuredData(enabled: boolean) {
-  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(enabled).map((item) => ({
+export function getPricingFaqStructuredData(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true) {
+  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(freeExportEnabled, freeTrackingEnabled).map((item) => ({
     "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer },
   })) };
 }

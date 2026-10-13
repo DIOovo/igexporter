@@ -18,7 +18,7 @@ describe("server-controlled Free configuration", () => {
     mocks.result.mockResolvedValue({ data: { enabled }, error: null });
     expect(await getFreeExportEnabled()).toBe(enabled);
     const response = await GET();
-    expect(await response.json()).toEqual({ freeExportEnabled: enabled });
+    expect(await response.json()).toEqual({ freeExportEnabled: enabled, freeTrackingEnabled: enabled });
     expect(response.headers.get("Cache-Control")).toContain("no-store");
   });
   it.each([

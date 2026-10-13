@@ -19,6 +19,9 @@ vi.mock("@/lib/instagram/profile", () => ({
   fetchInstagramProfile: vi.fn(),
 }));
 
+const freeTrackingMock = vi.fn();
+vi.mock("@/lib/free-tracking", () => ({ getFreeTrackingEnabled: () => freeTrackingMock() }));
+
 const billingStore = {
   ensureBillingSubject: vi.fn(),
   resolveCanonicalSubject: vi.fn(),
@@ -124,6 +127,7 @@ function getRequest(path: string): Request {
 describe("POST /api/follower-tracker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    freeTrackingMock.mockResolvedValue(true);
     vi.mocked(getServerConfig).mockReturnValue({ apiKey: "test-api-key", maxPages: 100 });
     billingStore.ensureBillingSubject.mockResolvedValue(undefined);
     billingStore.resolveCanonicalSubject.mockResolvedValue(subjectId);
@@ -245,11 +249,38 @@ describe("POST /api/follower-tracker", () => {
     expect(trackerStore.createTrackedAccount).not.toHaveBeenCalled();
     expect(trackerStore.insertSnapshot).not.toHaveBeenCalled();
   });
+
+  it("blocks free users with 402 when free tracking flag is off", async () => {
+    freeTrackingMock.mockResolvedValue(false);
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_free", capacityLimit: 0 });
+
+    const response = await postTracker(postRequest({ handle: "instagram" }));
+
+    expect(response.status).toBe(402);
+    expect(await response.json()).toMatchObject({ error: { code: "UPGRADE_REQUIRED" } });
+    expect(fetchInstagramProfile).not.toHaveBeenCalled();
+    expect(trackerStore.insertSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("allows paid users to create snapshots when free tracking flag is off", async () => {
+    freeTrackingMock.mockResolvedValue(false);
+    trackingStore.getStatus.mockResolvedValue({ plan: "tracking_pro", capacityLimit: 5_000 });
+    vi.mocked(fetchInstagramProfile).mockResolvedValue({
+      ...profileResponse(),
+      profile: profile({ instagramUserId: "ig-123", displayName: "Instagram" }),
+    });
+
+    const response = await postTracker(postRequest({ handle: "instagram" }));
+
+    expect(response.status).toBe(200);
+    expect(trackerStore.insertSnapshot).toHaveBeenCalled();
+  });
 });
 
 describe("GET /api/follower-tracker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    freeTrackingMock.mockResolvedValue(true);
     billingStore.ensureBillingSubject.mockResolvedValue(undefined);
     billingStore.resolveCanonicalSubject.mockResolvedValue(subjectId);
     trackingStore.getStatus.mockResolvedValue({ plan: "tracking_free", capacityLimit: 0 });
@@ -284,6 +315,20 @@ describe("GET /api/follower-tracker", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ found: false, snapshotCount: 0 });
+  });
+
+  it("returns history even when free tracking flag is off (read-only preserved)", async () => {
+    freeTrackingMock.mockResolvedValue(false);
+
+    const response = await getTracker(getRequest("/api/follower-tracker?handle=instagram"));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      handle: "instagram",
+      found: true,
+      snapshotCount: 1,
+    });
+    expect(fetchInstagramProfile).not.toHaveBeenCalled();
   });
 });
 

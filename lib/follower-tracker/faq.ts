@@ -43,6 +43,17 @@ export const followerTrackerFaqItems = [
   },
 ] as const;
 
+export function getFollowerTrackerFaqItems(freeTrackingEnabled: boolean) {
+  return followerTrackerFaqItems.map((item) => {
+    if (item.question === "Is the Instagram follower tracker free?") {
+      return freeTrackingEnabled
+        ? item
+        : { ...item, answer: "A paid Tracking plan is required to start new tracking. Existing tracked accounts remain viewable. Paid plans include multiple-account tracking and CSV snapshot export." };
+    }
+    return item;
+  });
+}
+
 export const followerTrackerStructuredData = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
@@ -55,6 +66,17 @@ export const followerTrackerStructuredData = {
     },
   })),
 };
+
+export function getFollowerTrackerStructuredData(freeTrackingEnabled: boolean) {
+  return {
+    ...followerTrackerStructuredData,
+    mainEntity: getFollowerTrackerFaqItems(freeTrackingEnabled).map((faq) => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
+  };
+}
 
 export const followerTrackerPageMeta = {
   title: "Instagram Follower Tracker — Track Any Public Account",

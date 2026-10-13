@@ -11,6 +11,7 @@ import {
 } from "@/lib/follower-tracker/service";
 import type { FollowerTrackerHistory } from "@/lib/follower-tracker/types";
 import { getServerConfig } from "@/lib/config";
+import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { fetchInstagramProfile } from "@/lib/instagram/profile";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
@@ -59,6 +60,11 @@ export async function POST(request: Request) {
     const trackingStore = getTrackingStore();
     const status = await trackingStore.getStatus(identity.subjectId);
     const isPro = status.capacityLimit > 0;
+
+    const freeTrackingEnabled = await getFreeTrackingEnabled();
+    if (!isPro && !freeTrackingEnabled) {
+      throw new AppError("UPGRADE_REQUIRED", 402);
+    }
 
     const existing = await assertCanTrack(trackerStore, identity.subjectId, handle, isPro);
     const profile = await fetchInstagramProfile(handle, apiKey, maxPages);

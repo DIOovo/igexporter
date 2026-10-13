@@ -17,11 +17,12 @@ import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { UnfollowerTracker } from "@/components/unfollower-tracker";
+import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { serializeJsonLd } from "@/lib/structured-data";
 import {
-  unfollowerTrackerFaqItems,
+  getUnfollowerTrackerFaqItems,
+  getUnfollowerTrackerStructuredData,
   unfollowerTrackerMeta,
-  unfollowerTrackerStructuredData,
 } from "@/lib/unfollower-tracker/faq";
 
 export const metadata: Metadata = {
@@ -59,10 +60,14 @@ const comparison = [
   ["Public-profile support", "Yes", "Your own archive", "Yes"],
 ] as const;
 
-export default function UnfollowerTrackerPage() {
+export default async function UnfollowerTrackerPage() {
+  const freeTrackingEnabled = await getFreeTrackingEnabled();
+  const faqItems = getUnfollowerTrackerFaqItems(freeTrackingEnabled);
+  const structuredData = getUnfollowerTrackerStructuredData(freeTrackingEnabled);
+
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(unfollowerTrackerStructuredData) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
       <SiteHeader />
 
       <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20">
@@ -185,7 +190,7 @@ export default function UnfollowerTrackerPage() {
         </div>
       </section>
 
-      <TrackingPricingSection freeHref="/follower-tracker#follower-tracker-handle" heading="Tracking plans for unfollower comparison" />
+      <TrackingPricingSection freeHref="/follower-tracker#follower-tracker-handle" heading="Tracking plans for unfollower comparison" freeEnabled={freeTrackingEnabled} />
 
       <section aria-labelledby="why-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <h2 id="why-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Why choose us</h2>
@@ -210,7 +215,7 @@ export default function UnfollowerTrackerPage() {
         <div className="max-w-4xl">
           <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Instagram unfollower tracker FAQ</h2>
           <div className="mt-8 space-y-3">
-            {unfollowerTrackerFaqItems.map((item) => (
+            {faqItems.map((item) => (
               <details key={item.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
                 <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 marker:hidden">
                   <h2 className="text-base font-semibold leading-6 sm:text-lg">{item.question}</h2>

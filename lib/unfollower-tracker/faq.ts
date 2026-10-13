@@ -42,6 +42,17 @@ export const unfollowerTrackerFaqItems = [
   },
 ] as const;
 
+export function getUnfollowerTrackerFaqItems(freeTrackingEnabled: boolean) {
+  return unfollowerTrackerFaqItems.map((item) => {
+    if (item.question === "Is there a free way to see who unfollowed me?") {
+      return freeTrackingEnabled
+        ? item
+        : { ...item, answer: "A paid Tracking plan is required for identity-level unfollower comparison, which still requires two complete snapshots. We never turn a follower-count change into a made-up unfollower list." };
+    }
+    return item;
+  });
+}
+
 const paidOffers = TRACKING_PAID_PLAN_KEYS.map((key) => {
   const plan = trackingPlans[key];
   return {
@@ -82,3 +93,18 @@ export const unfollowerTrackerStructuredData = [
     ],
   },
 ] as const;
+
+export function getUnfollowerTrackerStructuredData(freeTrackingEnabled: boolean) {
+  return unfollowerTrackerStructuredData.map((entry) =>
+    entry["@type"] === "FAQPage"
+      ? {
+          ...entry,
+          mainEntity: getUnfollowerTrackerFaqItems(freeTrackingEnabled).map((item) => ({
+            "@type": "Question",
+            name: item.question,
+            acceptedAnswer: { "@type": "Answer", text: item.answer },
+          })),
+        }
+      : entry
+  );
+}

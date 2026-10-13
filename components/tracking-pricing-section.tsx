@@ -9,12 +9,14 @@ interface TrackingPricingSectionProps {
   id?: string;
   freeHref?: string;
   heading?: string;
+  freeEnabled?: boolean;
 }
 
 export function TrackingPricingSection({
   id = "tracking-pricing",
   freeHref = "/follower-tracker#follower-tracker-handle",
   heading = "Tracking plans",
+  freeEnabled = true,
 }: TrackingPricingSectionProps) {
   const free = trackingPlans.tracking_free;
   return (
@@ -23,25 +25,29 @@ export function TrackingPricingSection({
         <p className="text-sm font-semibold text-[var(--accent)]">Tracking</p>
         <h2 id={`${id}-heading`} className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{heading}</h2>
         <p className="mt-4 leading-7 text-[var(--muted)]">
-          Free count history stays lightweight. Paid plans unlock identity-level comparison and CSV within a Tracking Credits capacity.
+          {freeEnabled
+            ? "Free count history stays lightweight. Paid plans unlock identity-level comparison and CSV within a Tracking Credits capacity."
+            : "Paid plans unlock identity-level comparison and CSV within a Tracking Credits capacity."}
         </p>
         <p className="mt-3 leading-7 text-[var(--muted)]">
           One Tracking plan covers both Follower Tracker and Unfollower Tracker. Your Tracking Credits (1 Credit per 10 monitored followers) are shared across both tools, and the same profile never occupies capacity twice.
         </p>
       </div>
       <div className="mt-10 flex flex-col gap-5">
-        <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-          <div className="shrink-0 lg:w-44">
-            <p className="text-sm font-semibold text-[var(--muted)]">{free.name}</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight">{free.priceLabel}</p>
-            <p className="mt-2 text-sm font-medium text-[var(--muted)]">No payment required</p>
-          </div>
-          <div className="min-w-0 flex-1 lg:border-l lg:border-[var(--line)] lg:pl-8">
-            <p className="flex items-start gap-2 font-semibold"><ChartLine aria-hidden className="mt-0.5 shrink-0 text-[var(--accent)]" />{free.capacityLabel}</p>
-            <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{free.description}</p>
-          </div>
-          <a href={freeHref} className="focus-ring inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] px-6 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]">{free.cta}</a>
-        </article>
+        {freeEnabled && (
+          <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            <div className="shrink-0 lg:w-44">
+              <p className="text-sm font-semibold text-[var(--muted)]">{free.name}</p>
+              <p className="mt-2 text-4xl font-semibold tracking-tight">{free.priceLabel}</p>
+              <p className="mt-2 text-sm font-medium text-[var(--muted)]">No payment required</p>
+            </div>
+            <div className="min-w-0 flex-1 lg:border-l lg:border-[var(--line)] lg:pl-8">
+              <p className="flex items-start gap-2 font-semibold"><ChartLine aria-hidden className="mt-0.5 shrink-0 text-[var(--accent)]" />{free.capacityLabel}</p>
+              <p className="mt-3 text-sm leading-6 text-[var(--muted)]">{free.description}</p>
+            </div>
+            <a href={freeHref} className="focus-ring inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] px-6 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]">{free.cta}</a>
+          </article>
+        )}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {TRACKING_PAID_PLAN_KEYS.map((key) => {
             const plan = trackingPlans[key];
