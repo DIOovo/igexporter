@@ -36,6 +36,12 @@ export const metadata: Metadata = {
     title: unfollowerTrackerMeta.title,
     description: unfollowerTrackerMeta.description,
   },
+  twitter: {
+    card: "summary_large_image",
+    title: unfollowerTrackerMeta.title,
+    description: unfollowerTrackerMeta.description,
+    images: ["/audience-export-visual.png"],
+  },
 };
 
 const steps = [
@@ -224,6 +230,16 @@ export default async function UnfollowerTrackerPage() {
                 <p className="mt-3 max-w-3xl whitespace-pre-line leading-7 text-[var(--muted)]">{item.answer}</p>
               </details>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="related-tools-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
+        <div className="mx-auto max-w-4xl">
+          <h2 id="related-tools-heading" className="text-2xl font-semibold tracking-tight">Related tools</h2>
+          <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold">
+            <Link href="/follower-tracker" className="focus-ring text-[var(--accent)]">Follower Tracker</Link>
+            <Link href="/following-viewer" className="focus-ring text-[var(--accent)]">Following Viewer</Link>
           </div>
         </div>
       </section>

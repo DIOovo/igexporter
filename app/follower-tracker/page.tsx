@@ -41,6 +41,12 @@ export async function generateMetadata() {
       title: followerTrackerPageMeta.title,
       description,
     },
+    twitter: {
+      card: "summary_large_image",
+      title: followerTrackerPageMeta.title,
+      description,
+      images: ["/audience-export-visual.png"],
+    },
   } satisfies Metadata;
 }
 
@@ -214,6 +220,16 @@ export default async function FollowerTrackerPage() {
             Compare complete follower-list snapshots to identify which stable account identities disappeared between checks.
           </p>
           <Link href="/unfollower-tracker" className="focus-ring mt-5 inline-flex rounded-xl border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--accent)]">Open Unfollower Tracker</Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="related-tools-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
+        <div className="mx-auto max-w-4xl">
+          <h2 id="related-tools-heading" className="text-2xl font-semibold tracking-tight">Related tools</h2>
+          <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold">
+            <Link href="/unfollower-tracker" className="focus-ring text-[var(--accent)]">Unfollower Tracker</Link>
+            <Link href="/following-viewer" className="focus-ring text-[var(--accent)]">Following Viewer</Link>
+          </div>
         </div>
       </section>
 
