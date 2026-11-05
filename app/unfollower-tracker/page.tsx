@@ -196,7 +196,7 @@ export default async function UnfollowerTrackerPage() {
         </div>
       </section>
 
-      <TrackingPricingSection freeHref="/follower-tracker#follower-tracker-handle" heading="Tracking plans for unfollower comparison" freeEnabled={freeTrackingEnabled} />
+      <TrackingPricingSection freeHref="#unfollower-handle" heading="Tracking plans for unfollower comparison" freeEnabled={freeTrackingEnabled} />
 
       <section aria-labelledby="why-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <h2 id="why-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Why choose us</h2>
