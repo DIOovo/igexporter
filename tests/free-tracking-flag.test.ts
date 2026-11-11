@@ -25,7 +25,7 @@ describe("free_tracking_enabled feature flag", () => {
     it("export=ON tracking=ON: both free plans mentioned", () => {
       const items = getPricingFaqItems(true, true);
       const freeAnswer = items.find((i) => i.question === "Is there a free plan?")?.answer ?? "";
-      expect(freeAnswer).toContain("10 Export Credits");
+      expect(freeAnswer).toContain("20 Export Credits");
       expect(freeAnswer).toContain("Tracking Free");
       const diffAnswer = items.find((i) => i.question === "What's the difference between Export and Tracking?")?.answer ?? "";
       expect(diffAnswer).toContain("Tracking Free");
@@ -34,7 +34,7 @@ describe("free_tracking_enabled feature flag", () => {
     it("export=ON tracking=OFF: only export free mentioned", () => {
       const items = getPricingFaqItems(true, false);
       const freeAnswer = items.find((i) => i.question === "Is there a free plan?")?.answer ?? "";
-      expect(freeAnswer).toContain("10 Export Credits");
+      expect(freeAnswer).toContain("20 Export Credits");
       expect(freeAnswer).toContain("New Tracking access requires a paid plan");
       expect(freeAnswer).toContain("view their follower-count history but cannot create new snapshots");
       expect(freeAnswer).not.toContain("Tracking Free includes");
@@ -48,7 +48,7 @@ describe("free_tracking_enabled feature flag", () => {
       expect(freeAnswer).toContain("Tracking Free");
       expect(freeAnswer).toContain("New Export access requires a paid plan");
       expect(freeAnswer).toContain("Existing Export Credits remain available until used or expired");
-      expect(freeAnswer).not.toContain("10 Export Credits");
+      expect(freeAnswer).not.toContain("20 Export Credits");
     });
 
     it("export=OFF tracking=OFF: free plan question is removed entirely", () => {

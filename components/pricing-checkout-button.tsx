@@ -1,4 +1,5 @@
 "use client";
+import { exportFunnel } from "@/lib/export-funnel";
 
 import { ArrowRight, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
@@ -80,6 +81,7 @@ export function PricingCheckoutButton({
 
       trackPricingEvent("checkout_created", plan);
       window.location.assign(checkoutUrl.toString());
+      exportFunnel("checkout_opened");
     } catch (error) {
       setErrorMessage(error instanceof Error
         ? error.message

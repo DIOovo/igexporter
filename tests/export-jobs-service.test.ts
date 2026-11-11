@@ -246,6 +246,31 @@ function csvDataRowCount(csv: string): number {
   return csv.split("\r\n").filter((line) => line.length > 0).length - 1;
 }
 
+describe("read-only export preview", () => {
+  it.each(["completed", "partial"] as const)("returns at most ten owned %s rows without provider or ledger calls", async (status) => {
+    const store = new MemoryExportJobStore(200, { status, uniqueRows: 20, downloadExpiresAt: "2100-01-01T00:00:00Z" });
+    store.rows = Array.from({ length: 20 }, (_, i) => ({ username: `user${i}` }));
+    const provider = vi.fn();
+    expect(await service(store, provider).previewJob(JOB_ID, SUBJECT_A)).toHaveLength(10);
+    expect(store.rowReads).toEqual([{ offset: 0, limit: 10 }]);
+    expect(provider).not.toHaveBeenCalled();
+    expect(store.settlementCount).toBe(0);
+    expect(store.releaseCount).toBe(0);
+    await expect(service(store, provider).previewJob(JOB_ID, SUBJECT_B)).rejects.toMatchObject({ status: 404 });
+  });
+  it.each(["ready", "running", "failed"] as const)("rejects %s", async (status) => {
+    const store = new MemoryExportJobStore(200, { status, uniqueRows: 20, downloadExpiresAt: "2100-01-01T00:00:00Z" });
+    await expect(service(store, vi.fn()).previewJob(JOB_ID, SUBJECT_A)).rejects.toMatchObject({ status: 409 });
+    expect(store.rowReads).toEqual([]);
+  });
+  it("rejects expired or empty results", async () => {
+    for (const uniqueRows of [0, 10]) {
+      const store = new MemoryExportJobStore(200, { status: "completed", uniqueRows, downloadExpiresAt: "1970-01-01T00:00:00Z" });
+      await expect(service(store, vi.fn()).previewJob(JOB_ID, SUBJECT_A)).rejects.toMatchObject({ status: 409 });
+    }
+  });
+});
+
 describe("persisted export diagnostics (mock checkpoints only)", () => {
   beforeEach(() => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => {

@@ -23,15 +23,15 @@ describe("dynamic Free flag in isolated PostgreSQL", () => {
   async function grants(id: string) {
     return (await db.query<{ plan: string; rows_total: number }>("select plan,rows_total from public.entitlement_grants where billing_subject_id=$1", [id])).rows;
   }
-  async function reserve(id: string, rows = 100) {
+  async function reserve(id: string, rows = 200) {
     const usage = randomUUID();
     const result = await db.query<{ reserved_rows: number }>("select * from public.reserve_export_rows($1,$2,$3)", [id, rows, usage]);
     return { usage, rows: result.rows[0].reserved_rows };
   }
-  it("ON grants exactly 100 once, including repeated/concurrent initialization", async () => {
+  it("ON grants exactly 200 once, including repeated/concurrent initialization", async () => {
     const id = randomUUID();
     await Promise.all(Array.from({ length: 10 }, () => ensure(id)));
-    expect(await grants(id)).toEqual([{ plan: "free", rows_total: 100 }]);
+    expect(await grants(id)).toEqual([{ plan: "free", rows_total: 200 }]);
   });
   it("OFF still creates a subject, but grants and reserves zero rows", async () => {
     await toggle(false);
@@ -44,7 +44,7 @@ describe("dynamic Free flag in isolated PostgreSQL", () => {
     await toggle(false);
     const id = await ensure();
     const ip = "f".repeat(64);
-    await expect(db.query("select * from public.create_export_job($1,$2,$3,'example',100,200,$4,3600)", [id, randomUUID(), randomUUID(), ip]))
+    await expect(db.query("select * from public.create_export_job($1,$2,$3,'example',200,200,$4,3600)", [id, randomUUID(), randomUUID(), ip]))
       .rejects.toThrow("insufficient export allowance");
     expect((await db.query("select id from public.export_jobs where billing_subject_id=$1", [id])).rows).toHaveLength(0);
     expect((await db.query("select * from public.daily_export_ip_usage where ip_hash=$1", [ip])).rows).toHaveLength(0);
@@ -66,7 +66,7 @@ describe("dynamic Free flag in isolated PostgreSQL", () => {
     const id = await ensure();
     await db.query("insert into public.entitlement_grants(billing_subject_id,plan,rows_total,billing_period_start,billing_period_end) values($1,$2,3000,now(),now()+interval '1 year')", [id, plan]);
     await ensure(id);
-    expect((await reserve(id)).rows).toBe(100);
+    expect((await reserve(id)).rows).toBe(200);
     expect(await grants(id)).toEqual([{ plan, rows_total: 3000 }]);
   });
   it("OFF-created subjects can first claim on ON, but exhausted grants never refill", async () => {
@@ -74,10 +74,10 @@ describe("dynamic Free flag in isolated PostgreSQL", () => {
     const id = await ensure();
     await toggle(true); await ensure(id);
     const reservation = await reserve(id);
-    await db.query("select public.settle_export_rows($1,100)", [reservation.usage]);
+    await db.query("select public.settle_export_rows($1,200)", [reservation.usage]);
     await toggle(false); await ensure(id);
     await toggle(true); await ensure(id);
-    expect(await grants(id)).toEqual([{ plan: "free", rows_total: 100 }]);
+    expect(await grants(id)).toEqual([{ plan: "free", rows_total: 200 }]);
     expect((await reserve(id)).rows).toBe(0);
   });
   it("retains canonical alias exclusion", async () => {
@@ -88,6 +88,13 @@ describe("dynamic Free flag in isolated PostgreSQL", () => {
     await db.query("insert into public.billing_customer_subjects(customer_id,billing_subject_id,verification_state,link_source,verified_at) values($1,$2,'verified','magic_link',now())", [customer.rows[0].id, alias]);
     await toggle(true); await ensure(alias);
     expect(await grants(alias)).toEqual([]);
+  });
+  it("does not top up or reset a historical 100-row Free grant", async () => {
+    await toggle(false);
+    const id = await ensure();
+    await db.query("insert into public.entitlement_grants(billing_subject_id,plan,rows_total) values($1,'free',100)", [id]);
+    await toggle(true); await ensure(id);
+    expect(await grants(id)).toEqual([{ plan: "free", rows_total: 100 }]);
   });
   it("denies anonymous/authenticated flag writes and RPC execution", async () => {
     for (const role of ["anon", "authenticated"]) {
@@ -107,7 +114,7 @@ describe("dynamic Free flag in isolated PostgreSQL", () => {
       const id = await ensure();
       expect(await grants(id)).toEqual([]);
       await db.query("insert into public.entitlement_grants(billing_subject_id,plan,rows_total) values($1,'starter',3000)", [id]);
-      expect((await reserve(id)).rows).toBe(100);
+      expect((await reserve(id)).rows).toBe(200);
     } finally { await db.exec("alter table public.unavailable_feature_flags rename to site_feature_flags"); }
   });
 });

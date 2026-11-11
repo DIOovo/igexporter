@@ -202,6 +202,16 @@ export class ExportJobService {
     }
   }
 
+  async previewJob(jobId: string, billingSubjectId: string) {
+    const job = await this.getOwnedJob(jobId, billingSubjectId);
+    if (!["completed", "partial"].includes(job.status) || job.uniqueRows <= 0
+      || !job.downloadExpiresAt || !(Date.parse(job.downloadExpiresAt) > this.dependencies.now())) {
+      throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
+    }
+    const rows = await this.dependencies.store.getRows(job.id, 0, Math.min(10, job.uniqueRows));
+    return rows.slice(0, 10).map(({ username, fullName, followersCount, profileUrl }) => ({ username, fullName, followersCount, profileUrl }));
+  }
+
   async downloadJob(jobId: string, billingSubjectId: string): Promise<ExportJobDownload> {
     const job = await this.getOwnedJob(jobId, billingSubjectId);
     const downloadExpiresAt = job.downloadExpiresAt === null

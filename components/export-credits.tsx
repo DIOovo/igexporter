@@ -9,9 +9,9 @@ import {
 } from "@/lib/export-credits";
 import type { BillingStatus } from "@/lib/billing/types";
 import { SubscriptionManagement } from "@/components/subscription-management";
-import Link from "next/link";
+import { ExportUpgrade } from "@/components/export-upgrade";
 
-export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
+export function ExportCredits({ refreshKey = 0, targetRows = 1 }: { refreshKey?: number; targetRows?: number }) {
   const [status, setStatus] = useState<BillingStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -82,9 +82,7 @@ export function ExportCredits({ refreshKey = 0 }: { refreshKey?: number }) {
           </p>
         ) : null}
       </div>
-      {status?.remainingRows === 0 && <p className="mt-3 text-sm text-[var(--muted)]">
-        Choose a plan to get Export Credits. <Link href="/pricing#export-pricing" className="focus-ring font-semibold text-[var(--accent)]">View Pricing</Link>
-      </p>}
+      {status && status.remainingRows < targetRows && <ExportUpgrade />}
       {status ? (
         <SubscriptionManagement
           status={status}

@@ -29,6 +29,7 @@ const heroAdvantages = [
   "Public profiles only",
   "Clean CSV export",
   "No Instagram login required",
+  "No extension or app install",
 ] as const;
 
 const workflowSteps = [

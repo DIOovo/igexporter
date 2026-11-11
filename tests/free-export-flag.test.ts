@@ -46,7 +46,7 @@ describe("Free export presentation and upstream safety", () => {
   it.each([true, false])("renders consistent Pricing, FAQ and schema for enabled=%s", async (enabled) => {
     vi.mocked(getFreeExportEnabled).mockResolvedValue(enabled);
     const html = renderToStaticMarkup(await PricingSection());
-    expect(html.includes("10 Export Credits — Export up to 100 rows")).toBe(enabled);
+    expect(html.includes("20 Export Credits — Export up to 200 rows")).toBe(enabled);
     expect(html.includes("Try for free")).toBe(enabled);
     for (const key of PUBLIC_PAID_PLAN_KEYS) expect(html).toContain(paidPlans[key].priceLabel);
     const home = getHomepageStructuredData(enabled)["@graph"].find((item) => item["@type"] === "FAQPage");
@@ -56,7 +56,7 @@ describe("Free export presentation and upstream safety", () => {
     expect(following.find((item) => item["@type"] === "FAQPage")?.mainEntity?.map((item) => item.acceptedAnswer.text)).toEqual(getFollowingViewerFaqItems(enabled).map((item) => item.answer));
     expect(JSON.stringify(following).includes('"price":"0"')).toBe(enabled);
     if (!enabled) {
-      expect(JSON.stringify(home)).not.toContain("10 Export Credits");
+      expect(JSON.stringify(home)).not.toContain("20 Export Credits");
       expect(JSON.stringify(following)).not.toContain("Free to start");
     }
     expect(trackingPlans.tracking_free.price).toBe(0);

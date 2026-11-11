@@ -89,7 +89,7 @@ describe("Free 100 lifetime grants", () => {
     expect(grants).toEqual([{ plan: "free", rows_total: 100 }]);
   });
 
-  it("repeated ensure calls do not grant another 100 rows", async () => {
+  it("repeated ensure calls do not grant another 200 rows", async () => {
     const { store, grants } = await mockStore();
     await store.ensureBillingSubject(subjectId);
     await store.ensureBillingSubject(subjectId);
@@ -168,10 +168,10 @@ describe("Free 100 lifetime grants", () => {
 
   it("uses Free 100 in pricing and the shared visible/schema FAQ", async () => {
     const pricing = await readFile(new URL("../components/pricing-section.tsx", import.meta.url), "utf8");
-    expect(pricing).toContain("10 Export Credits — Export up to 100 rows");
-    expect(pricing).toContain("Start with 10 free Export Credits (100 follower or following rows)");
+    expect(pricing).toContain("20 Export Credits — Export up to 200 rows");
+    expect(pricing).toContain("Start with 20 free Export Credits (200 follower or following rows)");
     const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
-    expect(faq?.answer).toContain("10 Export Credits (up to 100 follower rows)");
+    expect(faq?.answer).toContain("20 Export Credits (up to 200 follower rows)");
     const schema = homepageStructuredData["@graph"].find((item) => item["@type"] === "FAQPage");
     expect(schema?.mainEntity?.find((item) => item.name === faq?.question)?.acceptedAnswer.text).toBe(faq?.answer);
   });

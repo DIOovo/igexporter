@@ -48,18 +48,18 @@ describe("016 independent Tracking entitlements", () => {
       await db.query("select public.ensure_billing_subject($1)", [exportOnly]);
       await db.query("insert into public.entitlement_grants(billing_subject_id,plan,rows_total) values($1,'starter',3000)", [exportOnly]);
       await expect(start(db, exportOnly, "export-only", 100)).rejects.toThrow(/paid tracking entitlement required/);
-      expect((await db.query<{ remaining_rows: number }>("select remaining_rows from public.billing_row_balance($1)", [exportOnly])).rows[0].remaining_rows).toBe(3100);
+      expect((await db.query<{ remaining_rows: number }>("select remaining_rows from public.billing_row_balance($1)", [exportOnly])).rows[0].remaining_rows).toBe(3200);
 
       const subject = randomUUID();
       await grant(db, subject, "tracking_pro", 5_000);
       const before = await db.query<{ remaining_rows: number }>("select remaining_rows from public.billing_row_balance($1)", [subject]);
-      expect(before.rows[0].remaining_rows).toBe(100);
+      expect(before.rows[0].remaining_rows).toBe(200);
       await start(db, subject, "a", 2_000);
       await start(db, subject, "b", 1_500);
       await start(db, subject, "c", 1_000);
       expect(await status(db, subject)).toMatchObject({ plan: "tracking_pro", capacity_limit: 5000, capacity_used: 4500 });
       await expect(start(db, subject, "d", 1_000)).rejects.toThrow(/tracking capacity exceeded/);
-      expect((await db.query<{ remaining_rows: number }>("select remaining_rows from public.billing_row_balance($1)", [subject])).rows[0].remaining_rows).toBe(100);
+      expect((await db.query<{ remaining_rows: number }>("select remaining_rows from public.billing_row_balance($1)", [subject])).rows[0].remaining_rows).toBe(200);
       expect((await db.query<{ count: number }>("select count(*)::int count from public.entitlement_usage where billing_subject_id=$1", [subject])).rows[0].count).toBe(0);
 
       const targetB = await db.query<{ id: string }>("select id from public.unfollower_targets where instagram_user_id='b'");

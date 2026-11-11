@@ -13,7 +13,7 @@ import { homepageStructuredData } from "@/lib/structured-data";
 describe("production pricing configuration", () => {
   it("publishes current public pricing in the FAQ and identical FAQPage answers", () => {
     const faq = faqItems.find((item) => item.question === "Is this IG Follower Export Tool free?");
-    expect(faq?.answer).toContain("Free includes 10 Export Credits (up to 100 follower rows)");
+    expect(faq?.answer).toContain("Free includes 20 Export Credits (up to 200 follower rows)");
     expect(faq?.answer).toContain("Starter Export Pack is $19 for 300 Export Credits (up to 3,000 follower rows)");
     expect(faq?.answer).toContain("Advanced Export Pack is $39 for 800 Export Credits (up to 8,000 follower rows)");
     expect(faq?.answer).toContain("Scale is $149 for 5,000 Export Credits (up to 50,000 follower rows)");

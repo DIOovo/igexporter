@@ -5,7 +5,7 @@ export const pricingFaqItems = [
   },
   {
     question: "Is there a free plan?",
-    answer: "Yes. Export includes 10 Export Credits (up to 100 follower rows) at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
+    answer: "Yes. Export includes 20 Export Credits (up to 200 follower rows) at no cost. Tracking Free includes follower-count history and net follower changes, but it does not include identity-level unfollower lists or identity CSV files.",
   },
   {
     question: "How is Tracking capacity calculated?",
@@ -58,7 +58,7 @@ export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabl
           return { ...item, answer: "Tracking Free includes follower-count history and net follower changes. New Export access requires a paid plan. Existing Export Credits remain available until used or expired." };
         }
         if (!freeTrackingEnabled) {
-          return { ...item, answer: "Export includes 10 Export Credits (up to 100 follower rows) at no cost. New Tracking access requires a paid plan. Existing free Tracking users can view their follower-count history but cannot create new snapshots." };
+          return { ...item, answer: "Export includes 20 Export Credits (up to 200 follower rows) at no cost. New Tracking access requires a paid plan. Existing free Tracking users can view their follower-count history but cannot create new snapshots." };
         }
       }
       return item;

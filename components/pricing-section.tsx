@@ -53,10 +53,10 @@ export async function PricingSection({
           <div className="min-w-0 flex-1 lg:border-l lg:border-[var(--line)] lg:pl-8">
             <p className="flex items-start gap-2 font-semibold">
               <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-              10 Export Credits — Export up to 100 rows
+              20 Export Credits — Export up to 200 rows
             </p>
             <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-              Start with 10 free Export Credits (100 follower or following rows). Export public Instagram data to CSV. No payment required.
+              Start with 20 free Export Credits (200 follower or following rows). Export public Instagram data to CSV. No payment required. Runs in a mobile browser, so no extension or desktop app is required.
             </p>
             {freeFeatures}
           </div>

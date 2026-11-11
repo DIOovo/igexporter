@@ -1,4 +1,6 @@
 "use client";
+import { ExportPreview } from "@/components/export-preview";
+import { exportFunnel } from "@/lib/export-funnel";
 
 import { useFreeExportEnabled } from "@/components/free-export-provider";
 
@@ -35,6 +37,7 @@ const numberFormatter = new Intl.NumberFormat("en-US");
 type UsageEvent = "profile_check" | "export_start" | "export_success" | "export_partial" | "export_error";
 
 function trackUsageEvent(name: UsageEvent) {
+  exportFunnel(name);
   try {
     track(name);
   } catch {
@@ -277,7 +280,7 @@ export function InstagramExporter() {
         ) : null}
       </form>
 
-      <ExportCredits refreshKey={creditsRefreshKey} />
+      {view.kind !== "settled" && <ExportCredits refreshKey={creditsRefreshKey} targetRows={profile?.followersCount} />}
 
       <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
         <span className="font-semibold text-[var(--text)]">Data availability:</span>{" "}
@@ -421,6 +424,8 @@ export function InstagramExporter() {
             <div><dt className="text-sm text-[var(--muted)]">Followers exported</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(view.progress?.currentRows ?? 0)}</dd></div>
             <div><dt className="text-sm text-[var(--muted)]">Export Credits used</dt><dd className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(view.progress?.currentRows ?? 0))}</dd></div>
           </dl>
+          {view.downloadUrl && <ExportPreview key={view.downloadUrl} downloadUrl={view.downloadUrl} />}
+          <ExportCredits refreshKey={creditsRefreshKey} />
           {view.downloadUrl && (
             <a
               href={view.downloadUrl}
