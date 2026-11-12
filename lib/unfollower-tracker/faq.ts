@@ -3,7 +3,7 @@ import { siteUrl } from "@/lib/site";
 
 export const unfollowerTrackerMeta = {
   title: "Instagram Unfollower Tracker — See Who Unfollowed You",
-  description: "Track supported public Instagram accounts and compare follower snapshots over time. See which accounts stopped following when complete follower-list data is available. No Instagram login, password, or app required.",
+  description: "Free Instagram unfollower tracker: compare public follower snapshots to see who stopped following. No login, no password.",
   url: new URL("/unfollower-tracker", siteUrl).href,
 } as const;
 
