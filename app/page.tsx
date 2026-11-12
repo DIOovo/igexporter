@@ -168,7 +168,7 @@ export default async function Home() {
             {faqItems.map((faq) => (
               <details key={faq.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
                 <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 marker:hidden">
-                  <h2 className="text-base font-semibold leading-6 sm:text-lg">{faq.question}</h2>
+                  <h3 className="text-base font-semibold leading-6 sm:text-lg">{faq.question}</h3>
                   <CaretDown aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--muted)] transition-transform duration-200 group-open:rotate-180" />
                 </summary>
                 <p className="mt-3 max-w-3xl whitespace-pre-line leading-7 text-[var(--muted)]">{faq.answer}</p>
