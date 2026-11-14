@@ -190,7 +190,7 @@ export class ExportJobService {
           rows: page.followers,
         });
         job = checkpoint.job;
-        await reportExportJob(job);
+        if (job.pagesFetched === 1) await reportExportJob(job);
 
         const afterCheckpoint = terminalDecision(job);
         if (afterCheckpoint) {
