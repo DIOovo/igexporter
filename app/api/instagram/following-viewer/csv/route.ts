@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reportAction } from "@/lib/pvuv/server";
 import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
 import { getBillingStore } from "@/lib/billing/store";
 import { generateFollowingViewerCsv } from "@/lib/following-viewer/csv";
@@ -23,7 +25,9 @@ export async function GET(request: Request) {
     });
     const cookie = billingCookieHeader(identity);
     if (cookie) headers.append("Set-Cookie", cookie);
-    return new Response(generateFollowingViewerCsv(rows), { headers });
+    const csv = generateFollowingViewerCsv(rows);
+    await reportAction(request, "following_viewer_csv_download", randomUUID(), identity.subjectId);
+    return new Response(csv, { headers });
   } catch (error) {
     const response = toErrorResponse(error);
     return Response.json(response.body, {

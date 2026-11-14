@@ -1,3 +1,5 @@
+import { reportAction } from "@/lib/pvuv/server";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
@@ -99,6 +101,7 @@ export async function POST(request: Request) {
       snapshotCreated,
     });
 
+    await reportAction(request, "tracker_query_success", randomUUID(), identity.subjectId, { product_line: "tracking" });
     const response = NextResponse.json(state, { headers: NO_STORE_HEADERS });
     withIdentityCookie(response, identity);
     return response;

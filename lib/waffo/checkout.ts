@@ -30,6 +30,7 @@ export async function createWaffoCheckout(
   checkoutReference: string,
   options: {
     client?: CheckoutClient;
+    analyticsMetadata?: Record<string, string>;
     environment?: Readonly<Record<string, string | undefined>>;
   } = {},
 ): Promise<CheckoutSessionResult> {
@@ -46,6 +47,7 @@ export async function createWaffoCheckout(
     ...(successUrl ? { successUrl } : {}),
     orderMerchantExternalId: checkoutReference,
     metadata: {
+      ...options.analyticsMetadata,
       checkoutRef: checkoutReference,
       environment: runtimeEnvironment,
       integration: "igfollowerexporter",

@@ -68,7 +68,7 @@ describe("POST /api/checkout", () => {
       }));
 
       expect(response.status).toBe(200);
-      expect(createWaffoCheckout).toHaveBeenCalledWith(plan, "checkout-reference-1");
+      expect(createWaffoCheckout).toHaveBeenCalledWith(plan, "checkout-reference-1", { analyticsMetadata: {} });
       expect(await response.json()).toEqual({
         checkoutUrl: "https://pay.waffo.ai/production-session",
         expiresAt: "2026-09-02T12:00:00.000Z",

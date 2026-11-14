@@ -1,3 +1,4 @@
+import { reportAction } from "@/lib/pvuv/server";
 import { NextResponse } from "next/server";
 
 import { getOrCreateBillingIdentity } from "@/lib/billing/identity";
@@ -18,6 +19,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ snap
     if (result.state !== "RESULT_READY" || !result.csvAvailable) {
       throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
     }
+    await reportAction(request, "unfollower_csv_download", snapshotId, identity.subjectId, { product_line: "tracking" });
     return new Response(generateUnfollowerCsv(result.unfollowers), {
       headers: {
         ...NO_STORE_HEADERS,

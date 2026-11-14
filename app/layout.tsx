@@ -1,3 +1,4 @@
+import { PvuvAnalytics } from "@/components/pvuv-analytics";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
@@ -68,6 +69,8 @@ export default async function RootLayout({
     <html lang="en" className={GeistSans.variable}>
       <body>
         <FreeExportProvider enabled={enabled}>{children}</FreeExportProvider>
+
+        <PvuvAnalytics release={process.env.VERCEL_GIT_COMMIT_SHA} />
 
         {/* Vercel Analytics */}
         <Analytics />

@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const outcome = await fulfillVerifiedWaffoEvent(event);
+    const outcome = await fulfillVerifiedWaffoEvent(event, { reportAnalytics: true });
 
     console.info("Waffo webhook received", {
       deliveryId: event.id,

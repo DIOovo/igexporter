@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { reportAction } from "@/lib/pvuv/server";
 import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity } from "@/lib/billing/identity";
@@ -18,6 +20,7 @@ export async function POST(request: Request) {
     const billing = getBillingStore();
     const identity = await getOrCreateBillingIdentity(request, billing);
     const result = await getFollowingViewerService().start(handle, identity.subjectId);
+    if (result.rowsUnlocked > 0) await reportAction(request, "following_viewer_result", randomUUID(), identity.subjectId);
     const response = NextResponse.json(result, { headers: NO_STORE_HEADERS });
     const cookie = billingCookieHeader(identity);
     if (cookie) response.headers.append("Set-Cookie", cookie);

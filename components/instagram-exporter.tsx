@@ -1,5 +1,6 @@
 "use client";
 import { ExportPreview } from "@/components/export-preview";
+import { refreshAnalyticsIdentity } from "@/lib/pvuv/client";
 import { exportFunnel } from "@/lib/export-funnel";
 
 import { useFreeExportEnabled } from "@/components/free-export-provider";
@@ -127,6 +128,7 @@ export function InstagramExporter() {
       );
     } else if (view.kind === "error") {
       terminalTrackedRef.current = true;
+      exportFunnel("export_request_failed");
       trackUsageEvent("export_error");
     }
   }, [view.kind, view.status]);
@@ -188,12 +190,14 @@ export function InstagramExporter() {
       if (!isProfileResponse(payload)) {
         throw new Error("The profile response was invalid. Please try again.");
       }
+      exportFunnel("profile_result");
       setProfileResponse(payload);
       saveLastProfile(payload, window.localStorage);
       setTurnstileToken(null);
       setTurnstileReset((value) => value + 1);
       setProfilePhase("ready");
     } catch (error) {
+      exportFunnel("profile_error");
       setProfileError(error instanceof Error ? error.message : "Profile lookup failed.");
       setProfilePhase("error");
     } finally {
@@ -215,7 +219,7 @@ export function InstagramExporter() {
     setTurnstileReset((value) => value + 1);
     trackUsageEvent("export_start");
     void start({ handle: profileResponse.profile.handle, turnstileToken: token })
-      .finally(() => setCreditsRefreshKey((value) => value + 1));
+      .finally(() => { setCreditsRefreshKey((value) => value + 1); refreshAnalyticsIdentity(); });
   }
 
   function handleCancel() {

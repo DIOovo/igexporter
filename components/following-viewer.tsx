@@ -4,6 +4,7 @@ import { useFreeExportEnabled } from "@/components/free-export-provider";
 
 import { ArrowRight, CheckCircle, DownloadSimple, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { track } from "@vercel/analytics";
+import { trackPvuv, refreshAnalyticsIdentity } from "@/lib/pvuv/client";
 import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
@@ -27,6 +28,7 @@ const verificationCopy = {
 } as const;
 
 function event(name: string, properties?: Record<string, string | number | boolean>) {
+  if (name !== "following_viewer_csv_download") trackPvuv(name, properties);
   try { track(name, properties); } catch { /* Analytics never blocks the tool. */ }
 }
 
@@ -123,6 +125,7 @@ export function FollowingViewer() {
       setResult(payload);
       setRows(payload.rows);
       setPhase("shown");
+      refreshAnalyticsIdentity();
       event("following_viewer_success", { rows: payload.rowsUnlocked });
       event("following_viewer_rows_unlocked", { row_count: Math.max(0, payload.rowsUnlocked - (result?.rowsUnlocked ?? 0)) });
       if (payload.providerComplete) event("following_viewer_full_completion", { rows: payload.rowsUnlocked });

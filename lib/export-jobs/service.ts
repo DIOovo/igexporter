@@ -1,3 +1,4 @@
+import { reportExportJob } from "@/lib/pvuv/server";
 import "server-only";
 
 import {
@@ -72,6 +73,12 @@ function assertValidJobId(jobId: string): void {
 export class ExportJobService {
   constructor(private readonly dependencies: ExportJobServiceDependencies) {}
 
+  private async finalize(input: Parameters<ExportJobStore["finalize"]>[0]) {
+    const job = await this.dependencies.store.finalize(input);
+    await reportExportJob(job);
+    return job;
+  }
+
   async getOwnedJob(jobId: string, billingSubjectId: string): Promise<InternalExportJob> {
     assertValidJobId(jobId);
     const job = await this.dependencies.store.getOwnedJob(jobId, billingSubjectId);
@@ -81,16 +88,18 @@ export class ExportJobService {
 
   async cancelJob(jobId: string, billingSubjectId: string): Promise<InternalExportJob> {
     await this.getOwnedJob(jobId, billingSubjectId);
-    return this.dependencies.store.cancel(jobId, billingSubjectId);
+    const job = await this.dependencies.store.cancel(jobId, billingSubjectId);
+    await reportExportJob(job);
+    return job;
   }
 
   async continueJob(jobId: string, billingSubjectId: string): Promise<InternalExportJob> {
     let job = await this.getOwnedJob(jobId, billingSubjectId);
-    if (!isActive(job)) return job;
+    if (!isActive(job)) { await reportExportJob(job); return job; }
 
     const beforeClaim = terminalDecision(job);
     if (beforeClaim) {
-      return this.dependencies.store.finalize({
+      return this.finalize({
         jobId,
         billingSubjectId,
         ...beforeClaim,
@@ -135,7 +144,7 @@ export class ExportJobService {
 
         const decision = terminalDecision(job);
         if (decision) {
-          const finalized = await this.dependencies.store.finalize({
+          const finalized = await this.finalize({
             jobId,
             billingSubjectId,
             ...decision,
@@ -155,7 +164,7 @@ export class ExportJobService {
           });
         } catch (error) {
           if (error instanceof FollowerPaginationIntegrityError) {
-            const finalized = await this.dependencies.store.finalize({
+            const finalized = await this.finalize({
               jobId,
               billingSubjectId,
               status: job.uniqueRows > 0 ? "partial" : "failed",
@@ -181,10 +190,11 @@ export class ExportJobService {
           rows: page.followers,
         });
         job = checkpoint.job;
+        await reportExportJob(job);
 
         const afterCheckpoint = terminalDecision(job);
         if (afterCheckpoint) {
-          const finalized = await this.dependencies.store.finalize({
+          const finalized = await this.finalize({
             jobId,
             billingSubjectId,
             ...afterCheckpoint,

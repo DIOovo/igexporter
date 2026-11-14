@@ -1,3 +1,4 @@
+import { reportAction } from "@/lib/pvuv/server";
 import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
@@ -71,6 +72,7 @@ export async function POST(request: Request) {
       maxTotalPages: EXPORT_JOB_MAX_TOTAL_PAGES,
     });
 
+    await reportAction(request, "export_created", job.id, identity.subjectId);
     const response = NextResponse.json(toPublicExportJob(job), {
       status: 201,
       headers: NO_STORE_HEADERS,

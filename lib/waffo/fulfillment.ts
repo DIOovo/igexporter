@@ -1,3 +1,4 @@
+import { reportPayment as reportCapturedPayment } from "@/lib/pvuv/server";
 import "server-only";
 
 import { WebhookEventType } from "@waffo/pancake-ts";
@@ -136,7 +137,9 @@ async function fulfillTrackingSubscription(
   store: BillingStore,
   trackingStore: TrackingStore,
   environment?: Readonly<Record<string, string | undefined>>,
+  analytics = false,
 ): Promise<{ result: WaffoFulfillmentResult; plan: TrackingPaidPlan | null }> {
+  const reportPayment: typeof reportCapturedPayment = (...args) => analytics ? reportCapturedPayment(...args) : Promise.resolve();
   const initial = event.eventType === WebhookEventType.SubscriptionActivated;
   if (initial && !purchase) return { result: "ignored", plan: null };
   const checkout = initial && purchase ? await trustedTrackingCheckout(event, purchase.plan, store) : null;
@@ -155,7 +158,7 @@ async function fulfillTrackingSubscription(
     providerOrderId: event.data.orderId,
     normalizedPayload: normalizedAudit(event, plan),
   });
-  if (!claim.claimed || !claim.claimToken) return { result: "duplicate", plan };
+  if (!claim.claimed || !claim.claimToken) { if (claim.status === "processed") await reportPayment(event, subjectId, plan); return { result: "duplicate", plan }; }
 
   try {
     if (initial) {
@@ -209,6 +212,7 @@ async function fulfillTrackingSubscription(
       await store.observeBuyerIdentity({ subjectId, emailIdentityHmac, providerOrderId: event.data.orderId });
     }
     await store.markPaymentEvent(event.id, claim.claimToken, "processed");
+    await reportPayment(event, subjectId, plan);
     return { result: activeEvent ? result : "synchronized", plan };
   } catch (error) {
     await store.markPaymentEvent(event.id, claim.claimToken, "failed", "FULFILLMENT_FAILED");
@@ -232,10 +236,12 @@ export async function fulfillVerifiedWaffoEvent(
   event: VerifiedWaffoEvent,
   options: {
     environment?: Readonly<Record<string, string | undefined>>;
+    reportAnalytics?: boolean;
     store?: BillingStore;
     trackingStore?: TrackingStore;
   } = {},
 ): Promise<{ result: WaffoFulfillmentResult; plan: PurchasablePlan | null }> {
+  const reportPayment: typeof reportCapturedPayment = (...args) => options.reportAnalytics ? reportCapturedPayment(...args) : Promise.resolve();
   if (event.storeId !== getWaffoStoreId(options.environment)) {
     throw new Error("Verified Waffo event belongs to a different store.");
   }
@@ -284,6 +290,7 @@ export async function fulfillVerifiedWaffoEvent(
       store,
       trackingStore!,
       options.environment,
+      options.reportAnalytics,
     );
   }
   const purchase = recognizedPurchase?.productLine === "export" ? recognizedPurchase : null;
@@ -323,7 +330,7 @@ export async function fulfillVerifiedWaffoEvent(
     providerOrderId: event.data.orderId,
     normalizedPayload: normalizedAudit(event, effectivePlan),
   });
-  if (!claim.claimed || !claim.claimToken) return { result: "duplicate", plan: effectivePlan };
+  if (!claim.claimed || !claim.claimToken) { if (claim.status === "processed") await reportPayment(event, subjectId, effectivePlan); return { result: "duplicate", plan: effectivePlan }; }
 
   try {
     const orderId = checkout && purchase ? await store.recordOrder({
@@ -477,6 +484,7 @@ export async function fulfillVerifiedWaffoEvent(
     }
 
     await store.markPaymentEvent(event.id, claim.claimToken, "processed");
+    await reportPayment(event, subjectId, effectivePlan);
     return { result, plan: effectivePlan };
   } catch (error) {
     await store.markPaymentEvent(event.id, claim.claimToken, "failed", "FULFILLMENT_FAILED");

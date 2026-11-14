@@ -1,3 +1,4 @@
+import { reportAction } from "@/lib/pvuv/server";
 import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
@@ -34,6 +35,7 @@ export async function GET(
     const { jobId } = await params;
     identity = await getOrCreateBillingIdentity(request, getBillingStore());
     const download = await createExportJobService().downloadJob(jobId, identity.subjectId);
+    await reportAction(request, "csv_download", jobId, identity.subjectId);
     const encodedFilename = encodeURIComponent(download.filename);
     return withIdentityCookie(
       new NextResponse(download.csv, {

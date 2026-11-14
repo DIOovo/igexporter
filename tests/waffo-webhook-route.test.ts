@@ -83,7 +83,7 @@ describe("POST /api/webhooks/waffo", () => {
       "t=1,v1=signature",
       "prod",
     );
-    expect(fulfillVerifiedWaffoEvent).toHaveBeenCalledWith(verifiedEvent);
+    expect(fulfillVerifiedWaffoEvent).toHaveBeenCalledWith(verifiedEvent, { reportAnalytics: true });
     expect(await response.json()).toEqual({
       received: true,
       result: "granted",

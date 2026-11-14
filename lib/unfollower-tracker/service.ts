@@ -1,3 +1,4 @@
+import { reportEvent, eventId, subjectId as analyticsSubjectId } from "@/lib/pvuv/server";
 import "server-only";
 
 import {
@@ -237,9 +238,12 @@ export class UnfollowerTrackerService {
     const nextRefreshAt = snapshot.completedAt
       ? new Date(Date.parse(snapshot.completedAt) + REFRESH_WINDOW_MS).toISOString()
       : null;
+    const state = uiState(snapshot, previous !== null, reused, authorized);
+    const milestone = state === "BASELINE_READY" || state === "TOO_SOON" ? "unfollower_baseline_ready" : state === "RESULT_READY" ? "unfollower_result_ready" : state === "INCOMPLETE" ? "unfollower_incomplete" : state === "FAILED" ? "unfollower_failed" : null;
+    if (milestone && (authorized || access === "pending")) await reportEvent({ name: milestone, id: eventId(milestone, snapshot.id), user_id: analyticsSubjectId(subjectId), props: { product_line: "tracking" } });
     return {
       id: snapshot.id,
-      state: uiState(snapshot, previous !== null, reused, authorized),
+      state,
       status: snapshot.status,
       handle: snapshot.target.username,
       displayName: snapshot.target.displayName,

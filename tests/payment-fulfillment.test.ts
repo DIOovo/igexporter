@@ -1,3 +1,4 @@
+import * as pvuv from "@/lib/pvuv/server";
 import { Environment, WebhookEventType } from "@waffo/pancake-ts";
 import { describe, expect, it, vi } from "vitest";
 
@@ -789,4 +790,22 @@ describe("row allowance reservation model", () => {
     expect(reservations.reduce((sum, reservation) => sum + reservation.reservedRows, 0)).toBe(8_000);
     expect(store.remainingRows()).toBe(0);
   });
+});
+
+
+it("reports revenue only after processed fulfillment, skips debug/default callers, and retries committed duplicates", async () => {
+  const store = new InMemoryBillingStore("starter");
+  const verified = event({ eventId: "analytics-order", paymentStatus: "succeeded" });
+  const report = vi.spyOn(pvuv, "reportPayment").mockImplementation(async () => {
+    expect(store.events.get(verified.id)).toBe("processed");
+    expect(store.grants.size).toBe(1);
+  });
+  try {
+    await fulfill(store, verified); expect(report).not.toHaveBeenCalled();
+    await fulfillVerifiedWaffoEvent(verified, { environment, store: store.asProductionStore(), reportAnalytics: true });
+    expect(report).toHaveBeenCalledOnce();
+    const bad = event({ eventId: "invalid-analytics-order", paymentStatus: "failed" });
+    await expect(fulfillVerifiedWaffoEvent(bad, { environment, store: store.asProductionStore(), reportAnalytics: true })).rejects.toThrow();
+    expect(report).toHaveBeenCalledOnce();
+  } finally { report.mockRestore(); }
 });

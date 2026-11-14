@@ -1,3 +1,5 @@
+import { reportAction } from "@/lib/pvuv/server";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
@@ -44,6 +46,7 @@ export async function GET(request: Request) {
     const setCookie = billingCookieHeader(identity);
     if (setCookie) headers.append("Set-Cookie", setCookie);
 
+    await reportAction(request, "tracker_csv_download", randomUUID(), identity.subjectId, { product_line: "tracking" });
     return new Response(csv, { status: 200, headers });
   } catch (error) {
     const normalized = error instanceof InvalidInstagramHandleError

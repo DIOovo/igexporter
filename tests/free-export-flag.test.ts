@@ -40,7 +40,7 @@ describe("Free export presentation and upstream safety", () => {
     mocks.status.mockResolvedValue({ remainingRows: 0, plan: "free" });
     const response = await checkout(new Request("http://localhost/api/checkout", { method: "POST", body: JSON.stringify({ plan: "starter" }) }));
     expect(response.status).toBe(200);
-    expect(createWaffoCheckout).toHaveBeenCalledWith("starter", "fixture-checkout");
+    expect(createWaffoCheckout).toHaveBeenCalledWith("starter", "fixture-checkout", { analyticsMetadata: {} });
     expect(mocks.status).not.toHaveBeenCalled();
   });
   it.each([true, false])("renders consistent Pricing, FAQ and schema for enabled=%s", async (enabled) => {

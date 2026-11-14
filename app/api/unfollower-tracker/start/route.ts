@@ -1,3 +1,4 @@
+import { reportAction } from "@/lib/pvuv/server";
 import { NextResponse } from "next/server";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
@@ -85,6 +86,7 @@ export async function POST(request: Request) {
       supportedSnapshotRows: UNFOLLOWER_SNAPSHOT_MAX_ROWS,
       maxTotalPages: EXPORT_JOB_MAX_TOTAL_PAGES,
     });
+    if (started.kind === "created") await reportAction(request, "unfollower_started", started.snapshot.id, identity.subjectId, { product_line: "tracking" });
     const publicSnapshot = await createUnfollowerTrackerService().publicSnapshot(
       started.snapshot.id,
       identity.subjectId,

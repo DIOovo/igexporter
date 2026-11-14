@@ -1,3 +1,4 @@
+import { checkoutAnalytics, reportAction } from "@/lib/pvuv/server";
 import { NextResponse } from "next/server";
 import { WaffoPancakeError } from "@waffo/pancake-ts";
 
@@ -76,7 +77,7 @@ export async function POST(request: Request) {
       plan,
       runtimeEnvironment,
     );
-    const checkout = await createWaffoCheckout(plan, checkoutReference);
+    const checkout = await createWaffoCheckout(plan, checkoutReference, { analyticsMetadata: checkoutAnalytics(request) });
     await billingStore.attachCheckoutSession(checkoutReference, checkout.sessionId, checkout.expiresAt);
     const checkoutUrl = new URL(checkout.checkoutUrl);
 
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
       throw new Error("Waffo returned a non-HTTPS checkout URL.");
     }
 
+    await reportAction(request, "checkout_created", checkoutReference, identity.subjectId, { plan });
     const response = NextResponse.json(
       {
         checkoutUrl: checkoutUrl.toString(),
