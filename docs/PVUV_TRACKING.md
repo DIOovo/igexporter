@@ -10,6 +10,8 @@ Production site: `u5rUJwf8` / igfollowerexporter.com. Three independent configur
 
 Browser events cover profile checks/results/errors, export attempts, preview/upgrade actions, pricing and checkout intent, plus follower tracker, unfollower tracker and following viewer entry points. Server events cover created export jobs, processing, complete/partial/failed/canceled outcomes, authorized CSV responses, tracker results and checkout creation.
 
+`csv_download_click` records activation of the result card's download link. `csv_download` records the download endpoint successfully returning the CSV.
+
 The existing anonymous billing identity is hashed before analytics receives it. `/api/analytics/identity` resolves an existing billing cookie, requires a same-origin POST, returns only the hash, and does not create an identity for a new page visitor. Checkout metadata may carry the validated PVUV visitor ID so verified payments can be linked. There is no invented signup or login conversion.
 
 No Instagram handles, follower rows, CSV content, provider payloads, billing bearer cookies, verification tokens or API secrets are sent in custom event payloads. Automatic SDK file-download tracking is disabled; CSV events represent an authorized server response, not proof the file was saved to disk. UI properties use an allowlist.
@@ -24,7 +26,7 @@ Only the verified Waffo webhook explicitly opts into payment reporting, after fu
 
 ## Saved funnels
 
-All seven use ordered steps, a seven-day conversion window and clean traffic:
+All eight use ordered steps, a seven-day conversion window and clean traffic:
 
 1. 账号查询到CSV下载 — validated profile → export → complete or partial result → CSV.
 2. 导出完成质量 — created → processing → complete; partial and failure shown as side outcomes.
@@ -33,6 +35,7 @@ All seven use ordered steps, a seven-day conversion window and clean traffic:
 5. 粉丝追踪使用与下载 — entry → query result → CSV.
 6. 取关追踪基线到结果下载 — start → baseline → comparison → CSV.
 7. 关注列表查看到CSV下载 — entry → profile check → start → unlocked result → CSV.
+8. CSV 已生成到下载成功 — complete or partial export → download click → authorized CSV response.
 
 Terminal export and payment events use stable IDs. Some tracker/viewer response events count each successful request. Analytics is best effort: at most two 1.5-second delivery attempts, and a failure never rolls back a payment or export. There is no durable outbox or historical backfill, so prolonged outages can leave gaps. Older visits cannot acquire events retroactively.
 

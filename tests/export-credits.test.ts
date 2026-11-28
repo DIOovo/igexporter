@@ -62,6 +62,6 @@ describe("Export Credits", () => {
     expect(credits).toContain('fetch("/api/billing/status"');
     expect(credits).toContain('cache: "no-store"');
     expect(credits).not.toMatch(/service.role|SUPABASE|localStorage|sessionStorage/i);
-    expect(exporter).toContain("<ExportCredits refreshKey={creditsRefreshKey} />");
+    expect(exporter).toMatch(/<ExportCredits\s+refreshKey=\{creditsRefreshKey\}\s+targetRows=\{recommendedTargetRows\}/);
   });
 });

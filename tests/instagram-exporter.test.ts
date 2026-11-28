@@ -35,6 +35,14 @@ describe("InstagramExporter resumable wiring", () => {
     expect(SOURCE).toContain("void cancel()");
   });
 
+  it("puts the tracked download ahead of the preview", () => {
+    const download = SOURCE.indexOf('exportFunnel("csv_download_click")');
+    const preview = SOURCE.indexOf("<ExportPreview key=");
+    expect(download).toBeGreaterThan(-1);
+    expect(preview).toBeGreaterThan(download);
+    expect(SOURCE).toContain("Download {numberFormatter.format(exportedRows)}");
+  });
+
   it("guards against double start and repeated clicks", () => {
     expect(SOURCE).toContain("disabled={isExportActive || !turnstileToken}");
   });

@@ -11,7 +11,15 @@ import type { BillingStatus } from "@/lib/billing/types";
 import { SubscriptionManagement } from "@/components/subscription-management";
 import { ExportUpgrade } from "@/components/export-upgrade";
 
-export function ExportCredits({ refreshKey = 0, targetRows = 1 }: { refreshKey?: number; targetRows?: number }) {
+export function ExportCredits({
+  refreshKey = 0,
+  targetRows = 1,
+  recommendPack = false,
+}: {
+  refreshKey?: number;
+  targetRows?: number;
+  recommendPack?: boolean;
+}) {
   const [status, setStatus] = useState<BillingStatus | null>(null);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -82,7 +90,9 @@ export function ExportCredits({ refreshKey = 0, targetRows = 1 }: { refreshKey?:
           </p>
         ) : null}
       </div>
-      {status && status.remainingRows < targetRows && <ExportUpgrade />}
+      {status && status.remainingRows < targetRows && (
+        <ExportUpgrade rowsNeeded={recommendPack ? targetRows - status.remainingRows : undefined} />
+      )}
       {status ? (
         <SubscriptionManagement
           status={status}

@@ -28,8 +28,16 @@ function settledView(state: Extract<ExportControllerState, { operation: "settled
       detail = "Your CSV is ready to download.";
       break;
     case "partial":
-      headline = "Export partially completed";
-      detail = "The export stopped before reaching the full target. Your CSV is ready to download.";
+      if (state.job?.stopReason === "allowance_limit" && state.canDownload && progress) {
+        const rows = progress.currentRows;
+        headline = `Exported ${rows.toLocaleString("en-US")} ${rows === 1 ? "row" : "rows"}`;
+        detail = "You reached the row limit for this export. Your CSV is ready to download.";
+      } else {
+        headline = "Export partially completed";
+        detail = state.canDownload
+          ? "The export stopped before reaching the full target. Your CSV is ready to download."
+          : "The export stopped before reaching the full target.";
+      }
       break;
     case "canceled":
       headline = "Export canceled";

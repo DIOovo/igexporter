@@ -73,8 +73,9 @@ export async function PricingSection({
             const plan = paidPlans[planKey];
             return (
               <article
+                id={`export-pack-${plan.key}`}
                 key={plan.key}
-                className={`relative flex min-h-full flex-col rounded-2xl border bg-[var(--surface)] p-6 sm:p-7 ${plan.recommended
+                className={`relative flex min-h-full scroll-mt-24 flex-col rounded-2xl border bg-[var(--surface)] p-6 sm:p-7 ${plan.recommended
                   ? "border-[var(--accent)]"
                   : "border-[var(--line)]"
                 }`}

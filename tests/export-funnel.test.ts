@@ -17,6 +17,26 @@ it("upgrade points at Export plans and does not promise complete provider data",
   expect(html).toContain("Need more Export Credits?");
   expect(html).toContain("View Plans");
 });
+it.each([
+  [3_000, "starter", "3,000", "$19"],
+  [3_001, "scale", "8,000", "$39"],
+  [8_001, "scale_pack", "50,000", "$149"],
+])("recommends a matching one-time pack for %d additional rows of allowance", (rowsNeeded, key, rows, price) => {
+  const html = renderToStaticMarkup(createElement(ExportUpgrade, { rowsNeeded }));
+  expect(html).toContain(`href="/pricing#export-pack-${key}"`);
+  expect(html).toContain(`${rows} rows for ${price} as a one-time purchase`);
+});
+it("shows the plan list when no pack covers the requested rows", () => {
+  const html = renderToStaticMarkup(createElement(ExportUpgrade, { rowsNeeded: 50_001 }));
+  expect(html).toContain('href="/pricing#export-pricing"');
+});
+it("sends a download click without reporting server download success", () => {
+  const pvuv = vi.fn();
+  vi.stubGlobal("window", { pvuv });
+  vi.stubGlobal("document", { cookie: "" });
+  exportFunnel("csv_download_click");
+  expect(pvuv).toHaveBeenCalledExactlyOnceWith("event", "csv_download_click", {});
+});
 it("sends no personal data or purchase-success event and tolerates analytics failures", () => {
   const plausible = vi.fn();
   vi.stubGlobal("window", { plausible });

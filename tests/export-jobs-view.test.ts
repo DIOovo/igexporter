@@ -56,6 +56,18 @@ describe("toExportView", () => {
     expect(view.headline).toBe("Export partially completed");
   });
 
+  it("identifies a downloadable result that reached its row allowance", () => {
+    const view = toExportView(settled("partial", {
+      exportedRows: 200,
+      reservedRows: 200,
+      stopReason: "allowance_limit",
+    }));
+
+    expect(view.headline).toBe("Exported 200 rows");
+    expect(view.detail).toBe("You reached the row limit for this export. Your CSV is ready to download.");
+    expect(view.canDownload).toBe(true);
+  });
+
   it("does not offer a download for a failed job", () => {
     const view = toExportView(settled("failed", { exportedRows: 0, downloadReady: false }));
 

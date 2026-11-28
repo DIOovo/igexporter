@@ -67,6 +67,7 @@ export function InstagramExporter() {
   const [turnstileSiteKey, setTurnstileSiteKey] = useState<string | null>(null);
   const [turnstileConfigLoaded, setTurnstileConfigLoaded] = useState(false);
   const [creditsRefreshKey, setCreditsRefreshKey] = useState(0);
+  const [exportTargetRows, setExportTargetRows] = useState<number>();
   const profileInFlightRef = useRef(false);
   const terminalTrackedRef = useRef(false);
 
@@ -215,6 +216,7 @@ export function InstagramExporter() {
 
     const token = turnstileToken;
     terminalTrackedRef.current = false;
+    setExportTargetRows(profileResponse.profile.followersCount);
     setTurnstileToken(null);
     setTurnstileReset((value) => value + 1);
     trackUsageEvent("export_start");
@@ -233,6 +235,14 @@ export function InstagramExporter() {
   const profile = profileResponse?.profile;
   const estimate = profileResponse?.estimate;
   const busy = profilePhase === "loading" || isExportActive;
+  const exportedRows = view.progress?.currentRows ?? 0;
+  const downloadUrl = view.kind === "settled" && view.canDownload ? view.downloadUrl : null;
+  const recommendedTargetRows = view.status === "partial"
+    && state.job?.stopReason === "allowance_limit"
+    && exportTargetRows !== undefined
+    && exportTargetRows > exportedRows
+    ? exportTargetRows
+    : undefined;
 
   const exportButtonLabel = view.kind === "creating"
     ? "Creating export"
@@ -413,7 +423,7 @@ export function InstagramExporter() {
         </div>
       )}
 
-      {view.kind === "settled" && view.canDownload && (
+      {downloadUrl && (
         <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_var(--shadow)] sm:p-6">
           <div className="flex items-start gap-3">
             {view.status === "partial"
@@ -424,30 +434,31 @@ export function InstagramExporter() {
               <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
             </div>
           </div>
+          <a
+            href={downloadUrl}
+            onClick={() => exportFunnel("csv_download_click")}
+            className="focus-ring mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512] sm:w-auto"
+          >
+            <DownloadSimple aria-hidden size={20} weight="bold" />
+            Download {numberFormatter.format(exportedRows)} {exportedRows === 1 ? "row" : "rows"} as CSV
+          </a>
+          <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
+            This CSV will remain available for download for {EXPORT_JOB_DOWNLOAD_HOURS} hours.
+          </p>
           <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--line)] pt-5">
-            <div><dt className="text-sm text-[var(--muted)]">Followers exported</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(view.progress?.currentRows ?? 0)}</dd></div>
-            <div><dt className="text-sm text-[var(--muted)]">Export Credits used</dt><dd className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(view.progress?.currentRows ?? 0))}</dd></div>
+            <div><dt className="text-sm text-[var(--muted)]">Followers exported</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(exportedRows)}</dd></div>
+            <div><dt className="text-sm text-[var(--muted)]">Export Credits used</dt><dd className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(exportedRows))}</dd></div>
           </dl>
-          {view.downloadUrl && <ExportPreview key={view.downloadUrl} downloadUrl={view.downloadUrl} />}
-          <ExportCredits refreshKey={creditsRefreshKey} />
-          {view.downloadUrl && (
-            <a
-              href={view.downloadUrl}
-              className="focus-ring mt-5 inline-flex items-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
-            >
-              <DownloadSimple aria-hidden size={20} weight="bold" />
-              Download CSV
-            </a>
-          )}
-          {view.downloadUrl && (
-            <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
-              This CSV will remain available for download for {EXPORT_JOB_DOWNLOAD_HOURS} hours.
-            </p>
-          )}
+          <ExportPreview key={downloadUrl} downloadUrl={downloadUrl} />
+          <ExportCredits
+            refreshKey={creditsRefreshKey}
+            targetRows={recommendedTargetRows}
+            recommendPack={recommendedTargetRows !== undefined}
+          />
         </section>
       )}
 
-      {view.kind === "settled" && !view.canDownload && (
+      {view.kind === "settled" && !downloadUrl && (
         <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
           <div className="flex items-start gap-3">
             <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--muted)]" />
