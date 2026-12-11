@@ -62,14 +62,30 @@ export async function POST(request: Request) {
     const ipHash = hashExportClientIp(clientIp, getExportIpHmacSecret());
 
     const store = getBillingStore();
-    identity = await getOrCreateBillingIdentity(request, store);
+    const billingIdentity = await getOrCreateBillingIdentity(request, store);
+    identity = billingIdentity;
 
-    const job = await getExportJobStore().createJob({
+    const jobs = getExportJobStore();
+    const input = {
       billingSubjectId: identity.subjectId,
       ipHash,
       instagramHandle: handle,
       requestedRows: EXPORT_JOB_MAX_TOTAL_PAGES * ESTIMATED_FOLLOWERS_PAGE_SIZE,
       maxTotalPages: EXPORT_JOB_MAX_TOTAL_PAGES,
+    };
+    const job = await jobs.createJob(input).catch(async (error: unknown) => {
+      if (!(error instanceof AppError) || error.code !== "ALLOWANCE_EXHAUSTED"
+        || process.env.SECOND_EXPORT_TRIAL_ENABLED !== "true") throw error;
+
+      const variant = await store.claimSecondExportTrial(billingIdentity.cookieSubjectId).catch(() => "ineligible");
+      if (variant !== "bonus" && variant !== "control") throw error;
+      const experiment = "second_export_trial_v1";
+      await reportAction(request, "exposure", `${experiment}:${input.billingSubjectId}`, input.billingSubjectId, {
+        experiment,
+        variant,
+      });
+      if (variant === "control") throw error;
+      return jobs.createJob(input);
     });
 
     await reportAction(request, "export_created", job.id, identity.subjectId);

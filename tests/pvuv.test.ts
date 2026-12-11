@@ -50,11 +50,12 @@ describe("IG Exporter PVUV", () => {
   });
   it("server export milestones keep full/partial outcomes distinct and never send target or follower data", async () => {
     enable(); const sent = capture();
-    const job = { id: "job-private", billingSubjectId: "subject-private", instagramHandle: "DO_NOT_SEND_HANDLE", pagesFetched: 1, status: "completed", stopReason: "complete" } as InternalExportJob;
+    const job = { id: "job-private", billingSubjectId: "subject-private", instagramHandle: "DO_NOT_SEND_HANDLE", pagesFetched: 1, creditsUsed: 5, status: "completed", stopReason: "complete" } as InternalExportJob;
     await reportExportJob(job); await reportExportJob(job);
     await reportExportJob({ ...job, id: "partial-job", status: "partial", stopReason: "max_pages" });
     expect(sent.map(e => e.name)).toEqual(["export_processing", "export_success", "export_processing", "export_success", "export_processing", "export_partial"]);
     expect(sent[1].id).toBe(sent[3].id);
+    expect(sent[1].props).toMatchObject({ provider_credits: 5 });
     expect(JSON.stringify(sent)).not.toMatch(/DO_NOT_SEND_HANDLE|job-private|subject-private/);
   });
   it("browser trackers exclude server terminal conversions and unapproved properties", () => {

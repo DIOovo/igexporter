@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getJob, DELETE as deleteJob } from "@/app/api/instagram/export-jobs/[jobId]/route";
 import { POST as continueJob } from "@/app/api/instagram/export-jobs/[jobId]/continue/route";
@@ -13,11 +13,18 @@ import {
 import type { InternalExportJob } from "@/lib/export-jobs/types";
 import { fetchInstagramFollowerPage } from "@/lib/instagram/follower-page";
 import { fetchInstagramFollowers } from "@/lib/instagram/followers";
+import { reportAction } from "@/lib/pvuv/server";
 import { verifyTurnstileToken } from "@/lib/security/turnstile";
 import { AppError } from "@/lib/socialcrawl/errors";
 
 const SUBJECT_A = "00000000-0000-4000-8000-0000000000a1";
 const SUBJECT_B = "00000000-0000-4000-8000-0000000000b2";
+const claimSecondExportTrial = vi.fn();
+
+vi.mock("@/lib/pvuv/server", () => ({
+  reportAction: vi.fn(),
+  reportExportJob: vi.fn(),
+}));
 
 vi.mock("@/lib/billing/store", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/billing/store")>();
@@ -26,6 +33,7 @@ vi.mock("@/lib/billing/store", async (importOriginal) => {
     getBillingStore: vi.fn(() => ({
       ensureBillingSubject: vi.fn(),
       resolveCanonicalSubject: vi.fn(),
+      claimSecondExportTrial,
     })),
   };
 });
@@ -130,8 +138,11 @@ function jobRequest(method = "GET"): Request {
 }
 
 describe("POST /api/instagram/export-jobs", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("SECOND_EXPORT_TRIAL_ENABLED", "");
     vi.mocked(getExportIpHmacSecret).mockReturnValue("daily-export-test-secret");
     vi.mocked(getTurnstileSecretKey).mockReturnValue("test-secret");
     vi.mocked(verifyTurnstileToken).mockResolvedValue(undefined);
@@ -155,6 +166,7 @@ describe("POST /api/instagram/export-jobs", () => {
 
     expect(response.status).toBe(403);
     expect(exportJobStore.createJob).not.toHaveBeenCalled();
+    expect(claimSecondExportTrial).not.toHaveBeenCalled();
     expect(getExportIpHmacSecret).not.toHaveBeenCalled();
   });
 
@@ -163,6 +175,7 @@ describe("POST /api/instagram/export-jobs", () => {
 
     expect(response.status).toBe(201);
     expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
+    expect(claimSecondExportTrial).not.toHaveBeenCalled();
     expect(exportJobStore.createJob).toHaveBeenCalledWith({
       billingSubjectId: SUBJECT_A,
       ipHash: expect.stringMatching(/^[0-9a-f]{64}$/),
@@ -173,12 +186,14 @@ describe("POST /api/instagram/export-jobs", () => {
   });
 
   it("returns a retryable-at-midnight 429 for the fourth daily export", async () => {
+    vi.stubEnv("SECOND_EXPORT_TRIAL_ENABLED", "true");
     exportJobStore.createJob.mockRejectedValue(new DailyExportLimitReachedError());
 
     const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
     const body = await response.json();
 
     expect(response.status).toBe(429);
+    expect(claimSecondExportTrial).not.toHaveBeenCalled();
     expect(response.headers.get("Retry-After")).toMatch(/^\d+$/);
     expect(Number(response.headers.get("Retry-After"))).toBeGreaterThan(0);
     expect(Number(response.headers.get("Retry-After"))).toBeLessThanOrEqual(86_400);
@@ -227,6 +242,58 @@ describe("POST /api/instagram/export-jobs", () => {
 
     expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
     expect(fetchInstagramFollowers).not.toHaveBeenCalled();
+  });
+
+  it("keeps the ordinary allowance error when the experiment is off", async () => {
+    exportJobStore.createJob.mockRejectedValueOnce(new AppError("ALLOWANCE_EXHAUSTED", 403));
+    const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
+    expect(response.status).toBe(403);
+    expect(claimSecondExportTrial).not.toHaveBeenCalled();
+  });
+
+  it("applies the bonus after verification and retries the same limited creation once", async () => {
+    vi.stubEnv("SECOND_EXPORT_TRIAL_ENABLED", "true");
+    vi.mocked(getOrCreateBillingIdentity).mockResolvedValue({
+      cookieSubjectId: SUBJECT_B, subjectId: SUBJECT_A, shouldSetCookie: true,
+    });
+    exportJobStore.createJob.mockRejectedValueOnce(new AppError("ALLOWANCE_EXHAUSTED", 403))
+      .mockResolvedValueOnce({ ...internalJob, reservedRows: 50 });
+    claimSecondExportTrial.mockResolvedValueOnce("bonus");
+    const request = jsonRequest({ handle: "example.user", turnstileToken: "valid" });
+    const response = await postJobs(request);
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ reservedRows: 50 });
+    expect(verifyTurnstileToken).toHaveBeenCalledTimes(1);
+    expect(claimSecondExportTrial).toHaveBeenCalledExactlyOnceWith(SUBJECT_B);
+    expect(exportJobStore.createJob.mock.calls).toHaveLength(2);
+    expect(exportJobStore.createJob.mock.calls[0]).toEqual(exportJobStore.createJob.mock.calls[1]);
+    expect(reportAction).toHaveBeenCalledWith(request, "exposure",
+      `second_export_trial_v1:${SUBJECT_A}`, SUBJECT_A, { experiment: "second_export_trial_v1", variant: "bonus" });
+    expect(fetchInstagramFollowerPage).not.toHaveBeenCalled();
+  });
+
+  it("records control exposure without granting a retry", async () => {
+    vi.stubEnv("SECOND_EXPORT_TRIAL_ENABLED", "true");
+    exportJobStore.createJob.mockRejectedValueOnce(new AppError("ALLOWANCE_EXHAUSTED", 403));
+    claimSecondExportTrial.mockResolvedValueOnce("control");
+    const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: { code: "ALLOWANCE_EXHAUSTED" } });
+    expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
+    expect(reportAction).toHaveBeenCalledWith(expect.any(Request), "exposure", expect.any(String),
+      SUBJECT_A, { experiment: "second_export_trial_v1", variant: "control" });
+  });
+
+  it("preserves the allowance response if the experiment RPC is unavailable", async () => {
+    vi.stubEnv("SECOND_EXPORT_TRIAL_ENABLED", "true");
+    exportJobStore.createJob.mockRejectedValueOnce(new AppError("ALLOWANCE_EXHAUSTED", 403));
+    claimSecondExportTrial.mockRejectedValueOnce(new Error("missing routine"));
+    const response = await postJobs(jsonRequest({ handle: "example.user", turnstileToken: "valid" }));
+    expect(response.status).toBe(403);
+    expect(exportJobStore.createJob).toHaveBeenCalledTimes(1);
+    expect(reportAction).not.toHaveBeenCalled();
   });
 });
 

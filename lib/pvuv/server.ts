@@ -33,7 +33,9 @@ export async function reportExportJob(job: InternalExportJob) {
     const names: Record<string, string> = { completed: "export_success", partial: "export_partial", failed: "export_failed", canceled: "export_canceled" };
     const name = names[job.status]; if (!name) return;
     const stop = job.stopReason && /^[a-z_]{1,64}$/.test(job.stopReason) ? job.stopReason : "unknown";
-    await reportEvent({ name, id: eventId(name, job.id), user_id, props: { status: job.status, stop_reason: stop } });
+    await reportEvent({ name, id: eventId(name, job.id), user_id, props: {
+      status: job.status, stop_reason: stop, provider_credits: job.creditsUsed,
+    } });
   } catch { console.error("[pvuv] export analytics unavailable"); }
 }
 export async function reportPayment(event: VerifiedWaffoEvent, subject: string, plan: string) {

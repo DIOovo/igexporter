@@ -10,6 +10,7 @@ export interface BillingStatus {
   subscriptionProductKey: ProPlan | null;
   remainingRows: number;
   totalRows: number;
+  secondExportTrialExpiresAt?: string;
   billingPeriodEnd: string | null;
   paymentConfirmed: boolean;
   paymentProcessing: boolean;

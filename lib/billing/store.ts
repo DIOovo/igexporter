@@ -3,7 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { isProPlan, type PaidPlan, type ProPlan, type PurchasablePlan } from "@/lib/pricing";
+import { isPaidPlan, isProPlan, type PaidPlan, type ProPlan, type PurchasablePlan } from "@/lib/pricing";
 import type {
   BillingCustomer,
   BillingCustomerBinding,
@@ -61,6 +61,12 @@ export class SupabaseBillingStore {
   async ensureBillingSubject(subjectId: string): Promise<void> {
     const result = await this.admin.rpc("ensure_billing_subject", { p_subject_id: subjectId });
     fail(result.error, "Billing identity could not be persisted.");
+  }
+
+  async claimSecondExportTrial(subjectId: string): Promise<"bonus" | "control" | "ineligible"> {
+    const result = await this.admin.rpc("claim_second_export_trial", { p_subject_id: subjectId });
+    fail(result.error, "The second export trial could not be checked.");
+    return result.data === "bonus" || result.data === "control" ? result.data : "ineligible";
   }
 
   async resolveCanonicalSubject(subjectId: string): Promise<string> {
@@ -560,7 +566,8 @@ export class SupabaseBillingStore {
     } | null;
     if (!rowBalance) throw new Error("Billing balance returned no result.");
     const totalRows = rowBalance.total_rows;
-    const paid = [...validGrants].reverse().find((grant) => grant.plan !== "free");
+    const paid = [...validGrants].reverse().find((grant) => isPaidPlan(grant.plan));
+    const trial = validGrants.find((grant) => grant.plan === "export_trial");
     const subscription = subscriptions.data?.length === 1 ? subscriptions.data[0] : null;
     const activeSubscriptionPlan = subscription && (subscription.status === "active" || subscription.status === "canceling")
       && isProPlan(subscription.product_key) && validGrants.some((grant) => grant.plan === subscription.product_key)
@@ -572,6 +579,7 @@ export class SupabaseBillingStore {
       subscriptionProductKey: isProPlan(subscription?.product_key) ? subscription.product_key : null,
       remainingRows: rowBalance.remaining_rows,
       totalRows,
+      ...(trial ? { secondExportTrialExpiresAt: trial.billing_period_end } : {}),
       billingPeriodEnd: subscription?.current_period_end ?? null,
       paymentConfirmed: checkoutRows.some((checkout) => checkout.status === "completed"),
       paymentProcessing: checkoutRows.some((checkout) =>

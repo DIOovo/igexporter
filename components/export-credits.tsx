@@ -90,6 +90,14 @@ export function ExportCredits({
           </p>
         ) : null}
       </div>
+      {status?.secondExportTrialExpiresAt && (
+        <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+          Your one-time bonus includes 5 Export Credits for up to 50 rows. Unused bonus credits expire on{" "}
+          {new Date(status.secondExportTrialExpiresAt).toLocaleDateString("en-US", {
+            month: "short", day: "numeric", timeZone: "UTC",
+          })} UTC.
+        </p>
+      )}
       {status && status.remainingRows < targetRows && (
         <ExportUpgrade rowsNeeded={recommendPack ? targetRows - status.remainingRows : undefined} />
       )}
