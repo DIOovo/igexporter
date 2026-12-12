@@ -194,6 +194,9 @@ export default async function FollowerTrackerPage() {
             );
           })}
         </div>
+        <p className="mt-8 text-sm leading-6">
+          <Link href="/" className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline">ig follower export tool</Link>
+        </p>
       </section>
 
       <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">

@@ -4,6 +4,7 @@ const productLinks = [
   { href: "/pricing", label: "Pricing" },
   { href: "/follower-tracker", label: "Follower Tracker" },
   { href: "/unfollower-tracker", label: "Unfollower Tracker" },
+  { href: "/following-viewer", label: "Following Viewer" },
 ] as const;
 
 const legalLinks = [

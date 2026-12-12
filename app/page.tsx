@@ -144,6 +144,10 @@ export default async function Home() {
           Need to compare follower identities over time? Try the{" "}
           <Link href="/unfollower-tracker" className="font-semibold text-[var(--accent)] underline-offset-4 hover:underline">Instagram Unfollower Tracker</Link>.
         </p>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm leading-6 font-semibold">
+          <Link href="/following-viewer" className="text-[var(--accent)] underline-offset-4 hover:underline">instagram following viewer</Link>
+          <Link href="/follower-tracker" className="text-[var(--accent)] underline-offset-4 hover:underline">instagram follower tracker</Link>
+        </div>
       </section>
 
       <article aria-labelledby="guide-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
