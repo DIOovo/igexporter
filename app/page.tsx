@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
+import { ExportTutorialVideo } from "@/components/export-tutorial-video";
 import { InstagramExporter } from "@/components/instagram-exporter";
 import { PricingSection } from "@/components/pricing-section";
 import { SiteFooter } from "@/components/site-footer";
@@ -155,6 +156,7 @@ export default async function Home() {
           <h2 id="guide-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">How the IG follower export tool works</h2>
           <p className="mt-4 max-w-2xl leading-7 text-[var(--muted)]">A practical workflow for public profile research, transparent cost estimates, and CSV downloads.</p>
         </div>
+        <ExportTutorialVideo />
         <div className="mt-10 max-w-3xl space-y-6">
           {longFormParagraphs.map((paragraph) => (
             <p key={paragraph} className="text-base leading-8 text-[var(--muted)]">{paragraph}</p>
