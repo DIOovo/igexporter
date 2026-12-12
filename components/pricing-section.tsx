@@ -80,16 +80,16 @@ export async function PricingSection({
                   : "border-[var(--line)]"
                 }`}
               >
-                {plan.key === "pro_49" && (
-                  <p className="absolute right-5 top-5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--accent-strong)] dark:text-[var(--accent)]">
-                    Most Popular
-                  </p>
-                )}
                 <p className="max-w-[12rem] text-sm font-semibold text-[var(--muted)]">{plan.name}</p>
                 <p className="mt-5 text-4xl font-semibold tracking-tight">{plan.priceLabel}</p>
                 <p className="mt-2 text-sm font-medium text-[var(--muted)]">
                   {plan.billing === "monthly" ? "Monthly subscription" : "One-time payment"}
                 </p>
+                {plan.key === "starter" && (
+                  <p className="mt-2 self-start rounded-full bg-[var(--surface-strong)] px-3 py-1 text-xs font-semibold text-[var(--text)]">
+                    Best for a one-time export
+                  </p>
+                )}
                 <div className="my-6 h-px bg-[var(--line)]" />
                 <p className="flex items-start gap-2 font-semibold">
                   <Export aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
