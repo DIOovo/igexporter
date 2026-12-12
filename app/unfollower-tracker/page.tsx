@@ -212,7 +212,7 @@ export default async function UnfollowerTrackerPage() {
         <div className="mt-10 flex flex-wrap gap-5 text-sm font-semibold">
           <Link href="/" className="text-[var(--accent)]">IG follower export tool</Link>
           <Link href="/follower-tracker" className="text-[var(--accent)]">Follower Tracker</Link>
-          <Link href="/following-viewer" className="text-[var(--accent)]">Following Viewer</Link>
+          <Link href="/following-viewer" className="text-[var(--accent)]">instagram follower viewer</Link>
           <Link href="/pricing" className="text-[var(--accent)]">Pricing</Link>
         </div>
       </section>
