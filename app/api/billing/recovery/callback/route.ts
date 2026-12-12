@@ -10,6 +10,8 @@ import { getBillingStore } from "@/lib/billing/store";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import { siteUrl } from "@/lib/site";
 import { createRecoveryAuthClient } from "@/lib/supabase/recovery-auth";
+import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
+import { createWeeklyTrackingStore } from "@/lib/unfollower-tracker/weekly-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +39,9 @@ export async function GET(request: NextRequest) {
       auth: auth.auth,
       store,
       subjectId: identity.subjectId,
+      onVerified: weeklyTrackingConfigured()
+        ? async (subjectId, authUserId) => createWeeklyTrackingStore().rememberVerifiedRecipient(subjectId, authUserId)
+        : undefined,
     });
     if (canonicalSubjectId) {
       response.headers.append("Set-Cookie", billingSubjectCookieHeader(canonicalSubjectId));

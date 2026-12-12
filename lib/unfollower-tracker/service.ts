@@ -222,6 +222,24 @@ export class UnfollowerTrackerService {
     }
   }
 
+  private async compareSnapshots(previousId: string, currentId: string, previousCapturedAt: string) {
+    const [previousMembers, currentMembers] = await Promise.all([
+      this.dependencies.store.members(previousId),
+      this.dependencies.store.members(currentId),
+    ]);
+    return diffRows(previousMembers, currentMembers, previousCapturedAt);
+  }
+
+  async countUnfollowers(snapshot: InternalUnfollowerSnapshot, subjectId: string): Promise<number> {
+    if (snapshot.status !== "complete" || await this.dependencies.store.access(snapshot.id, subjectId) !== "authorized") {
+      return 0;
+    }
+    const previous = await this.dependencies.store.previousComplete(snapshot);
+    return previous?.status === "complete" && previous.completedAt
+      ? (await this.compareSnapshots(previous.id, snapshot.id, previous.completedAt)).length
+      : 0;
+  }
+
   async publicSnapshot(snapshotId: string, subjectId: string, reused = false): Promise<PublicUnfollowerSnapshot> {
     const snapshot = await this.getSnapshot(snapshotId);
     const access = await this.dependencies.store.access(snapshotId, subjectId);
@@ -229,11 +247,7 @@ export class UnfollowerTrackerService {
     const previous = await this.dependencies.store.previousComplete(snapshot);
     let unfollowers: UnfollowerResultRow[] = [];
     if (snapshot.status === "complete" && previous?.completedAt && authorized) {
-      const [previousMembers, currentMembers] = await Promise.all([
-        this.dependencies.store.members(previous.id),
-        this.dependencies.store.members(snapshot.id),
-      ]);
-      unfollowers = diffRows(previousMembers, currentMembers, previous.completedAt);
+      unfollowers = await this.compareSnapshots(previous.id, snapshot.id, previous.completedAt);
     }
     const nextRefreshAt = snapshot.completedAt
       ? new Date(Date.parse(snapshot.completedAt) + REFRESH_WINDOW_MS).toISOString()

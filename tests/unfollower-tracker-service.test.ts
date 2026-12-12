@@ -119,6 +119,19 @@ function service(store: MemoryStore, fetchFollowerPage = vi.fn()) {
 }
 
 describe("Unfollower Tracker snapshot correctness", () => {
+  it("counts only missing stable identities from two complete, authorized snapshots for a weekly email", async () => {
+    const store = new MemoryStore();
+    store.previous = snapshot({ id: "22222222-2222-4222-8222-222222222222" });
+    store.memberRows.set(store.previous.id, [member("1", "old_name"), member("2")]);
+    store.memberRows.set(store.current.id, [member("1", "new_name")]);
+    const tracker = createUnfollowerTrackerService({ store });
+    expect(await tracker.countUnfollowers(store.current, "subject")).toBe(1);
+    store.accessStatus = null;
+    expect(await tracker.countUnfollowers(store.current, "subject")).toBe(0);
+    store.accessStatus = "authorized";
+    store.previous = { ...store.previous, status: "incomplete" };
+    expect(await tracker.countUnfollowers(store.current, "subject")).toBe(0);
+  });
   it("treats the first complete snapshot as a baseline, never zero unfollowers", async () => {
     const view = await service(new MemoryStore()).publicSnapshot(ID, "subject-1");
     expect(view.state).toBe("BASELINE_READY");

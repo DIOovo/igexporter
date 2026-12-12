@@ -74,7 +74,7 @@ export function TrackingPricingSection({
       <p className="mt-6 text-sm leading-6 text-[var(--muted)]">
         Tracking Credits are occupied by the combined current follower count of your actively monitored profiles (10 followers per Credit) and released when you stop tracking a profile. They are not spent per snapshot. Manual identity-level refreshes are available at least 24 hours apart.
       </p>
-      <div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]"><span>Already purchased?</span> <RestoreAccess /></div>
+      <div id="tracking-restore-access" className="mt-5 scroll-mt-24 text-center text-sm leading-6 text-[var(--muted)]"><span>Already purchased?</span> <RestoreAccess /></div>
     </section>
   );
 }

@@ -13,6 +13,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
+import { WeeklyTrackingSettings } from "@/components/weekly-tracking-settings";
 import { capacityToTrackingCredits, formatCredits } from "@/lib/credits";
 import { normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { TURNSTILE_UNFOLLOWER_TRACKER_ACTION } from "@/lib/security/turnstile-shared";
@@ -54,7 +55,7 @@ async function fetchTrackingStatus(): Promise<TrackingStatus | null> {
   }
 }
 
-export function UnfollowerTracker() {
+export function UnfollowerTracker({ weeklyTrackingEnabled = false }: { weeklyTrackingEnabled?: boolean } = {}) {
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<PublicUnfollowerSnapshot | null>(null);
@@ -105,17 +106,18 @@ export function UnfollowerTracker() {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      const linked = new URLSearchParams(window.location.search).get("snapshot");
+      const saved = linked || window.localStorage.getItem(STORAGE_KEY);
       if (!saved) return;
       void refresh(saved).then((snapshot) => {
         if (!snapshot) {
-          window.localStorage.removeItem(STORAGE_KEY);
+          if (!linked) window.localStorage.removeItem(STORAGE_KEY);
           return;
         }
         setResult(snapshot);
         setInput(snapshot.handle);
         setPhase(snapshot.status === "ready" || snapshot.status === "running" ? "running" : "ready");
-      });
+      }).catch(() => undefined);
     } catch { /* local storage is optional */ }
   }, [refresh]);
 
@@ -276,6 +278,18 @@ export function UnfollowerTracker() {
       )}
 
       {result && <SnapshotResult result={result} busy={busy} />}
+      {weeklyTrackingEnabled && result?.state === "ACCESS_REQUIRED" && (
+        <p className="mt-3 text-sm text-[var(--muted)]">
+          Already purchased?{" "}
+          <a href="#tracking-restore-access" className="focus-ring text-[var(--accent)] underline">Restore access</a>
+        </p>
+      )}
+      {weeklyTrackingEnabled && (
+        <WeeklyTrackingSettings snapshotId={
+          result?.status === "complete" && result.state !== "ACCESS_REQUIRED" && trackingStatus?.capacityLimit
+            ? result.id : undefined
+        } />
+      )}
       {result && !busy && (
         <button type="button" onClick={stopTracking} className="focus-ring mt-4 rounded-lg border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--muted)] hover:text-[var(--text)]">
           Stop tracking @{result.handle} across both tools

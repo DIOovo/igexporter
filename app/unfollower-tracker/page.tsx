@@ -19,6 +19,7 @@ import { SiteHeader } from "@/components/site-header";
 import { UnfollowerTracker } from "@/components/unfollower-tracker";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { serializeJsonLd } from "@/lib/structured-data";
+import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
 import {
   getUnfollowerTrackerFaqItems,
   getUnfollowerTrackerStructuredData,
@@ -82,7 +83,7 @@ export default async function UnfollowerTrackerPage() {
           <h1 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">Instagram Unfollower Tracker</h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">Track public Instagram profiles over time and compare follower snapshots to see who stopped following.</p>
           <p className="mt-3 text-sm font-medium text-[var(--muted)]">No Instagram login · No password · Nothing to install</p>
-          <div id="unfollower-tool" className="mx-auto mt-8 max-w-2xl scroll-mt-24"><UnfollowerTracker /></div>
+          <div id="unfollower-tool" className="mx-auto mt-8 max-w-2xl scroll-mt-24"><UnfollowerTracker weeklyTrackingEnabled={weeklyTrackingConfigured()} /></div>
         </div>
       </section>
 

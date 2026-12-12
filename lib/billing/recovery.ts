@@ -69,6 +69,7 @@ export async function completeBillingRecovery(input: {
   auth: Pick<RecoveryAuth, "getUser" | "signOut">;
   store: Pick<BillingStore, "verifyAndMergeBillingSubject">;
   subjectId: string;
+  onVerified?: (subjectId: string, authUserId: string) => Promise<void>;
 }): Promise<string | null> {
   try {
     const userResult = await input.auth.getUser();
@@ -80,6 +81,11 @@ export async function completeBillingRecovery(input: {
       input.subjectId,
       emailIdentityHmac,
     );
+    if (result.canonicalSubjectId) {
+      await input.onVerified?.(result.canonicalSubjectId, user.id).catch(() => {
+        // Optional notification setup must not interrupt purchase recovery.
+      });
+    }
     return result.canonicalSubjectId;
   } finally {
     // This is a one-shot ownership proof, not a persistent account session.

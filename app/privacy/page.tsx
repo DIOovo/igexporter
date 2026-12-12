@@ -39,6 +39,7 @@ export default function PrivacyPage() {
           <li>Page views and product events processed by Vercel Web Analytics. Product-event properties do not include the submitted username, follower rows, or CSV content.</li>
           <li>For paid checkout, the selected plan, product identifier, amount and currency, checkout status, and transaction or subscription identifiers handled by Waffo Pancake and returned through checkout or signed webhook events.</li>
           <li>For optional billing recovery, Supabase Auth processes the submitted email and a temporary authentication session. Application billing tables store only a keyed, non-reversible email identity HMAC rather than the plaintext payment or recovery email.</li>
+          <li>When the weekly Tracking pilot is available, we link verified purchase emails to their Supabase Auth account. If you turn on weekly checks, we store your chosen profile and scheduling preference and use that verified email to deliver change notices.</li>
         </ul>
       </LegalSection>
 
@@ -58,6 +59,7 @@ export default function PrivacyPage() {
           <li><strong className="font-semibold text-[var(--text)]">Vercel</strong> hosts the application and provides Web Analytics for page views, visitors, and limited product events.</li>
           <li><strong className="font-semibold text-[var(--text)]">Waffo Pancake</strong> provides payment processing when paid plans are offered. It processes checkout, payment, transaction, and subscription information.</li>
           <li><strong className="font-semibold text-[var(--text)]">Supabase</strong> stores billing ledger records and provides passwordless email verification for optional purchase recovery.</li>
+          <li><strong className="font-semibold text-[var(--text)]">Resend</strong> delivers optional weekly Tracking notices using your verified purchase email. The notices include the number of accounts that stopped following, with a link to the result in the tool.</li>
         </ul>
         <p>Payment processing is provided by Waffo Pancake. Full payment card information is handled by the payment processor and is not stored on IG Follower Exporter&apos;s servers.</p>
         <p>These providers process information under their own terms and privacy practices. IG Exporter does not send Instagram usernames, follower lists, CSV content, API keys, payment secrets, or Turnstile tokens as analytics event properties.</p>

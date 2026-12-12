@@ -9,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { getPricingFaqItems, getPricingFaqStructuredData } from "@/lib/pricing-faq";
 import { siteUrl } from "@/lib/site";
+import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
 
 import { getFreeExportEnabled } from "@/lib/free-export";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
@@ -33,8 +34,9 @@ export default async function PricingPage() {
     getFreeExportEnabled(),
     getFreeTrackingEnabled(),
   ]);
-  const pricingFaqItems = getPricingFaqItems(exportEnabled, trackingEnabled);
-  const pricingFaqStructuredData = getPricingFaqStructuredData(exportEnabled, trackingEnabled);
+  const weeklyEnabled = weeklyTrackingConfigured();
+  const pricingFaqItems = getPricingFaqItems(exportEnabled, trackingEnabled, weeklyEnabled);
+  const pricingFaqStructuredData = getPricingFaqStructuredData(exportEnabled, trackingEnabled, weeklyEnabled);
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqStructuredData) }} />

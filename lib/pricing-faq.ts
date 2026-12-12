@@ -43,11 +43,14 @@ export const pricingFaqStructuredData = {
   })),
 };
 
-export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true) {
+export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true, weeklyTrackingEnabled = false) {
   const bothOff = !freeExportEnabled && !freeTrackingEnabled;
   return pricingFaqItems
     .filter((item) => !(bothOff && item.question === "Is there a free plan?"))
     .map((item) => {
+      if (weeklyTrackingEnabled && item.question === "How often can I check a profile?") {
+        return { ...item, answer: "Paid identity-level checks use complete follower snapshots. Manual refreshes are available at least 24 hours apart. With an active paid Tracking plan, you can turn on weekly checks for one supported public profile and receive an email when two complete snapshots show an unfollow." };
+      }
       if (item.question === "What's the difference between Export and Tracking?") {
         return freeTrackingEnabled
           ? item
@@ -65,8 +68,8 @@ export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabl
     });
 }
 
-export function getPricingFaqStructuredData(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true) {
-  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(freeExportEnabled, freeTrackingEnabled).map((item) => ({
+export function getPricingFaqStructuredData(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true, weeklyTrackingEnabled = false) {
+  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(freeExportEnabled, freeTrackingEnabled, weeklyTrackingEnabled).map((item) => ({
     "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer },
   })) };
 }
