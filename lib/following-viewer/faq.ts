@@ -7,7 +7,7 @@ export const followingViewerMeta = {
 };
 
 export const followingViewerFaqItems = [
-  { question: "Can I see someone's followers and following list?", answer: "For supported public accounts, this page shows the following list. To see who follows the account, use the follower viewer on our export page. No Instagram login or password is required." },
+  { question: "Can I see someone's followers and following list?", answer: "For supported public accounts, this page shows the following list. To see who follows the account, use the instagram follower viewer on our export page. No Instagram login or password is required." },
   { question: "How do I check someone's following list?", answer: "Enter a public Instagram username, check the profile details, then open the following list. Everything runs in your browser with no Instagram login and nothing to install." },
   { question: "Can I view someone's following without logging into Instagram?", answer: "Yes. This tool reads publicly available account information and does not require your Instagram login or password." },
   { question: "How do I download an Instagram following list to CSV?", answer: "Pro users can download the following rows available to them as CSV, including username, full name, verification status and profile URL." },

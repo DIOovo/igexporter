@@ -13,7 +13,7 @@ import { serializeJsonLd } from "@/lib/structured-data";
 
 const exportToolHref = "/#instagram-handle";
 const exportToolLinkClassName = "focus-ring text-[var(--accent)] underline underline-offset-4";
-const exportPageLinkText = "the follower viewer on our export page";
+const followerViewerFaqLinkText = "instagram follower viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
   const enabled = await getFreeExportEnabled();
@@ -72,7 +72,7 @@ export default async function FollowingViewerPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(followingViewerStructuredData) }} />
       <SiteHeader />
 
-      <section id="following-viewer-tool" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20"><div className="mx-auto max-w-3xl text-center"><p className="text-sm font-semibold text-[var(--accent)]">Public accounts only</p><h1 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">Instagram Following Viewer</h1><p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">Browse a public Instagram account&apos;s following list. Looking for a{" "}<Link href={exportToolHref} className={exportToolLinkClassName}>follower viewer</Link>? Use our export tool to see the available follower records. No login, no password, nothing to install.</p><div className="mx-auto mt-8 max-w-2xl"><FollowingViewer /></div></div></section>
+      <section id="following-viewer-tool" className="mx-auto max-w-[1200px] scroll-mt-24 px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20"><div className="mx-auto max-w-3xl text-center"><p className="text-sm font-semibold text-[var(--accent)]">Public accounts only</p><h1 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">Instagram Following Viewer</h1><p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">Browse a public Instagram account&apos;s following list. Looking for a follower viewer? You can{" "}<Link href={exportToolHref} className={exportToolLinkClassName}>see who follows this account</Link> in the available follower records. No login, no password, nothing to install.</p><div className="mx-auto mt-8 max-w-2xl"><FollowingViewer /></div></div></section>
 
       <section aria-labelledby="how-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"><div className="max-w-2xl"><h2 id="how-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">How to check someone&apos;s following list</h2></div><ol className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">{howSteps.map((step, index) => { const Icon = step.icon; return <li key={step.title} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7"><div className="flex items-center justify-between gap-4"><span className="grid size-10 place-items-center rounded-full bg-[var(--accent-soft)] text-sm font-semibold tabular-nums text-[var(--accent)]">0{index + 1}</span><Icon aria-hidden size={24} weight="duotone" className="text-[var(--accent)]" /></div><h3 className="mt-5 text-lg font-semibold">{step.title}</h3><p className="mt-2 text-sm leading-6 text-[var(--muted)]">{step.body}</p></li>; })}</ol></section>
 
@@ -91,7 +91,7 @@ export default async function FollowingViewerPage() {
           <h2 id="faq-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">Instagram Following Viewer FAQ</h2>
           <div className="mt-8 space-y-3">
             {followingViewerFaqItems.map((item) => {
-              const linkStart = item.answer.indexOf(exportPageLinkText);
+              const linkStart = item.answer.indexOf(followerViewerFaqLinkText);
               return (
                 <details key={item.question} className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
                   <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 font-semibold marker:hidden">
@@ -102,8 +102,8 @@ export default async function FollowingViewerPage() {
                     {linkStart === -1 ? item.answer : (
                       <>
                         {item.answer.slice(0, linkStart)}
-                        <Link href={exportToolHref} className={exportToolLinkClassName}>{exportPageLinkText}</Link>
-                        {item.answer.slice(linkStart + exportPageLinkText.length)}
+                        <Link href={exportToolHref} className={exportToolLinkClassName}>{followerViewerFaqLinkText}</Link>
+                        {item.answer.slice(linkStart + followerViewerFaqLinkText.length)}
                       </>
                     )}
                   </p>
@@ -116,7 +116,7 @@ export default async function FollowingViewerPage() {
 
       <section aria-labelledby="related-tools-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20"><div className="mx-auto max-w-4xl"><h2 id="related-tools-heading" className="text-2xl font-semibold tracking-tight">Related tools</h2><div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold"><Link href="/follower-tracker" className="focus-ring text-[var(--accent)]">Follower Tracker</Link><Link href="/unfollower-tracker" className="focus-ring text-[var(--accent)]">Unfollower Tracker</Link></div></div></section>
 
-      <section className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20"><div className="mx-auto max-w-4xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-14 text-center sm:px-10 sm:py-16"><h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Ready to view a public following list?</h2><p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--muted)]">Check a public following list here, or use{" "}<Link href={exportToolHref} className={exportToolLinkClassName}>{exportPageLinkText}</Link> to see who follows the account.</p><p className="mt-3 text-sm leading-6 text-[var(--muted)]">No app · No login · Password-free</p><div className="mt-7"><FollowingViewerFinalCta /></div></div></section>
+      <section className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20"><div className="mx-auto max-w-4xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-14 text-center sm:px-10 sm:py-16"><h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Ready to view a public following list?</h2><p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--muted)]">Check a public following list here, or use the{" "}<Link href={exportToolHref} className={exportToolLinkClassName}>follower viewer</Link> on our export page to see who follows the account.</p><p className="mt-3 text-sm leading-6 text-[var(--muted)]">No app · No login · Password-free</p><div className="mt-7"><FollowingViewerFinalCta /></div></div></section>
 
       <SiteFooter />
     </main>
