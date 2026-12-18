@@ -74,7 +74,10 @@ describe("independent Export and Tracking pricing page", () => {
     { cloudflare: null, vercel: "MX", language: "es-419", methods: "Mercado Pago" },
     { cloudflare: "CL", vercel: "US", language: "es-419", methods: "Mercado Pago" },
   ])("shows a one-time payment note for $cloudflare / $vercel", async ({ cloudflare, vercel, language, methods }) => {
-    const requestHeaders = new Headers({ "x-vercel-ip-country": vercel });
+    const requestHeaders = new Headers({
+      "x-vercel-ip-country": vercel,
+      "accept-language": "en-US",
+    });
     if (cloudflare) requestHeaders.set("cf-ipcountry", cloudflare);
     vi.mocked(headers).mockResolvedValue(requestHeaders);
 
@@ -83,13 +86,21 @@ describe("independent Export and Tracking pricing page", () => {
     expect(html).toContain(methods);
   });
 
-  it.each([null, "US", "XX", "AR"])("uses the default pricing copy for %s", async (cloudflare) => {
-    if (cloudflare) {
-      vi.mocked(headers).mockResolvedValue(new Headers({
-        "cf-ipcountry": cloudflare,
-        "x-vercel-ip-country": "BR",
-      }));
-    }
+  it.each([
+    { cloudflare: null, vercel: null, proxied: false },
+    { cloudflare: "US", vercel: "BR", proxied: true },
+    { cloudflare: "XX", vercel: "BR", proxied: true },
+    { cloudflare: "AR", vercel: "BR", proxied: true },
+    { cloudflare: "DE", vercel: "BR", proxied: true },
+    { cloudflare: "PT", vercel: "BR", proxied: true },
+    { cloudflare: null, vercel: "FR", proxied: false },
+    { cloudflare: null, vercel: "BR", proxied: true },
+  ])("uses default pricing copy for $cloudflare / $vercel (proxied: $proxied)", async ({ cloudflare, vercel, proxied }) => {
+    const requestHeaders = new Headers({ "accept-language": "pt-BR" });
+    if (cloudflare) requestHeaders.set("cf-ipcountry", cloudflare);
+    if (vercel) requestHeaders.set("x-vercel-ip-country", vercel);
+    if (proxied) requestHeaders.set("cf-ray", "example-FRA");
+    vi.mocked(headers).mockResolvedValue(requestHeaders);
 
     const html = renderToStaticMarkup(await PricingPage());
     expect(html).not.toContain("lang=\"pt-BR\"");
