@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
@@ -16,6 +17,28 @@ import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 
 const url = new URL("/pricing", siteUrl).href;
 
+function getRegionalPaymentNote(requestHeaders: Pick<Headers, "get">) {
+  // Cloudflare sees the visitor before Vercel on the production domain.
+  const country = (requestHeaders.get("cf-ipcountry") ?? requestHeaders.get("x-vercel-ip-country"))
+    ?.trim().toUpperCase();
+
+  switch (country) {
+    case "BR":
+      return {
+        lang: "pt-BR",
+        text: "Ao comprar um pacote avulso de exportação, confira no checkout da Waffo se Pix, boleto ou PicPay estão disponíveis para o seu pedido.",
+      };
+    case "MX":
+    case "CL":
+      return {
+        lang: "es-419",
+        text: "Si compras un paquete de exportación de pago único, consulta en la página de pago de Waffo si Mercado Pago está disponible para tu pedido.",
+      };
+    default:
+      return null;
+  }
+}
+
 export const metadata: Metadata = {
   title: "Pricing — Export Packs & Unfollower Tracking",
   description: "Export Instagram followers to CSV or track supported public profiles over time. Choose an export pack or start follower tracking.",
@@ -30,10 +53,12 @@ export const metadata: Metadata = {
 };
 
 export default async function PricingPage() {
-  const [exportEnabled, trackingEnabled] = await Promise.all([
+  const [exportEnabled, trackingEnabled, requestHeaders] = await Promise.all([
     getFreeExportEnabled(),
     getFreeTrackingEnabled(),
+    headers(),
   ]);
+  const regionalPaymentNote = getRegionalPaymentNote(requestHeaders);
   const weeklyEnabled = weeklyTrackingConfigured();
   const pricingFaqItems = getPricingFaqItems(exportEnabled, trackingEnabled, weeklyEnabled);
   const pricingFaqStructuredData = getPricingFaqStructuredData(exportEnabled, trackingEnabled, weeklyEnabled);
@@ -54,7 +79,16 @@ export default async function PricingPage() {
         </div>
       </section>
 
-      <div id="export-pricing"><PricingSection showAllPlansLink={false} /></div>
+      <div id="export-pricing">
+        <PricingSection
+          showAllPlansLink={false}
+          oneTimePaymentNote={regionalPaymentNote && (
+            <p lang={regionalPaymentNote.lang} className="max-w-3xl text-sm leading-6 text-[var(--muted)]">
+              {regionalPaymentNote.text}
+            </p>
+          )}
+        />
+      </div>
       <TrackingPricingSection freeEnabled={trackingEnabled} />
 
       <section aria-labelledby="compare-products" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">

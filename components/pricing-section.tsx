@@ -12,6 +12,7 @@ interface PricingSectionProps {
   freeHref?: string;
   freeLabel?: string;
   freeFeatures?: ReactNode;
+  oneTimePaymentNote?: ReactNode;
   proFeatures?: ReactNode;
   proAction?: ReactNode;
   showAllPlansLink?: boolean;
@@ -22,6 +23,7 @@ export async function PricingSection({
   freeHref = "#instagram-handle",
   freeLabel = "Try for free",
   freeFeatures,
+  oneTimePaymentNote,
   proFeatures,
   proAction,
   showAllPlansLink = true,
@@ -68,6 +70,7 @@ export async function PricingSection({
           </a>
         </article>}
 
+        {oneTimePaymentNote}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {PUBLIC_PAID_PLAN_KEYS.map((planKey) => {
             const plan = paidPlans[planKey];

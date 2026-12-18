@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,10 +7,15 @@ import PricingPage, { metadata } from "@/app/pricing/page";
 import { paidPlans, TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import { pricingFaqItems, pricingFaqStructuredData } from "@/lib/pricing-faq";
 
+vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/free-export", () => ({ getFreeExportEnabled: vi.fn(async () => true) }));
 let renderedPricing: ReactNode;
-vi.mock("@/components/pricing-section", () => ({ PricingSection: () => renderedPricing }));
+vi.mock("@/components/pricing-section", () => ({
+  PricingSection: ({ oneTimePaymentNote }: { oneTimePaymentNote?: ReactNode }) =>
+    createElement("div", null, oneTimePaymentNote, renderedPricing),
+}));
 beforeEach(async () => {
+  vi.mocked(headers).mockResolvedValue(new Headers());
   const original = await vi.importActual<typeof import("@/components/pricing-section")>("@/components/pricing-section");
   renderedPricing = await original.PricingSection({ showAllPlansLink: false });
 });
@@ -61,5 +67,32 @@ describe("independent Export and Tracking pricing page", () => {
         acceptedAnswer: { text: item.answer },
       });
     }
+  });
+
+  it.each([
+    { cloudflare: "br", vercel: "US", language: "pt-BR", methods: "Pix, boleto ou PicPay" },
+    { cloudflare: null, vercel: "MX", language: "es-419", methods: "Mercado Pago" },
+    { cloudflare: "CL", vercel: "US", language: "es-419", methods: "Mercado Pago" },
+  ])("shows a one-time payment note for $cloudflare / $vercel", async ({ cloudflare, vercel, language, methods }) => {
+    const requestHeaders = new Headers({ "x-vercel-ip-country": vercel });
+    if (cloudflare) requestHeaders.set("cf-ipcountry", cloudflare);
+    vi.mocked(headers).mockResolvedValue(requestHeaders);
+
+    const html = renderToStaticMarkup(await PricingPage());
+    expect(html).toContain(`lang="${language}"`);
+    expect(html).toContain(methods);
+  });
+
+  it.each([null, "US", "XX", "AR"])("uses the default pricing copy for %s", async (cloudflare) => {
+    if (cloudflare) {
+      vi.mocked(headers).mockResolvedValue(new Headers({
+        "cf-ipcountry": cloudflare,
+        "x-vercel-ip-country": "BR",
+      }));
+    }
+
+    const html = renderToStaticMarkup(await PricingPage());
+    expect(html).not.toContain("lang=\"pt-BR\"");
+    expect(html).not.toContain("lang=\"es-419\"");
   });
 });
