@@ -380,6 +380,33 @@ describe("durable Waffo fulfillment", () => {
     expect(store.checkoutStatuses).toEqual(["completed"]);
   });
 
+  it.each([
+    { total: "49.00", subtotal: "45.00" },
+    { total: "53.00", subtotal: "49.00" },
+  ])("uses the verified subscription planPrice (total $total, subtotal $subtotal)", async (planPrice) => {
+    const store = new InMemoryBillingStore("pro_bundle");
+    const order = vi.spyOn(store, "recordOrder");
+    const verified = event({
+      plan: "pro_bundle",
+      amount: "1.00",
+      eventType: WebhookEventType.SubscriptionActivated,
+      periodStart: "2026-09-01",
+      periodEnd: "2026-10-01",
+    });
+    verified.data.planPrice = planPrice;
+
+    expect(await fulfill(store, verified)).toMatchObject({ plan: "pro_bundle", result: "granted" });
+    expect(order).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ amount: planPrice.total }));
+  });
+
+  it("does not use a legacy amount to override the planPrice of a different membership", async () => {
+    const store = new InMemoryBillingStore("pro_bundle");
+    const verified = event({ plan: "pro_bundle", eventType: WebhookEventType.SubscriptionActivated });
+    verified.data.planPrice = { total: "39.00", subtotal: "39.00" };
+    await expect(fulfill(store, verified)).rejects.toThrow(/does not match the catalog/);
+    expect(store.syncBundleSubscription).not.toHaveBeenCalled();
+  });
+
   it("uses the verified payment date for a marked new one-time purchase", async () => {
     const store = new InMemoryBillingStore("starter");
     await fulfill(store, event({

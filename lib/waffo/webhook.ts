@@ -16,7 +16,11 @@ import {
 
 export const WAFFO_SIGNATURE_HEADER = "x-waffo-signature";
 
-export type VerifiedWaffoEvent = WebhookEvent<WebhookEventData>;
+type WaffoEventData = WebhookEventData & {
+  planPrice?: { total?: unknown; subtotal?: unknown } | null;
+};
+
+export type VerifiedWaffoEvent = WebhookEvent<WaffoEventData>;
 
 type WaffoWebhookVerifier = (
   rawBody: string,
@@ -72,7 +76,7 @@ export function verifyWaffoWebhook(
   signature: string | null,
   runtimeEnvironment: WaffoRuntimeEnvironment,
   verifier: WaffoWebhookVerifier = (payload, header, options) =>
-    verifyWebhook<WebhookEventData>(payload, header, options),
+    verifyWebhook<WaffoEventData>(payload, header, options),
 ): VerifiedWaffoEvent {
   const event = verifier(rawBody, signature, {
     environment: runtimeEnvironment,

@@ -98,11 +98,6 @@ async function trustedCheckout(
   //   throw new Error("Verified Waffo amount does not match the catalog.");
   // }
   const amount = Number(event.data.amount);
-  if (plan === BUNDLE_PRO_PLAN && event.eventType === WebhookEventType.SubscriptionActivated
-    && (amount !== paidPlans[plan].price || (event.data.paymentStatus && event.data.paymentStatus !== "succeeded"))) {
-    throw new Error("Verified membership payment does not match the catalog.");
-  }
-
   const allowTestAmount =
     process.env.WAFFO_ALLOW_TEST_AMOUNT === "true";
 
@@ -114,6 +109,22 @@ async function trustedCheckout(
     throw new Error("Verified Waffo amount does not match the catalog.");
   }
   return checkout;
+}
+
+function bundleActivationAmount(event: VerifiedWaffoEvent): string {
+  const { planPrice, total: legacyTotal, subtotal: legacySubtotal, amount, paymentStatus } = event.data;
+  const total = planPrice === undefined ? (legacyTotal ?? amount) : planPrice?.total;
+  const subtotal = planPrice === undefined ? legacySubtotal : planPrice?.subtotal;
+  const catalogPrice = paidPlans[BUNDLE_PRO_PLAN].price;
+  const isMoney = (value: unknown): value is string =>
+    typeof value === "string" && /^\d+(?:\.\d{1,2})?$/.test(value);
+
+  if (!isMoney(total) || (subtotal !== undefined && !isMoney(subtotal))
+    || (Number(total) !== catalogPrice && Number(subtotal) !== catalogPrice)
+    || (paymentStatus && paymentStatus !== "succeeded")) {
+    throw new Error("Verified membership payment does not match the catalog.");
+  }
+  return total;
 }
 
 async function trustedTrackingCheckout(
@@ -314,6 +325,8 @@ export async function fulfillVerifiedWaffoEvent(
     || metadata.environment !== event.mode
   )) throw new Error("Verified plan change does not match a trusted reference.");
   const checkout = initialEvent && purchase ? await trustedCheckout(event, purchase.plan, store) : null;
+  const membershipAmount = purchase?.plan === BUNDLE_PRO_PLAN && event.eventType === WebhookEventType.SubscriptionActivated
+    ? bundleActivationAmount(event) : undefined;
   if (!checkout && !existingSubscription) throw new Error("Verified subscription has no trusted local order.");
   if (checkout && existingSubscription && checkout.billingSubjectId !== existingSubscription.subjectId) {
     throw new Error("Verified checkout subject does not match the subscription.");
@@ -349,7 +362,7 @@ export async function fulfillVerifiedWaffoEvent(
       billingType: purchase.billing,
       status: event.eventType === WebhookEventType.RefundSucceeded ? "refunded" : (event.data.orderStatus ?? event.eventType),
       currency: event.data.currency.toUpperCase(),
-      amount: event.data.amount,
+      amount: membershipAmount ?? event.data.amount,
     }) : existingSubscription!.orderId;
     let result: WaffoFulfillmentResult = "recorded";
 
