@@ -230,7 +230,7 @@ function GrowthChart({ snapshots }: { snapshots: FollowerSnapshotDto[] }) {
   );
 }
 
-export function FollowerTracker() {
+export function FollowerTracker({ bundleEnabled = false }: { bundleEnabled?: boolean } = {}) {
   const [input, setInput] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
   const [result, setResult] = useState<FollowerTrackerState | FollowerTrackerHistory | null>(null);
@@ -502,7 +502,7 @@ export function FollowerTracker() {
             onClick={handleUpgradeClick}
             className="focus-ring mt-5 inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
           >
-            View Tracking plans — from {trackingPlans.tracking_weekly.priceLabel}
+            {bundleEnabled ? "View Pro Membership" : <>View Tracking plans — from {trackingPlans.tracking_weekly.priceLabel}</>}
             <ArrowRight aria-hidden size={18} weight="bold" />
           </button>
         </div>

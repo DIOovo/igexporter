@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { POST } from "@/app/api/checkout/route";
 import { getOrCreateBillingIdentity } from "@/lib/billing/identity";
+import { BundleCheckoutConflict } from "@/lib/billing/store";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
 import {
   WaffoConfigurationError,
@@ -45,6 +46,7 @@ describe("POST /api/checkout", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("WAFFO_ENVIRONMENT", "prod");
+    vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "false");
     billingStore.createCheckoutReference.mockResolvedValue("checkout-reference-1");
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(createWaffoCheckout).mockResolvedValue({
@@ -99,6 +101,36 @@ describe("POST /api/checkout", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: { code: "INVALID_PLAN" } });
+    expect(createWaffoCheckout).not.toHaveBeenCalled();
+  });
+
+  it("allows only the combined subscription and existing one-time purchases once enabled", async () => {
+    vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "true");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_PRO", "PROD_combined");
+    for (const plan of ["pro_bundle", "pro_49"]) {
+      expect((await POST(checkoutRequest({ plan }))).status).toBe(200);
+      expect(createWaffoCheckout).toHaveBeenLastCalledWith("pro_bundle", "checkout-reference-1", { analyticsMetadata: {} });
+    }
+    expect((await POST(checkoutRequest({ plan: "tracking_pro" }))).status).toBe(400);
+    expect((await POST(checkoutRequest({ plan: "starter" }))).status).toBe(200);
+    expect(createWaffoCheckout).toHaveBeenLastCalledWith("starter", "checkout-reference-1", { analyticsMetadata: {} });
+  });
+
+  it("keeps the combined checkout closed without a distinct Waffo product", async () => {
+    vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "true");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_PRO", "PROD_old");
+    vi.stubEnv("WAFFO_PRODUCT_ID_PRO_49", "PROD_old");
+    expect((await POST(checkoutRequest({ plan: "pro_bundle" }))).status).toBe(400);
+    expect(createWaffoCheckout).not.toHaveBeenCalled();
+  });
+
+  it("does not open a Waffo session when another membership is active", async () => {
+    vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "true");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_PRO", "PROD_combined");
+    billingStore.createCheckoutReference.mockRejectedValueOnce(new BundleCheckoutConflict("MEMBERSHIP_ALREADY_EXISTS"));
+    const response = await POST(checkoutRequest({ plan: "pro_bundle" }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: { code: "MEMBERSHIP_ALREADY_EXISTS" } });
     expect(createWaffoCheckout).not.toHaveBeenCalled();
   });
 

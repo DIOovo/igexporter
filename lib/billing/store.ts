@@ -3,7 +3,10 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-import { isPaidPlan, isProPlan, type PaidPlan, type ProPlan, type PurchasablePlan } from "@/lib/pricing";
+import {
+  BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, isPaidPlan, isProPlan, paidPlans, PRO_PLAN_KEYS,
+  type PaidPlan, type ProPlan, type PurchasablePlan,
+} from "@/lib/pricing";
 import type {
   BillingCustomer,
   BillingCustomerBinding,
@@ -37,6 +40,13 @@ export class AmbiguousSubscriptionError extends Error {
   constructor() {
     super("Multiple active subscriptions require support review.");
     this.name = "AmbiguousSubscriptionError";
+  }
+}
+
+export class BundleCheckoutConflict extends Error {
+  constructor(readonly code: "MEMBERSHIP_ALREADY_EXISTS" | "MEMBERSHIP_CHECKOUT_PENDING") {
+    super(code);
+    this.name = "BundleCheckoutConflict";
   }
 }
 
@@ -182,6 +192,19 @@ export class SupabaseBillingStore {
 
   async createCheckoutReference(subjectId: string, productKey: string, mode: BillingMode): Promise<string> {
     const id = randomUUID();
+    if (productKey === BUNDLE_PRO_PLAN) {
+      const result = await this.admin.rpc("create_bundle_checkout_reference", {
+        p_subject_id: subjectId, p_mode: mode, p_id: id,
+      });
+      if (result.error?.message === "membership subscription already exists") {
+        throw new BundleCheckoutConflict("MEMBERSHIP_ALREADY_EXISTS");
+      }
+      if (result.error?.message === "membership checkout already pending") {
+        throw new BundleCheckoutConflict("MEMBERSHIP_CHECKOUT_PENDING");
+      }
+      fail(result.error, "Membership checkout reference could not be persisted.");
+      return id;
+    }
     const result = await this.admin.from("checkout_references").insert({
       id,
       billing_subject_id: subjectId,
@@ -322,6 +345,30 @@ export class SupabaseBillingStore {
     return result.data === true ? "granted" : "existing";
   }
 
+  async syncBundleSubscription(input: {
+    providerSubscriptionId: string;
+    subjectId: string;
+    status: StoredWaffoSubscription["status"];
+    periodStart: string | null;
+    periodEnd: string | null;
+    eventAt: string;
+    grantExport: boolean;
+  }): Promise<boolean> {
+    const result = await this.admin.rpc("sync_bundle_subscription", {
+      p_subject_id: input.subjectId,
+      p_order_id: input.providerSubscriptionId,
+      p_status: input.status,
+      p_period_start: input.periodStart,
+      p_period_end: input.periodEnd,
+      p_event_at: input.eventAt,
+      p_grant_export: input.grantExport,
+      p_rows: paidPlans[BUNDLE_PRO_PLAN].rows,
+      p_capacity: BUNDLE_TRACKING_CAPACITY,
+    });
+    fail(result.error, "Membership subscription could not be synchronized.");
+    return result.data === true;
+  }
+
   async syncSubscription(input: {
     providerSubscriptionId: string;
     subjectId: string;
@@ -378,7 +425,7 @@ export class SupabaseBillingStore {
       .select("provider_subscription_id,product_key,status,current_period_start,current_period_end")
       .eq("billing_subject_id", subjectId)
       .eq("provider", "waffo")
-      .in("product_key", ["subscription", "pro_49"])
+      .in("product_key", PRO_PLAN_KEYS)
       .eq("status", "active")
       .limit(2);
     fail(result.error, "Subscription state could not be loaded.");
@@ -407,7 +454,7 @@ export class SupabaseBillingStore {
     const result = await this.admin.from("subscriptions")
       .select("provider_subscription_id,product_key,status,current_period_start,current_period_end")
       .eq("billing_subject_id", subjectId).eq("provider", "waffo")
-      .in("product_key", ["subscription", "pro_49"]).eq("status", "active").limit(2);
+      .in("product_key", PRO_PLAN_KEYS).eq("status", "active").limit(2);
     fail(result.error, "Legacy subscription could not be loaded.");
     if (!result.data?.length) throw new NoActiveSubscriptionError();
     if (result.data.length !== 1) throw new AmbiguousSubscriptionError();
@@ -553,7 +600,7 @@ export class SupabaseBillingStore {
     const [grants, balance, subscriptions, checkouts] = await Promise.all([
       this.admin.from("entitlement_grants").select("plan,rows_total,billing_period_start,billing_period_end,created_at").eq("billing_subject_id", subjectId).order("created_at", { ascending: true }),
       this.admin.rpc("billing_row_balance", { p_subject_id: subjectId }),
-      this.admin.from("subscriptions").select("product_key,status,current_period_end,updated_at").eq("billing_subject_id", subjectId).eq("provider", "waffo").in("product_key", ["subscription", "pro_49"]).order("updated_at", { ascending: false }).limit(2),
+      this.admin.from("subscriptions").select("product_key,status,current_period_end,updated_at").eq("billing_subject_id", subjectId).eq("provider", "waffo").in("product_key", PRO_PLAN_KEYS).order("updated_at", { ascending: false }),
       this.admin.from("checkout_references").select("status,expires_at").eq("billing_subject_id", subjectId).in("status", ["pending", "completed"]),
     ]);
     for (const result of [grants, balance, subscriptions, checkouts]) fail(result.error, "Billing status could not be loaded.");
@@ -568,9 +615,15 @@ export class SupabaseBillingStore {
     const totalRows = rowBalance.total_rows;
     const paid = [...validGrants].reverse().find((grant) => isPaidPlan(grant.plan));
     const trial = validGrants.find((grant) => grant.plan === "export_trial");
-    const subscription = subscriptions.data?.length === 1 ? subscriptions.data[0] : null;
+    const subscriptionRows = subscriptions.data ?? [];
+    const currentSubscriptions = subscriptionRows.filter((entry) =>
+      entry.status === "active" || entry.status === "past_due"
+      || (entry.status === "canceling" && (!entry.current_period_end || Date.parse(entry.current_period_end) > now)));
+    const subscription = currentSubscriptions.length === 1 ? currentSubscriptions[0]
+      : subscriptionRows.length === 1 ? subscriptionRows[0] : null;
     const activeSubscriptionPlan = subscription && (subscription.status === "active" || subscription.status === "canceling")
-      && isProPlan(subscription.product_key) && validGrants.some((grant) => grant.plan === subscription.product_key)
+      && isProPlan(subscription.product_key) && validGrants.some((grant) =>
+        grant.plan === (subscription.product_key === BUNDLE_PRO_PLAN ? "pro_49" : subscription.product_key))
       ? subscription.product_key : null;
     const checkoutRows = checkouts.data ?? [];
     return {
@@ -604,6 +657,7 @@ export type BillingStore = Pick<SupabaseBillingStore,
   | "recordOrder"
   | "insertGrant"
   | "syncSubscription"
+  | "syncBundleSubscription"
   | "getSubscriptionStatus"
   | "findCancellableWaffoSubscription"
   | "findActiveLegacyWaffoSubscription"

@@ -20,6 +20,8 @@ interface PricingCheckoutButtonProps {
 const checkoutErrorMessages: Record<string, string> = {
   INVALID_PLAN: "This plan is not available.",
   PAYMENT_NOT_CONFIGURED: "Checkout is being configured. Please try again later.",
+  MEMBERSHIP_ALREADY_EXISTS: "A subscription is already linked to this account. Manage it or contact support before switching to Pro Membership.",
+  MEMBERSHIP_CHECKOUT_PENDING: "A subscription checkout is already open. Complete it or try again after it expires.",
   CHECKOUT_CREATION_FAILED: "Checkout could not be created. Please try again.",
 };
 

@@ -15,6 +15,7 @@ import {
 
 import { FollowerTracker } from "@/components/follower-tracker";
 import { FollowerTrackerCta } from "@/components/follower-tracker-cta";
+import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -102,7 +103,7 @@ export default async function FollowerTrackerPage() {
             Watch any public account&apos;s follower count move over time. No app, no login, no password.
           </p>
           <div className="mx-auto mt-7 flex justify-center">
-            <FollowerTracker />
+            <FollowerTracker bundleEnabled={isBundleCheckoutEnabled()} />
           </div>
         </div>
       </section>

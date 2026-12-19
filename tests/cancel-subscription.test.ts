@@ -22,6 +22,7 @@ const billingStore = {
   resolveCanonicalSubject: vi.fn(),
   findCancellableWaffoSubscription: vi.fn(),
   syncSubscription: vi.fn(),
+  syncBundleSubscription: vi.fn(),
 };
 
 vi.mock("@/lib/billing/store", async (importOriginal) => {
@@ -88,6 +89,27 @@ describe("POST /api/billing/cancel-subscription", () => {
     });
   });
 
+  it("schedules cancellation on the single combined membership and updates both balances", async () => {
+    billingStore.findCancellableWaffoSubscription.mockResolvedValueOnce({
+      providerSubscriptionId,
+      productKey: "pro_bundle",
+      status: "active",
+      currentPeriodEnd,
+    });
+
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(cancelWaffoSubscription).toHaveBeenCalledExactlyOnceWith(providerSubscriptionId);
+    expect(billingStore.syncBundleSubscription).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      providerSubscriptionId,
+      subjectId: canonicalSubjectId,
+      status: "canceling",
+      grantExport: false,
+    }));
+    expect(billingStore.syncSubscription).not.toHaveBeenCalled();
+    expect(await response.json()).toEqual({ ok: true, subscriptionStatus: "canceling", billingPeriodEnd: currentPeriodEnd });
+  });
+
   it("rejects every client-supplied order or identity field before billing lookup", async () => {
     for (const body of [
       { orderId: "ORD_attacker" },
@@ -140,12 +162,7 @@ describe("POST /api/billing/cancel-subscription", () => {
         expect.objectContaining({ status }),
       );
       expect(JSON.stringify(await response.json())).not.toContain(providerSubscriptionId);
-      expect(Object.keys(billingStore)).toEqual([
-        "ensureBillingSubject",
-        "resolveCanonicalSubject",
-        "findCancellableWaffoSubscription",
-        "syncSubscription",
-      ]);
+      expect(billingStore.syncBundleSubscription).not.toHaveBeenCalled();
     },
   );
 
@@ -223,7 +240,7 @@ describe("cancellable subscription store query", () => {
     expect(fixture.filters).toEqual([
       ["billing_subject_id", canonicalSubjectId],
       ["provider", "waffo"],
-      ["product_key", ["subscription", "pro_49"]],
+      ["product_key", ["subscription", "pro_49", "pro_bundle"]],
       ["status", "active"],
     ]);
     expect(fixture.query.limit).toHaveBeenCalledWith(2);
@@ -237,6 +254,37 @@ describe("cancellable subscription store query", () => {
       { provider_subscription_id: "ORD_2", status: "active", current_period_end: null },
     ]).store.findCancellableWaffoSubscription(canonicalSubjectId))
       .rejects.toBeInstanceOf(AmbiguousSubscriptionError);
+  });
+
+  it("reports the active membership after the subscriber leaves a legacy Export plan", async () => {
+    const result = (data: unknown) => ({ data, error: null });
+    const tableData: Record<string, unknown> = {
+      entitlement_grants: [{ plan: "pro_49", rows_total: 25_000 }],
+      subscriptions: [
+        { product_key: "subscription", status: "canceled" },
+        { product_key: "pro_bundle", status: "active", current_period_end: currentPeriodEnd },
+      ],
+      checkout_references: [],
+    };
+    const store = new SupabaseBillingStore({
+      rpc: vi.fn((name: string) => Promise.resolve(result(
+        name === "billing_row_balance" ? [{ total_rows: 25_000, remaining_rows: 25_000 }] : null,
+      ))),
+      from: vi.fn((table: string) => {
+        const query = {
+          ...result(tableData[table]),
+          select: () => query, in: () => query, eq: () => query, order: () => query,
+        };
+        return query;
+      }),
+    } as never);
+
+    await expect(store.getStatus(canonicalSubjectId)).resolves.toMatchObject({
+      plan: "pro_bundle",
+      subscriptionProductKey: "pro_bundle",
+      subscriptionStatus: "active",
+      billingPeriodEnd: currentPeriodEnd,
+    });
   });
 
   it("selects only a unique active Legacy subscription for an upgrade", async () => {

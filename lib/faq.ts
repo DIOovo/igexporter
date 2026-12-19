@@ -1,5 +1,5 @@
 import { formatCredits, rowsToExportCredits } from "@/lib/credits";
-import { paidPlans } from "@/lib/pricing";
+import { BUNDLE_PRO_PLAN, paidPlans } from "@/lib/pricing";
 
 export const featuredFaqItems = [
   {
@@ -34,10 +34,14 @@ export const featuredFaqItems = [
   },
 ] as const;
 
-export function getExportFaqItems(enabled: boolean) {
-  return enabled ? faqItems : faqItems
+export function getExportFaqItems(enabled: boolean, bundleEnabled = false) {
+  const items = enabled ? faqItems : faqItems
     .filter((item) => item.question !== "Is this IG Follower Export Tool free?")
     .map((item) => ({ ...item, answer: item.answer.replace("Run the free profile check", "Run the profile check") }));
+  return bundleEnabled ? items.map((item) => item.question === "Is this IG Follower Export Tool free?"
+    ? { ...item, answer: item.answer.replace(paidPlans.pro_49.name, paidPlans[BUNDLE_PRO_PLAN].name)
+      .replace("follower rows) per month.", "follower rows) per month, plus identity-level follower tracking.") }
+    : item) : items;
 }
 
 export const faqItems = [

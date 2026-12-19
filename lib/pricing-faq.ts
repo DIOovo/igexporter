@@ -1,3 +1,5 @@
+import { BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, paidPlans } from "@/lib/pricing";
+
 export const pricingFaqItems = [
   {
     question: "What's the difference between Export and Tracking?",
@@ -43,9 +45,13 @@ export const pricingFaqStructuredData = {
   })),
 };
 
-export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true, weeklyTrackingEnabled = false) {
+export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true, weeklyTrackingEnabled = false, bundleEnabled = false) {
   const bothOff = !freeExportEnabled && !freeTrackingEnabled;
-  return pricingFaqItems
+  const items = bundleEnabled ? [{
+    question: "What does Pro Membership include?",
+    answer: `For ${paidPlans[BUNDLE_PRO_PLAN].priceLabel}, Pro Membership includes ${paidPlans[BUNDLE_PRO_PLAN].rows.toLocaleString("en-US")} export rows per month and identity-level tracking for up to ${BUNDLE_TRACKING_CAPACITY.toLocaleString("en-US")} followers across active profiles. One-time export packs are also available.`,
+  }, ...pricingFaqItems] : pricingFaqItems;
+  return items
     .filter((item) => !(bothOff && item.question === "Is there a free plan?"))
     .map((item) => {
       if (weeklyTrackingEnabled && item.question === "How often can I check a profile?") {
@@ -68,8 +74,8 @@ export function getPricingFaqItems(freeExportEnabled: boolean, freeTrackingEnabl
     });
 }
 
-export function getPricingFaqStructuredData(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true, weeklyTrackingEnabled = false) {
-  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(freeExportEnabled, freeTrackingEnabled, weeklyTrackingEnabled).map((item) => ({
+export function getPricingFaqStructuredData(freeExportEnabled: boolean, freeTrackingEnabled: boolean = true, weeklyTrackingEnabled = false, bundleEnabled = false) {
+  return { ...pricingFaqStructuredData, mainEntity: getPricingFaqItems(freeExportEnabled, freeTrackingEnabled, weeklyTrackingEnabled, bundleEnabled).map((item) => ({
     "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer },
   })) };
 }

@@ -11,7 +11,7 @@ vi.mock("@/components/pricing-checkout-button", () => ({
     createElement("button", { "data-checkout-plan": plan, disabled: unavailable }, label),
 }));
 
-vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false }));
+vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false, isBundleCheckoutEnabled: () => false }));
 
 vi.mock("@/lib/free-tracking", () => ({ getFreeTrackingEnabled: () => Promise.resolve(true) }));
 

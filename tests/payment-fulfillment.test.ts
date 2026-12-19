@@ -28,6 +28,7 @@ const environment = {
   WAFFO_PRODUCT_ID_SCALE_149: "PROD_scale_pack",
   WAFFO_PRODUCT_ID_SUBSCRIPTION_29: "PROD_subscription",
   WAFFO_PRODUCT_ID_PRO_49: "PROD_pro_49",
+  WAFFO_PRODUCT_ID_BUNDLE_PRO: "PROD_bundle",
   BILLING_IDENTITY_HMAC_SECRET: "billing-identity-test-secret",
 };
 
@@ -49,6 +50,7 @@ interface StoredUsage {
 
 class InMemoryBillingStore {
   readonly checkout: CheckoutReference;
+  readonly syncBundleSubscription = vi.fn(async (): Promise<boolean> => true);
   readonly events = new Map<string, "processing" | "processed" | "failed">();
   readonly orders = new Map<string, { id: string; subjectId: string; plan: PaidPlan }>();
   readonly grants = new Map<string, StoredGrant>();
@@ -294,6 +296,7 @@ function event(input: {
   oneTimeExpiryPolicy?: string;
   checkoutRef?: string;
   planChange?: boolean;
+  amount?: string;
 } = {}): VerifiedWaffoEvent {
   const plan = input.plan ?? "starter";
   const productId = plan === "starter"
@@ -304,7 +307,7 @@ function event(input: {
         ? environment.WAFFO_PRODUCT_ID_SCALE_149
       : plan === "pro_49"
         ? environment.WAFFO_PRODUCT_ID_PRO_49
-      : environment.WAFFO_PRODUCT_ID_SUBSCRIPTION_29;
+      : plan === "pro_bundle" ? environment.WAFFO_PRODUCT_ID_BUNDLE_PRO : environment.WAFFO_PRODUCT_ID_SUBSCRIPTION_29;
 
   return {
     id: input.eventId ?? "delivery-1",
@@ -316,16 +319,16 @@ function event(input: {
     mode: Environment.Prod,
     data: {
       orderId: input.orderId ?? "order-1",
-      orderStatus: input.orderStatus ?? (plan === "subscription" || plan === "pro_49" ? "active" : "completed"),
+      orderStatus: input.orderStatus ?? (plan === "subscription" || plan === "pro_49" || plan === "pro_bundle" ? "active" : "completed"),
       orderMerchantExternalId: input.checkoutRef ?? checkoutId,
       buyerEmail: input.buyerEmail ?? "buyer@example.test",
       currency: "USD",
-      amount: plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : plan === "scale_pack" ? "149.00" : plan === "pro_49" ? "49.00" : "29.00",
+      amount: input.amount ?? (plan === "starter" ? "19.00" : plan === "scale" ? "39.00" : plan === "scale_pack" ? "149.00" : (plan === "pro_49" || plan === "pro_bundle") ? "49.00" : "29.00"),
       taxAmount: "0.00",
       productName: plan,
       paymentStatus: input.paymentStatus,
       paymentDate: input.paymentDate,
-      billingPeriod: plan === "subscription" || plan === "pro_49" ? "monthly" : undefined,
+      billingPeriod: plan === "subscription" || plan === "pro_49" || plan === "pro_bundle" ? "monthly" : undefined,
       currentPeriodStart: input.periodStart,
       currentPeriodEnd: input.periodEnd,
       refundStatus: input.refundStatus,
@@ -353,6 +356,30 @@ async function fulfill(
 }
 
 describe("durable Waffo fulfillment", () => {
+  it("activates both membership benefits with one idempotent paid event and rejects the wrong price", async () => {
+    const store = new InMemoryBillingStore("pro_bundle");
+    const purchase = {
+      plan: "pro_bundle" as const,
+      eventType: WebhookEventType.SubscriptionActivated,
+      paymentStatus: "succeeded",
+      periodStart: "2026-09-01T00:00:00.000Z",
+      periodEnd: "2026-10-01T00:00:00.000Z",
+    };
+    await expect(fulfill(store, event({ ...purchase, amount: "1.00" }))).rejects.toThrow(/does not match the catalog/);
+    expect(store.syncBundleSubscription).not.toHaveBeenCalled();
+    expect(await fulfill(store, event(purchase))).toMatchObject({ plan: "pro_bundle", result: "granted" });
+    expect(await fulfill(store, event(purchase))).toMatchObject({ result: "duplicate" });
+    expect(store.syncBundleSubscription).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      status: "active",
+      subjectId,
+      grantExport: true,
+      periodStart: purchase.periodStart,
+      periodEnd: purchase.periodEnd,
+    }));
+    expect(store.grantInsertAttempts).toBe(0);
+    expect(store.checkoutStatuses).toEqual(["completed"]);
+  });
+
   it("uses the verified payment date for a marked new one-time purchase", async () => {
     const store = new InMemoryBillingStore("starter");
     await fulfill(store, event({

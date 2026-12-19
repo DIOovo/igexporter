@@ -7,6 +7,7 @@ import {
   getBillingStore,
   NoActiveSubscriptionError,
 } from "@/lib/billing/store";
+import { BUNDLE_PRO_PLAN } from "@/lib/pricing";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import {
   cancelWaffoSubscription,
@@ -45,14 +46,26 @@ export async function POST(request: Request) {
     const subscription = await store.findCancellableWaffoSubscription(identity.subjectId);
     const cancellation = await cancelWaffoSubscription(subscription.providerSubscriptionId);
 
-    await store.syncSubscription({
-      providerSubscriptionId: subscription.providerSubscriptionId,
-      subjectId: identity.subjectId,
-      productKey: subscription.productKey,
-      status: cancellation.status,
-      periodStart: null,
-      periodEnd: subscription.currentPeriodEnd,
-    });
+    if (subscription.productKey === BUNDLE_PRO_PLAN) {
+      await store.syncBundleSubscription({
+        providerSubscriptionId: subscription.providerSubscriptionId,
+        subjectId: identity.subjectId,
+        status: cancellation.status,
+        periodStart: null,
+        periodEnd: null,
+        eventAt: new Date().toISOString(),
+        grantExport: false,
+      });
+    } else {
+      await store.syncSubscription({
+        providerSubscriptionId: subscription.providerSubscriptionId,
+        subjectId: identity.subjectId,
+        productKey: subscription.productKey,
+        status: cancellation.status,
+        periodStart: null,
+        periodEnd: subscription.currentPeriodEnd,
+      });
+    }
 
     const result = response({
       ok: true,

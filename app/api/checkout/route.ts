@@ -3,11 +3,13 @@ import { NextResponse } from "next/server";
 import { WaffoPancakeError } from "@waffo/pancake-ts";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
-import { BillingConfigurationError, getBillingStore } from "@/lib/billing/store";
+import { BillingConfigurationError, BundleCheckoutConflict, getBillingStore } from "@/lib/billing/store";
+import { BUNDLE_PRO_PLAN, isTrackingPaidPlan } from "@/lib/pricing";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
 import {
   getWaffoRuntimeEnvironment,
+  isBundleCheckoutEnabled,
   isWaffoPlan,
   WaffoConfigurationError,
   WaffoPlanUnavailableError,
@@ -59,13 +61,18 @@ export async function POST(request: Request) {
     return errorResponse("INVALID_REQUEST", 400);
   }
 
-  const plan = typeof body === "object" && body !== null && "plan" in body
+  const requestedPlan = typeof body === "object" && body !== null && "plan" in body
     ? (body as { plan: unknown }).plan
     : undefined;
 
-  if (!isWaffoPlan(plan)) {
+  const bundleEnabled = isBundleCheckoutEnabled();
+  if (!isWaffoPlan(requestedPlan)
+    || (requestedPlan === BUNDLE_PRO_PLAN && !bundleEnabled)
+    || (bundleEnabled && (requestedPlan === "subscription" || isTrackingPaidPlan(requestedPlan)))) {
     return errorResponse("INVALID_PLAN", 400);
   }
+  // The existing $49 upgrade buttons continue to open the current $49 product.
+  const plan = bundleEnabled && requestedPlan === "pro_49" ? BUNDLE_PRO_PLAN : requestedPlan;
 
   try {
     billingStore = getBillingStore();
@@ -107,6 +114,8 @@ export async function POST(request: Request) {
     let response: NextResponse;
     if (error instanceof WaffoConfigurationError || error instanceof BillingConfigurationError) {
       response = errorResponse("PAYMENT_NOT_CONFIGURED", 503);
+    } else if (error instanceof BundleCheckoutConflict) {
+      response = errorResponse(error.code, 409);
     } else if (error instanceof WaffoPlanUnavailableError) {
       response = errorResponse("INVALID_PLAN", 400);
     } else {

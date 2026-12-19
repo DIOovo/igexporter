@@ -1,7 +1,7 @@
 import type { BillingPlan, BillingStatus } from "@/lib/billing/types";
 import { formatCredits, rowsToExportCredits } from "@/lib/credits";
 
-const BILLING_PLANS = new Set<BillingPlan>(["free", "starter", "scale", "scale_pack", "subscription", "pro_49"]);
+const BILLING_PLANS = new Set<BillingPlan>(["free", "starter", "scale", "scale_pack", "subscription", "pro_49", "pro_bundle"]);
 
 const PAID_PLAN_LABELS: Record<Exclude<BillingPlan, "free">, string> = {
   starter: "Starter Plan",
@@ -9,6 +9,7 @@ const PAID_PLAN_LABELS: Record<Exclude<BillingPlan, "free">, string> = {
   scale_pack: "Scale",
   subscription: "Pro Monthly",
   pro_49: "Pro Monthly",
+  pro_bundle: "Pro Membership",
 };
 
 export interface ExportCreditsPresentation {

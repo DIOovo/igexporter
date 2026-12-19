@@ -18,6 +18,7 @@ import { getExportFaqItems } from "@/lib/faq";
 import { getHomepageStructuredData, serializeJsonLd } from "@/lib/structured-data";
 import { getFreeExportEnabled } from "@/lib/free-export";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
+import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
@@ -59,12 +60,13 @@ export default async function Home() {
     getFreeExportEnabled(),
     getFreeTrackingEnabled(),
   ]);
-  const faqItems = getExportFaqItems(freeExportEnabled);
+  const bundleEnabled = isBundleCheckoutEnabled();
+  const faqItems = getExportFaqItems(freeExportEnabled, bundleEnabled);
   return (
     <main>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(getHomepageStructuredData(freeExportEnabled)) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(getHomepageStructuredData(freeExportEnabled, bundleEnabled)) }}
       />
       <SiteHeader />
 
@@ -125,7 +127,9 @@ export default async function Home() {
         </ol>
       </section>
 
-      <PricingSection plansSupportingText={freeTrackingEnabled ? "Free follower-count tracking · Identity-level Tracking from $4.99/week" : "Identity-level Tracking from $4.99/week"} />
+      <PricingSection plansSupportingText={bundleEnabled
+        ? freeTrackingEnabled ? "Free follower-count tracking · Pro Membership includes identity-level tracking" : "Pro Membership includes identity-level tracking"
+        : freeTrackingEnabled ? "Free follower-count tracking · Identity-level Tracking from $4.99/week" : "Identity-level Tracking from $4.99/week"} />
 
       <section aria-labelledby="benefits-heading" className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <h2 id="benefits-heading" className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">Built for focused audience research.</h2>

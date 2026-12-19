@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import PricingPage, { metadata } from "@/app/pricing/page";
 import { paidPlans, TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import { pricingFaqItems, pricingFaqStructuredData } from "@/lib/pricing-faq";
+import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/free-export", () => ({ getFreeExportEnabled: vi.fn(async () => true) }));
@@ -16,6 +17,7 @@ vi.mock("@/components/pricing-section", () => ({
 }));
 beforeEach(async () => {
   vi.mocked(headers).mockResolvedValue(new Headers());
+  vi.mocked(isBundleCheckoutEnabled).mockReturnValue(false);
   const original = await vi.importActual<typeof import("@/components/pricing-section")>("@/components/pricing-section");
   renderedPricing = await original.PricingSection({ showAllPlansLink: false });
 });
@@ -25,7 +27,7 @@ vi.mock("@/components/pricing-checkout-button", () => ({
     createElement("button", { "data-checkout-plan": plan, disabled: unavailable }, plan),
 }));
 
-vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false }));
+vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false, isBundleCheckoutEnabled: vi.fn(() => false) }));
 
 describe("independent Export and Tracking pricing page", () => {
   it("publishes the requested self-canonical metadata and both product lines", async () => {
@@ -45,6 +47,26 @@ describe("independent Export and Tracking pricing page", () => {
     }
     expect(html).not.toContain("Automatically checked every week");
     expect(html).not.toContain("provider credits");
+  });
+
+  it("shows one paid membership with both benefits alongside the one-time packs", async () => {
+    vi.mocked(isBundleCheckoutEnabled).mockReturnValue(true);
+    try {
+      const original = await vi.importActual<typeof import("@/components/pricing-section")>("@/components/pricing-section");
+      renderedPricing = await original.PricingSection({ showAllPlansLink: false, includeFreeTracking: true });
+      const html = renderToStaticMarkup(await PricingPage());
+      expect(html).toContain('data-checkout-plan="pro_bundle"');
+      expect(html).toContain('data-checkout-plan="starter"');
+      expect(html).toContain('data-checkout-plan="scale"');
+      expect(html).toContain('data-checkout-plan="scale_pack"');
+      expect(html).not.toMatch(/data-checkout-plan="(tracking_\w+|pro_49)"/);
+      expect(html).toContain("25,000 rows/month");
+      expect(html).toContain("Monitor up to 5,000 followers");
+      expect(html).toContain("20 Export Credits");
+      expect(html).toContain("What does Pro Membership include?");
+    } finally {
+      vi.mocked(isBundleCheckoutEnabled).mockReturnValue(false);
+    }
   });
 
   it("shows the 12-month validity badge on every one-time Export pack card", async () => {

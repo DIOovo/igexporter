@@ -2,8 +2,8 @@ import { ChartLine, Check, DownloadSimple, UsersThree } from "@phosphor-icons/re
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
-import { TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
-import { isWaffoProductConfigured } from "@/lib/waffo/config";
+import { BUNDLE_PRO_PLAN, paidPlans, TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
+import { isBundleCheckoutEnabled, isWaffoProductConfigured } from "@/lib/waffo/config";
 
 interface TrackingPricingSectionProps {
   id?: string;
@@ -19,6 +19,7 @@ export function TrackingPricingSection({
   freeEnabled = true,
 }: TrackingPricingSectionProps) {
   const free = trackingPlans.tracking_free;
+  const bundleEnabled = isBundleCheckoutEnabled();
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="max-w-2xl">
@@ -48,7 +49,14 @@ export function TrackingPricingSection({
             <a href={freeHref} className="focus-ring inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] px-6 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]">{free.cta}</a>
           </article>
         )}
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {bundleEnabled ? (
+          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7">
+            <p className="text-lg font-semibold">Identity-level tracking is included with Pro Membership</p>
+            <a href={`/pricing#export-pack-${BUNDLE_PRO_PLAN}`} className="focus-ring mt-3 inline-flex font-semibold text-[var(--accent)]">
+              View Pro Membership — {paidPlans[BUNDLE_PRO_PLAN].priceLabel}
+            </a>
+          </div>
+        ) : <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {TRACKING_PAID_PLAN_KEYS.map((key) => {
             const plan = trackingPlans[key];
             const configured = isWaffoProductConfigured(key);
@@ -69,7 +77,7 @@ export function TrackingPricingSection({
               </article>
             );
           })}
-        </div>
+        </div>}
       </div>
       <p className="mt-6 text-sm leading-6 text-[var(--muted)]">
         Tracking Credits are occupied by the combined current follower count of your actively monitored profiles (10 followers per Credit) and released when you stop tracking a profile. They are not spent per snapshot. Manual identity-level refreshes are available at least 24 hours apart.

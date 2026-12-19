@@ -8,6 +8,7 @@ import { oneTimeGrantPeriod } from "@/lib/billing/one-time-expiry";
 import { createEmailIdentityHmac } from "@/lib/billing/customer-identity";
 import type { CheckoutReference } from "@/lib/billing/types";
 import {
+  BUNDLE_PRO_PLAN,
   isProPlan,
   paidPlans,
   trackingPlans,
@@ -97,6 +98,10 @@ async function trustedCheckout(
   //   throw new Error("Verified Waffo amount does not match the catalog.");
   // }
   const amount = Number(event.data.amount);
+  if (plan === BUNDLE_PRO_PLAN && event.eventType === WebhookEventType.SubscriptionActivated
+    && (amount !== paidPlans[plan].price || (event.data.paymentStatus && event.data.paymentStatus !== "succeeded"))) {
+    throw new Error("Verified membership payment does not match the catalog.");
+  }
 
   const allowTestAmount =
     process.env.WAFFO_ALLOW_TEST_AMOUNT === "true";
@@ -295,6 +300,10 @@ export async function fulfillVerifiedWaffoEvent(
   }
   const purchase = recognizedPurchase?.productLine === "export" ? recognizedPurchase : null;
   if (planChangeEvent && !purchase) throw new Error("Verified plan change target product is unrecognized.");
+  if (existingSubscription && purchase
+    && (existingSubscription.productKey === BUNDLE_PRO_PLAN) !== (purchase.plan === BUNDLE_PRO_PLAN)) {
+    throw new Error("Verified membership cannot replace another subscription product.");
+  }
   if (initialEvent && !purchase) return { result: "ignored", plan: null };
   const metadata = event.data.orderMetadata;
   const changeRefId = planChangeEvent ? required(metadata?.checkoutRef, "plan-change reference") : null;
@@ -344,7 +353,30 @@ export async function fulfillVerifiedWaffoEvent(
     }) : existingSubscription!.orderId;
     let result: WaffoFulfillmentResult = "recorded";
 
-    if (event.eventType === WebhookEventType.OrderCompleted) {
+    if (effectivePlan === BUNDLE_PRO_PLAN && event.eventType === WebhookEventType.OrderCompleted) {
+      throw new Error("Membership requires a subscription activation.");
+    } else if (effectivePlan === BUNDLE_PRO_PLAN && !planChangeEvent
+      && event.eventType !== WebhookEventType.SubscriptionPaymentSucceeded
+      && event.eventType !== WebhookEventType.RefundSucceeded && event.eventType !== WebhookEventType.RefundFailed) {
+      const activating = event.eventType === WebhookEventType.SubscriptionActivated;
+      const grantExport = activating || event.eventType === WebhookEventType.SubscriptionRenewed
+        || event.eventType === WebhookEventType.SubscriptionRecovered;
+      if (grantExport && event.data.orderStatus !== "active") {
+        throw new Error("Verified membership subscription is not active.");
+      }
+      const billingPeriod = grantExport ? period(event) : null;
+      const granted = await store.syncBundleSubscription({
+        providerSubscriptionId: event.data.orderId,
+        subjectId,
+        status: grantExport ? "active" : subscriptionStatus(event.eventType, event.data.orderStatus),
+        periodStart: billingPeriod?.start ?? null,
+        periodEnd: billingPeriod?.end ?? null,
+        eventAt: event.timestamp,
+        grantExport,
+      });
+      if (activating) await store.markCheckoutStatus(checkout!.id, "completed");
+      result = grantExport ? (granted ? "granted" : "existing") : "synchronized";
+    } else if (event.eventType === WebhookEventType.OrderCompleted) {
       if (purchase?.billing !== "one_time" || event.data.orderStatus !== "completed" || event.data.paymentStatus !== "succeeded") {
         throw new Error("Verified Waffo order is not a completed one-time payment.");
       }

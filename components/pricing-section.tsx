@@ -5,7 +5,8 @@ import Link from "next/link";
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
-import { paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
+import { BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, ONE_TIME_EXPORT_PLAN_KEYS, paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
+import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 import { getFreeExportEnabled } from "@/lib/free-export";
 
 interface PricingSectionProps {
@@ -17,6 +18,7 @@ interface PricingSectionProps {
   proAction?: ReactNode;
   showAllPlansLink?: boolean;
   plansSupportingText?: string;
+  includeFreeTracking?: boolean;
 }
 
 export async function PricingSection({
@@ -28,8 +30,11 @@ export async function PricingSection({
   proAction,
   showAllPlansLink = true,
   plansSupportingText,
+  includeFreeTracking = false,
 }: PricingSectionProps = {}) {
   const freeExportEnabled = await getFreeExportEnabled();
+  const bundleEnabled = isBundleCheckoutEnabled();
+  const planKeys = bundleEnabled ? [...ONE_TIME_EXPORT_PLAN_KEYS, BUNDLE_PRO_PLAN] : PUBLIC_PAID_PLAN_KEYS;
   return (
     <section
       id="pricing"
@@ -38,41 +43,53 @@ export async function PricingSection({
     >
       <div className="max-w-2xl">
         <h2 id="pricing-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Simple pricing for every export
+          {bundleEnabled ? "Export and track with one Pro membership" : "Simple pricing for every export"}
         </h2>
         <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">
-          {freeExportEnabled ? "Start free, then choose a one-time export pack or a monthly plan for recurring audience research." : "Choose a one-time export pack or a monthly plan for recurring audience research."}
+          {bundleEnabled
+            ? "Buy a one-time export pack or get monthly exports and identity-level follower tracking in one subscription."
+            : freeExportEnabled ? "Start free, then choose a one-time export pack or a monthly plan for recurring audience research." : "Choose a one-time export pack or a monthly plan for recurring audience research."}
         </p>
       </div>
 
       <div className="mt-10 flex flex-col gap-5">
-        {freeExportEnabled && <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        {(freeExportEnabled || includeFreeTracking) && <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="shrink-0 lg:w-44">
             <p className="text-sm font-semibold text-[var(--muted)]">Free</p>
             <p className="mt-2 text-4xl font-semibold tracking-tight">$0</p>
             <p className="mt-2 text-sm font-medium text-[var(--muted)]">No payment required</p>
           </div>
           <div className="min-w-0 flex-1 lg:border-l lg:border-[var(--line)] lg:pl-8">
-            <p className="flex items-start gap-2 font-semibold">
-              <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-              20 Export Credits — Export up to 200 rows
-            </p>
-            <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-              Start with 20 free Export Credits (200 follower or following rows). Export public Instagram data to CSV. No payment required. Runs in a mobile browser, so no extension or desktop app is required.
-            </p>
-            {freeFeatures}
+            {freeExportEnabled && (
+              <>
+                <p className="flex items-start gap-2 font-semibold">
+                  <Rows aria-hidden size={20} weight="duotone" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                  20 Export Credits — Export up to 200 rows
+                </p>
+                <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+                  Start with 20 free Export Credits (200 follower or following rows). Export public Instagram data to CSV. No payment required. Runs in a mobile browser, so no extension or desktop app is required.
+                </p>
+                {freeFeatures}
+              </>
+            )}
+            {includeFreeTracking && (
+              <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+                View follower-count history for one public profile with the{" "}
+                <Link href="/follower-tracker#follower-tracker-handle" className="font-semibold text-[var(--accent)]">Follower Tracker</Link>.
+              </p>
+            )}
           </div>
-          <a
+          {freeExportEnabled && <a
             href={freeHref}
             className="focus-ring inline-flex h-12 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-[var(--line)] bg-[var(--surface)] px-6 font-semibold transition hover:border-[var(--accent)] active:scale-[0.98]"
           >
             {freeLabel}
-          </a>
+          </a>}
         </article>}
 
         {oneTimePaymentNote}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {PUBLIC_PAID_PLAN_KEYS.map((planKey) => {
+          {planKeys.map((planKey) => {
             const plan = paidPlans[planKey];
             return (
               <article
@@ -108,12 +125,17 @@ export async function PricingSection({
                   </p>
                 )}
                 <p className="mt-4 flex-1 text-sm leading-6 text-[var(--muted)]">{plan.description}</p>
-                {plan.key === "pro_49" && proFeatures}
-                {plan.key === "pro_49" && (
+                {plan.key === BUNDLE_PRO_PLAN && (
+                  <p className="mt-4 text-sm font-semibold">
+                    Monitor up to {BUNDLE_TRACKING_CAPACITY.toLocaleString("en-US")} followers across active profiles
+                  </p>
+                )}
+                {plan.billing === "monthly" && proFeatures}
+                {plan.billing === "monthly" && (
                   <div className="mt-5 border-t border-[var(--line)] pt-4 text-sm leading-6 text-[var(--muted)]">
-                    <p>
-                      Existing Pro subscribers will keep their current plan unless they choose to
-                      upgrade. You can upgrade to the new Pro plan at any time.
+                    <p>{plan.key === BUNDLE_PRO_PLAN
+                      ? "Existing subscribers keep their current plan. To switch, finish your current subscription or contact support."
+                      : "Existing Pro subscribers will keep their current plan unless they choose to upgrade. You can upgrade to the new Pro plan at any time."}
                     </p>
                     <p className="mt-2">Questions? Contact support@igfollowerexporter.com.</p>
                   </div>

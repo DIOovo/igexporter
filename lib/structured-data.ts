@@ -31,9 +31,9 @@ export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value).replaceAll("<", "\\u003c");
 }
 
-export function getHomepageStructuredData(enabled: boolean) {
+export function getHomepageStructuredData(enabled: boolean, bundleEnabled = false) {
   return { ...homepageStructuredData, "@graph": homepageStructuredData["@graph"].map((entry) =>
-    entry["@type"] === "FAQPage" ? { ...entry, mainEntity: getExportFaqItems(enabled).map((faq) => ({
+    entry["@type"] === "FAQPage" ? { ...entry, mainEntity: getExportFaqItems(enabled, bundleEnabled).map((faq) => ({
       "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer },
     })) } : entry) };
 }

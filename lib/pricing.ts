@@ -1,7 +1,10 @@
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
 
-export const PAID_PLAN_KEYS = ["starter", "scale", "scale_pack", "subscription", "pro_49"] as const;
-export const PUBLIC_PAID_PLAN_KEYS = ["starter", "scale", "scale_pack", "pro_49"] as const;
+export const BUNDLE_PRO_PLAN = "pro_bundle" as const;
+export const PAID_PLAN_KEYS = ["starter", "scale", "scale_pack", "subscription", "pro_49", BUNDLE_PRO_PLAN] as const;
+export const BUNDLE_TRACKING_CAPACITY = 5_000;
+export const ONE_TIME_EXPORT_PLAN_KEYS = ["starter", "scale", "scale_pack"] as const;
+export const PUBLIC_PAID_PLAN_KEYS = [...ONE_TIME_EXPORT_PLAN_KEYS, "pro_49"] as const;
 
 export type PaidPlan = (typeof PAID_PLAN_KEYS)[number];
 
@@ -82,6 +85,18 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     description:
       `2,500 Export Credits per month (up to 25,000 Instagram follower records). Unused Export Credits do not roll over. Completed CSV files stay available for download for ${EXPORT_JOB_DOWNLOAD_HOURS} hours.`,
     cta: "Subscribe",
+    recommended: false,
+  },
+  [BUNDLE_PRO_PLAN]: {
+    key: BUNDLE_PRO_PLAN,
+    name: "Pro Membership",
+    price: 49,
+    priceLabel: "$49/month",
+    billing: "monthly",
+    allowanceLabel: "2,500 Export Credits — Export up to 25,000 rows/month",
+    rows: 25_000,
+    description: "Export follower and following lists, compare follower identities over time, and download available unfollower results as CSV. Unused Export Credits do not roll over.",
+    cta: "Subscribe to Pro",
     recommended: false,
   },
 };
@@ -188,10 +203,11 @@ export function isPurchasablePlan(value: unknown): value is PurchasablePlan {
   return isPaidPlan(value) || isTrackingPaidPlan(value);
 }
 
-export type ProPlan = "subscription" | "pro_49";
+export const PRO_PLAN_KEYS = ["subscription", "pro_49", BUNDLE_PRO_PLAN] as const;
+export type ProPlan = (typeof PRO_PLAN_KEYS)[number];
 
 export function isProPlan(plan: unknown): plan is ProPlan {
-  return plan === "subscription" || plan === "pro_49";
+  return typeof plan === "string" && PRO_PLAN_KEYS.includes(plan as ProPlan);
 }
 
 export function isPaidPlan(value: unknown): value is PaidPlan {

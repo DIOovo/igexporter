@@ -11,7 +11,7 @@ import { trackingPlans, TRACKING_PAID_PLAN_KEYS } from "@/lib/pricing";
 vi.mock("@/components/pricing-checkout-button", () => ({
   PricingCheckoutButton: ({ plan }: { plan: string }) => createElement("button", null, plan),
 }));
-vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false }));
+vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false, isBundleCheckoutEnabled: () => false }));
 
 beforeEach(() => { vi.clearAllMocks(); });
 
