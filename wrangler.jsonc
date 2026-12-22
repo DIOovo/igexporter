@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "igexporter",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-22",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "igfollowerexporter.com/*", "zone_name": "igfollowerexporter.com" }
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": { "invocation_logs": false }
+  },
+  "vars": {
+    "IGEXPORTER_CLOUDFLARE": "1",
+    "SITE_URL": "https://igfollowerexporter.com"
+  },
+  "env": {
+    "preview": {
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
+      "vars": {
+        "IGEXPORTER_CLOUDFLARE": "1",
+        "SITE_URL": "https://igfollowerexporter.com"
+      }
+    }
+  }
+}

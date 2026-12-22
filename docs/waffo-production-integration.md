@@ -45,7 +45,7 @@ Tracking checkout buttons remain unavailable until the four corresponding real P
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `WAFFO_MERCHANT_ID`, `WAFFO_STORE_ID`, and `WAFFO_PRIVATE_KEY` are server-only. The Supabase service-role key bypasses Row Level Security and must never be exposed in a `NEXT_PUBLIC_` variable, client component, browser storage, response, analytics event, or log. No `DATABASE_URL` is required by this implementation.
 
-Any Waffo, Supabase, `SITE_URL`, or public Turnstile environment change requires a Vercel redeploy. Public `NEXT_PUBLIC_*` values are fixed at build time.
+Set Waffo, Supabase, and Turnstile values in the production Worker. Keep production credentials out of the build environment.
 
 ## Database prerequisite
 
@@ -141,12 +141,12 @@ The existing SocialCrawl cursor, `has_more`, `maxPages`, and request-time-budget
 ## Manual Production readiness checklist
 
 1. Apply and validate `supabase/migrations/001_payment_loop.sql` in the Production Supabase project.
-2. Add all server-only database and Waffo variables to Vercel Production; add the exact Production `SITE_URL`.
+2. Add all server-only database and Waffo variables to the production Worker; add the exact Production `SITE_URL`.
 3. Confirm Merchant ID is `MER_...`, Store ID is `STO_...`, and every identifier, credential, and Product ID belongs to Production.
-4. Redeploy Vercel after environment changes.
+4. Verify the production Worker has the updated runtime settings.
 5. Configure the exact Production webhook URL, Production environment, Raw payload mode, and event list above in Waffo Dashboard.
 6. Verify the public origin cannot bypass Cloudflare protections and `/api/*` is never cached.
 7. Complete TEST-mode checkout, webhook replay, subscription lifecycle, refund-event, usage, and failure-path checks first.
 8. Perform a real Production payment only as a separately authorized launch test; this repository task does not create an order or charge a card.
 
-Production is blocked until the migration, Vercel environment, Waffo Dashboard destination, and controlled end-to-end launch test are completed manually.
+Production is blocked until the migration, Worker environment, Waffo Dashboard destination, and controlled end-to-end launch test are completed manually.

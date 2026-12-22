@@ -6,7 +6,7 @@ import type { InternalExportJob } from "@/lib/export-jobs/types";
 import type { VerifiedWaffoEvent } from "@/lib/waffo/webhook";
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 const purchase = { type: "order.completed", mode: "prod", orderId: "order1", subject: "private-billing-id", plan: "starter", amount: "19.00", total: "20.90", currency: "USD", paymentStatus: "succeeded", visitor: "visitor_1" };
-function enable() { vi.stubEnv("PVUV_SITE", "u5rUJwf8"); vi.stubEnv("PVUV_INGEST_TOKEN", "ingest-test"); vi.stubEnv("VERCEL_ENV", "production"); }
+function enable() { vi.stubEnv("PVUV_SITE", "u5rUJwf8"); vi.stubEnv("PVUV_INGEST_TOKEN", "ingest-test"); vi.stubEnv("IGEXPORTER_CLOUDFLARE", "1"); }
 function capture() {
   const events: Array<Record<string, unknown>> = [];
   vi.stubGlobal("fetch", vi.fn(async (_url, init) => { events.push(...JSON.parse(String(init?.body)).events); return Response.json({ accepted: 1, rejected: [] }); }));

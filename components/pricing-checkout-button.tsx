@@ -2,12 +2,12 @@
 import { exportFunnel } from "@/lib/export-funnel";
 
 import { ArrowRight, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
-import { track } from "@vercel/analytics";
 import { useRef, useState } from "react";
 
 import type { PurchasablePlan } from "@/lib/pricing";
 import { useFreeExportEnabled } from "@/components/free-export-provider";
 import { trackFreeExportExperiment } from "@/lib/free-export-analytics";
+import { trackPvuv } from "@/lib/pvuv/client";
 
 interface PricingCheckoutButtonProps {
   plan: PurchasablePlan;
@@ -24,17 +24,6 @@ const checkoutErrorMessages: Record<string, string> = {
   MEMBERSHIP_CHECKOUT_PENDING: "A subscription checkout is already open. Complete it or try again after it expires.",
   CHECKOUT_CREATION_FAILED: "Checkout could not be created. Please try again.",
 };
-
-function trackPricingEvent(
-  name: "pricing_plan_click" | "checkout_created" | "checkout_creation_failed",
-  plan: PurchasablePlan,
-) {
-  try {
-    track(name, { plan });
-  } catch {
-    // Payment must never depend on analytics.
-  }
-}
 
 export function PricingCheckoutButton({
   plan,
@@ -54,7 +43,6 @@ export function PricingCheckoutButton({
     requestInFlightRef.current = true;
     setLoading(true);
     setErrorMessage(null);
-    trackPricingEvent("pricing_plan_click", plan);
     trackFreeExportExperiment("pricing_plan_click", freeExportEnabled, plan);
 
     try {
@@ -81,14 +69,13 @@ export function PricingCheckoutButton({
         throw new Error(checkoutErrorMessages.CHECKOUT_CREATION_FAILED);
       }
 
-      trackPricingEvent("checkout_created", plan);
       window.location.assign(checkoutUrl.toString());
       exportFunnel("checkout_opened");
     } catch (error) {
       setErrorMessage(error instanceof Error
         ? error.message
         : checkoutErrorMessages.CHECKOUT_CREATION_FAILED);
-      trackPricingEvent("checkout_creation_failed", plan);
+      trackPvuv("checkout_creation_failed", { plan });
       requestInFlightRef.current = false;
       setLoading(false);
     }

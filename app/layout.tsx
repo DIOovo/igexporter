@@ -1,7 +1,6 @@
 import { PvuvAnalytics } from "@/components/pvuv-analytics";
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
 import { GeistSans } from "geist/font/sans";
 import { connection } from "next/server";
 import { getFreeExportEnabled } from "@/lib/free-export";
@@ -70,10 +69,7 @@ export default async function RootLayout({
       <body>
         <FreeExportProvider enabled={enabled}>{children}</FreeExportProvider>
 
-        <PvuvAnalytics release={process.env.VERCEL_GIT_COMMIT_SHA} />
-
-        {/* Vercel Analytics */}
-        <Analytics />
+        <PvuvAnalytics release={process.env.IGEXPORTER_BUILD_REVISION || process.env.IGEXPORTER_RELEASE} />
 
         {/* Self-hosted Plausible Analytics */}
         <Script

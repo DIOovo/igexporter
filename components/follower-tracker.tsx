@@ -12,7 +12,6 @@ import {
   UserCircle,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
@@ -29,6 +28,7 @@ import type {
 } from "@/lib/follower-tracker/types";
 import { InvalidInstagramHandleError, normalizeInstagramHandle } from "@/lib/instagram/normalize-handle";
 import { trackingPlans } from "@/lib/pricing";
+import { trackPvuv } from "@/lib/pvuv/client";
 
 type Phase = "idle" | "loading" | "ready" | "error";
 
@@ -44,13 +44,9 @@ type TrackerEvent = "follower_tracker_search" | "follower_tracker_snapshot_creat
 
 function trackTrackerEvent(
   name: TrackerEvent,
-  properties?: Record<string, string | number | boolean | null>,
+  properties?: Record<string, string | number | boolean>,
 ) {
-  try {
-    track(name, properties);
-  } catch {
-    // Analytics must never interrupt tracking or exports.
-  }
+  trackPvuv(name, properties);
 }
 
 function planLabel(isPro: boolean): "pro" | "free" {
@@ -382,6 +378,8 @@ export function FollowerTracker({ bundleEnabled = false }: { bundleEnabled?: boo
       plan: planLabel(result.isPro),
       snapshot_count: result.snapshots.length,
     });
+    // This endpoint returns a CSV attachment and requires a browser navigation.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/api/follower-tracker/export?handle=${encodeURIComponent(result.handle)}`);
   }
 

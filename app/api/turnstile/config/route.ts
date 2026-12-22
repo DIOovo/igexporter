@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 function runtimeEnvironmentValue(name: string): string | undefined {
   // Dynamic lookup is intentional: NEXT_PUBLIC values referenced statically in
   // client code are frozen during next build, while this route must read the
-  // environment attached to the running Vercel function.
+  // environment attached to the server handling this request.
   return process.env[name];
 }
 

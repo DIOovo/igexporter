@@ -4,7 +4,7 @@ Production site: `u5rUJwf8` / igfollowerexporter.com. Three independent configur
 
 - The public `f.js` browser script is installed once in the root layout. It records visits, sources, browser/device, page behavior and custom UI events. It contains no token.
 - The local `pvuv_igexporter` MCP connection lets the AI read this site's reports and maintain funnels. Its token is never bundled or committed.
-- Production Vercel variables `PVUV_SITE` and `PVUV_INGEST_TOKEN` let the backend report results. This is a separate ingest-only credential; the AI token is not used by the application.
+- Production Worker variables `PVUV_SITE` and `PVUV_INGEST_TOKEN` let the backend report results. This is a separate ingest-only credential; the AI token is not used by the application.
 
 ## Events and identity
 

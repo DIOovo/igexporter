@@ -6,7 +6,7 @@ function parseSiteUrl(value: string | undefined): URL {
   const url = new URL(candidate);
 
   if (
-    process.env.VERCEL_ENV === "production"
+    process.env.IGEXPORTER_CLOUDFLARE === "1"
     && (!configuredValue || url.hostname.endsWith(".example") || url.hostname === "your-domain.com")
   ) {
     throw new Error("SITE_URL must be set to the production origin before deployment.");

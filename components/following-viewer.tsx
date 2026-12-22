@@ -3,7 +3,6 @@
 import { useFreeExportEnabled } from "@/components/free-export-provider";
 
 import { ArrowRight, CheckCircle, DownloadSimple, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
-import { track } from "@vercel/analytics";
 import { trackPvuv, refreshAnalyticsIdentity } from "@/lib/pvuv/client";
 import Image from "next/image";
 import Link from "next/link";
@@ -29,7 +28,6 @@ const verificationCopy = {
 
 function event(name: string, properties?: Record<string, string | number | boolean>) {
   if (name !== "following_viewer_csv_download") trackPvuv(name, properties);
-  try { track(name, properties); } catch { /* Analytics never blocks the tool. */ }
 }
 
 function errorMessage(code?: string) {

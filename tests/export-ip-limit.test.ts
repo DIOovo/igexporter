@@ -19,21 +19,20 @@ describe("privacy-preserving export IP limit helpers", () => {
     expect(normalizeClientIp("not-an-ip")).toBeNull();
   });
 
-  it("uses Vercel's forwarded IP and ignores arbitrary client headers", () => {
-    const trusted = new Request("https://example.com", {
+  it("trusts only the Cloudflare connection IP on Workers", () => {
+    const env: NodeJS.ProcessEnv = { NODE_ENV: "production", IGEXPORTER_CLOUDFLARE: "1" };
+    const request = (cloudflareIp?: string) => new Request("https://example.com", {
       headers: {
-        "x-vercel-forwarded-for": "2001:0db8:0:0:0:0:0:1",
-        "x-client-ip": "198.51.100.10",
+        "x-vercel-forwarded-for": "203.0.113.1",
+        "x-forwarded-for": "203.0.113.2",
+        ...(cloudflareIp ? { "cf-connecting-ip": cloudflareIp } : {}),
       },
     });
-    expect(resolveExportClientIp(trusted, { NODE_ENV: "production", VERCEL: "1" }))
-      .toBe("2001:db8::1");
 
-    const untrusted = new Request("https://example.com", {
-      headers: { "x-client-ip": "198.51.100.10" },
-    });
-    expect(() => resolveExportClientIp(untrusted, { NODE_ENV: "production", VERCEL: "1" }))
+    expect(resolveExportClientIp(request("2001:0db8:0:0:0:0:0:1"), env)).toBe("2001:db8::1");
+    expect(() => resolveExportClientIp(request(), env))
       .toThrow(expect.objectContaining({ code: "IP_RATE_LIMIT_UNAVAILABLE", status: 503 }));
+    expect(() => resolveExportClientIp(request("203.0.113.3, 203.0.113.4"), env)).toThrow();
   });
 
   it("allows forwarded fallbacks only outside production", () => {

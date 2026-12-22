@@ -35,8 +35,8 @@ export default function PrivacyPage() {
           <li>Public profile information and public follower rows returned in response to the request, including only fields present in that response.</li>
           <li>A generated export CSV and its download metadata. Standard export files remain temporary; the Unfollower Tracker separately stores stable public follower identities in long-lived snapshots so complete snapshots can be compared over time.</li>
           <li>A Cloudflare Turnstile token used for server-side bot verification before follower requests.</li>
-          <li>Request, device, network, security, performance, and error information that may be processed by Cloudflare, Vercel, or their infrastructure.</li>
-          <li>Page views and product events processed by Vercel Web Analytics. Product-event properties do not include the submitted username, follower rows, or CSV content.</li>
+          <li>Request, device, network, security, performance, and error information that may be processed by Cloudflare.</li>
+          <li>Page views and product events processed through PVUV, Plausible, and Google Analytics. Product-event properties do not include the submitted username, follower rows, or CSV content.</li>
           <li>For paid checkout, the selected plan, product identifier, amount and currency, checkout status, and transaction or subscription identifiers handled by Waffo Pancake and returned through checkout or signed webhook events.</li>
           <li>For optional billing recovery, Supabase Auth processes the submitted email and a temporary authentication session. Application billing tables store only a keyed, non-reversible email identity HMAC rather than the plaintext payment or recovery email.</li>
           <li>When the weekly Tracking pilot is available, we link verified purchase emails to their Supabase Auth account. If you turn on weekly checks, we store your chosen profile and scheduling preference and use that verified email to deliver change notices.</li>
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-3 pl-5 marker:text-[var(--accent)]">
           <li><strong className="font-semibold text-[var(--text)]">A third-party public data service</strong> receives the normalized username from the server and returns available public Instagram data.</li>
           <li><strong className="font-semibold text-[var(--text)]">Cloudflare Turnstile</strong> processes a verification token and request information to help prevent automated abuse before an export.</li>
-          <li><strong className="font-semibold text-[var(--text)]">Vercel</strong> hosts the application and provides Web Analytics for page views, visitors, and limited product events.</li>
+          <li><strong className="font-semibold text-[var(--text)]">Cloudflare Workers</strong> hosts the application. PVUV, Plausible, and Google Analytics process page views and limited product events.</li>
           <li><strong className="font-semibold text-[var(--text)]">Waffo Pancake</strong> provides payment processing when paid plans are offered. It processes checkout, payment, transaction, and subscription information.</li>
           <li><strong className="font-semibold text-[var(--text)]">Supabase</strong> stores billing ledger records and provides passwordless email verification for optional purchase recovery.</li>
           <li><strong className="font-semibold text-[var(--text)]">Resend</strong> delivers optional weekly Tracking notices using your verified purchase email. The notices include the number of accounts that stopped following, with a link to the result in the tool.</li>
@@ -66,7 +66,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Cookies and local storage">
-        <p>The application does not require a persistent login account or password. It uses an HTTP-only billing identity cookie, the limited 30-minute localStorage profile cache described above, and Vercel Web Analytics for page views and product events. Optional billing recovery temporarily uses Supabase Auth cookies to complete email verification; that Auth session is cleared after the recovery attempt. Cloudflare Turnstile, Vercel, Waffo Pancake, or Supabase may use cookies or similar technologies according to their own services and configuration.</p>
+        <p>The application does not require a persistent login account or password. It uses an HTTP-only billing identity cookie, the limited 30-minute localStorage profile cache described above, and analytics for page views and product events. Optional billing recovery temporarily uses Supabase Auth cookies to complete email verification; that Auth session is cleared after the recovery attempt. Cloudflare, our analytics providers, Waffo Pancake, or Supabase may use cookies or similar technologies according to their own services and configuration.</p>
       </LegalSection>
 
       <LegalSection title="Security">
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="Retention">
         <p>The local profile cache is accepted for up to 30 minutes and is then treated as expired. Standard export CSV files remain temporary, while complete and incomplete Unfollower Tracker snapshots are retained to support later identity-level comparison and data-integrity diagnostics. A Turnstile token is cleared from the interface after use and is not stored in the application database.</p>
-        <p>Retention periods for Vercel operational logs, Vercel Web Analytics data, Cloudflare security data, Waffo Pancake transaction and subscription records, and support communications are controlled by the relevant provider policies and account settings rather than this application repository.</p>
+        <p>Retention periods for Cloudflare operational and security data, analytics data, Waffo Pancake transaction and subscription records, and support communications depend on the relevant provider policies and account settings.</p>
       </LegalSection>
 
       <LegalSection title="Data rights">

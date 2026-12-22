@@ -93,7 +93,7 @@ describe("independent Export and Tracking pricing page", () => {
 
   it.each([
     { cloudflare: "br", vercel: "US", language: "pt-BR", methods: "Pix, boleto ou PicPay" },
-    { cloudflare: null, vercel: "MX", language: "es-419", methods: "Mercado Pago" },
+    { cloudflare: "MX", vercel: "US", language: "es-419", methods: "Mercado Pago" },
     { cloudflare: "CL", vercel: "US", language: "es-419", methods: "Mercado Pago" },
   ])("shows a one-time payment note for $cloudflare / $vercel", async ({ cloudflare, vercel, language, methods }) => {
     const requestHeaders = new Headers({
@@ -115,7 +115,7 @@ describe("independent Export and Tracking pricing page", () => {
     { cloudflare: "AR", vercel: "BR", proxied: true },
     { cloudflare: "DE", vercel: "BR", proxied: true },
     { cloudflare: "PT", vercel: "BR", proxied: true },
-    { cloudflare: null, vercel: "FR", proxied: false },
+    { cloudflare: null, vercel: "BR", proxied: false },
     { cloudflare: null, vercel: "BR", proxied: true },
   ])("uses default pricing copy for $cloudflare / $vercel (proxied: $proxied)", async ({ cloudflare, vercel, proxied }) => {
     const requestHeaders = new Headers({ "accept-language": "pt-BR" });

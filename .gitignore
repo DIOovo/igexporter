@@ -5,6 +5,9 @@
 /.next
 /out
 /.vercel
+/.open-next
+/.wrangler
+.dev.vars*
 
 # production
 /build

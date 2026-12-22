@@ -36,7 +36,7 @@ Use the following stack:
 - Next.js
 - App Router
 - Tailwind CSS
-- Vercel
+- Cloudflare Workers with OpenNext
 - Serverless Functions implemented through server-side Next.js route handlers/API routes
 
 Do not switch frameworks or deployment targets. Do not add a database, authentication, login, or user registration unless explicitly requested in a later phase.
@@ -134,8 +134,8 @@ Stop once the limit is reached even if SocialCrawl still returns `pagination.has
 - A missing, invalid, expired, duplicated, timed-out, or unverifiable token must fail closed and result in zero SocialCrawl Followers requests.
 - `TURNSTILE_SECRET_KEY` is server-only. Only `NEXT_PUBLIC_TURNSTILE_SITE_KEY` may be exposed to the browser.
 - Profile lookup remains available without Turnstile. Export is the higher-cost protected action.
-- Production rate limiting belongs at the Cloudflare edge. Do not use a process-local `Map` as the only Vercel Serverless rate limiter, and do not add Redis or a database without explicit approval.
-- Never cache `/api/instagram/*` responses at Cloudflare, Vercel, or the browser. An export CSV must not be reusable across visitors.
+- Production rate limiting belongs at the Cloudflare edge. Do not use a process-local `Map` as the only rate limiter, and do not add Redis or a database without explicit approval.
+- Never cache `/api/instagram/*` responses at Cloudflare or in the browser. An export CSV must not be reusable across visitors.
 - Analytics is non-critical and must fail open. Never include Instagram handles, follower data, CSV content, SocialCrawl responses, API keys, or Turnstile tokens in analytics events.
 
 ## Change discipline

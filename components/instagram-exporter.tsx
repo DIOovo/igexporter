@@ -16,7 +16,6 @@ import {
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
-import { track } from "@vercel/analytics";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { ExportCredits } from "@/components/export-credits";
@@ -39,11 +38,6 @@ type UsageEvent = "profile_check" | "export_start" | "export_success" | "export_
 
 function trackUsageEvent(name: UsageEvent) {
   exportFunnel(name);
-  try {
-    track(name);
-  } catch {
-    // Analytics must never interrupt profile checks or exports.
-  }
 }
 
 async function readError(response: Response): Promise<{ code?: string; message: string }> {

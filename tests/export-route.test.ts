@@ -84,7 +84,7 @@ function request(): Request {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-vercel-forwarded-for": "203.0.113.42",
+      "x-forwarded-for": "203.0.113.42",
     },
     body: JSON.stringify({ handle: "example.user", turnstileToken: "valid-token" }),
   });

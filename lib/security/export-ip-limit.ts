@@ -37,11 +37,13 @@ export function resolveExportClientIp(
   request: Request,
   environment: NodeJS.ProcessEnv = process.env,
 ): string {
-  const vercelIp = normalizedHeaderIp(request.headers.get("x-vercel-forwarded-for"));
-  if (vercelIp) return vercelIp;
+  if (environment.IGEXPORTER_CLOUDFLARE === "1") {
+    const edgeIp = normalizeClientIp(request.headers.get("cf-connecting-ip") ?? "");
+    if (edgeIp) return edgeIp;
+    throw new AppError("IP_RATE_LIMIT_UNAVAILABLE", 503);
+  }
 
-  const isVercel = environment.VERCEL === "1" || Boolean(environment.VERCEL_ENV);
-  if (isVercel || environment.NODE_ENV === "production") {
+  if (environment.NODE_ENV === "production") {
     throw new AppError("IP_RATE_LIMIT_UNAVAILABLE", 503);
   }
 

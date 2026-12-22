@@ -8,7 +8,9 @@ export function visitorId(request: Request) {
   return validVisitor(request.headers.get("cookie")?.match(/(?:^|;\s*)_pv_id=([^;]+)/)?.[1]);
 }
 export function analyticsEnabled() {
-  return process.env.VERCEL_ENV === "production" && process.env.PVUV_SITE === "u5rUJwf8" && Boolean(process.env.PVUV_INGEST_TOKEN);
+  return process.env.IGEXPORTER_CLOUDFLARE === "1"
+    && process.env.PVUV_SITE === "u5rUJwf8"
+    && Boolean(process.env.PVUV_INGEST_TOKEN);
 }
 export function checkoutAnalytics(request: Request): Record<string, string> {
   const visitor = visitorId(request);

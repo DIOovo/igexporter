@@ -5,6 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
+    "build:cloudflare": "SITE_URL=https://igfollowerexporter.com opennextjs-cloudflare build",
+    "deploy:cloudflare": "wrangler deploy --env='' --autoconfig=false --keep-vars",
+    "preview:cloudflare": "opennextjs-cloudflare preview",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
@@ -14,24 +17,25 @@
     "@phosphor-icons/react": "^2.1.10",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
-    "@vercel/analytics": "^2.0.1",
     "@waffo/pancake-ts": "^0.23.0",
     "geist": "^1.7.2",
-    "next": "^16.3.3",
+    "next": "16.5.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
+    "@opennextjs/cloudflare": "1.21.2",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.4.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "eslint": "^9.39.4",
-    "eslint-config-next": "^16.3.3",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "wrangler": "4.176.0"
   }
 }

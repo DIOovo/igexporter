@@ -1,12 +1,13 @@
 # Production deployment guide
 
+See the [Cloudflare Workers deployment guide](cloudflare-deployment.md) for build and rollback commands.
+
 This guide prepares IG Exporter for the intended request path:
 
 ```text
 Visitor
   -> Cloudflare DNS, WAF, rate limiting, cache rules, and Turnstile
-  -> Vercel
-  -> Next.js Route Handlers
+  -> Cloudflare Workers running Next.js Route Handlers
   -> Supabase (billing truth) and SocialCrawl (follower data)
 ```
 
@@ -15,31 +16,30 @@ No dashboard, DNS, indexing, or production deployment action is completed by rep
 ## 1. Production prerequisites
 
 - A GitHub repository containing this project.
-- A Vercel account and project.
+- A Cloudflare account and Worker.
 - A production domain managed in Cloudflare.
 - A Cloudflare Turnstile widget for the production hostname.
 - A SocialCrawl key with a known credit budget.
 - A Supabase project for durable payment events, orders, entitlements, subscriptions, and usage.
-- A chosen finite `INSTAGRAM_EXPORT_MAX_PAGES` value based on budget and Vercel duration limits.
-- A Vercel plan decision. Vercel Web Analytics custom events currently require Pro or Enterprise.
+- A chosen finite `INSTAGRAM_EXPORT_MAX_PAGES` value based on the upstream budget and Worker limits.
 
-Do not copy `.env.local` into Git. Configure secrets in Vercel Project Settings and keep separate Turnstile widgets for local, preview, and production environments.
+Do not copy `.env.local` into Git. Configure secrets in Worker Variables and Secrets and keep separate Turnstile widgets for local, preview, and production environments.
 
 ## 2. Required environment variables
 
-Configure these variables in Vercel for Production. Configure Preview values separately when preview deployments need working exports.
+Configure these variables in Cloudflare for production. Configure Preview values separately when preview deployments need working exports.
 
 | Variable | Exposure | Purpose |
 | --- | --- | --- |
 | `SOCIALCRAWL_API_KEY` | Server only | Authenticates SocialCrawl requests |
 | `INSTAGRAM_EXPORT_MAX_PAGES` | Server only | Finite followers page cap per export |
 | `SITE_URL` | Server/build | Exact HTTPS production origin used by canonical, Open Graph, schema, sitemap, and robots |
-| `NEXT_PUBLIC_TURNSTILE_ENVIRONMENT` | Public/build | Explicit `test` or `prod` Turnstile credential selection |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY_TEST` | Public/build | TEST widget Site Key used when the selector is `test` |
+| `NEXT_PUBLIC_TURNSTILE_ENVIRONMENT` | Public/runtime | Explicit `test` or `prod` Turnstile credential selection |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY_TEST` | Public/runtime | TEST widget Site Key used when the selector is `test` |
 | `TURNSTILE_SECRET_KEY_TEST` | Server only | TEST Siteverify Secret Key |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY_PROD` | Public/build | Production widget Site Key used when the selector is `prod` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY_PROD` | Public/runtime | Production widget Site Key used when the selector is `prod` |
 | `TURNSTILE_SECRET_KEY_PROD` | Server only | Production Siteverify Secret Key |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public/build | Legacy single-widget compatibility only |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Public/runtime | Legacy single-widget compatibility only |
 | `TURNSTILE_SECRET_KEY` | Server only | Legacy single-widget compatibility only |
 | `SUPABASE_URL` | Server only | Supabase project that contains the billing migration |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Administrative server credential used by billing Route Handlers and webhook fulfillment |
@@ -58,7 +58,7 @@ Configure these variables in Vercel for Production. Configure Preview values sep
 | `WAFFO_PRODUCT_ID_TRACKING_PLUS` | Server only | Tracking Plus ($49/month, 10,000 monitored followers) Product ID; checkout remains disabled while empty |
 | `WAFFO_PRODUCT_ID_TRACKING_YEARLY` | Server only | Tracking Yearly ($290/year, 5,000 monitored followers) Product ID; checkout remains disabled while empty |
 
-Vercel Web Analytics does not require an additional environment variable for the standard Vercel integration. The selected `NEXT_PUBLIC_TURNSTILE_*` values are embedded at build time, so redeploy after changing the selector or Site Key.
+The Turnstile configuration route reads public widget values from the running Worker. Store the corresponding Siteverify secret in the production Worker.
 
 Production `SITE_URL` must look like `https://example.com`, with the final canonical hostname. Production builds fail when it is missing or still uses a placeholder hostname.
 
@@ -71,7 +71,7 @@ Keep environment sets isolated:
 - **Preview / TEST:** `WAFFO_ENVIRONMENT=test`, TEST Merchant ID, TEST Store ID, TEST private key, TEST Product IDs, `NEXT_PUBLIC_TURNSTILE_ENVIRONMENT=test`, the TEST Turnstile key pair, a TEST/preview `SITE_URL`, and preferably a non-production Supabase project with migration `001_payment_loop.sql` applied.
 - **Production:** `WAFFO_ENVIRONMENT=prod`, Production Merchant ID, Production Store ID, Production private key, Production Product IDs, `NEXT_PUBLIC_TURNSTILE_ENVIRONMENT=prod`, the Production Turnstile key pair, `SITE_URL=https://igfollowerexporter.com`, and the production Supabase project with the same migration applied.
 
-Never mix TEST and Production Waffo credentials or Product IDs. Any environment-variable change requires a new Vercel deployment; `NEXT_PUBLIC_*` values are compiled into the browser bundle at build time.
+Never mix TEST and Production Waffo credentials or Product IDs. Apply runtime settings in the matching Worker environment. Keep production service credentials out of the build environment.
 
 ## 3. Supabase durable billing database
 
@@ -90,7 +90,7 @@ Safety rules:
 1. Confirm the selected Supabase project and environment before applying SQL.
 2. Back up production data according to the project's retention policy.
 3. Apply the migration as an additive migration. Do not run `supabase db reset`, drop billing tables, or reset a shared/production project.
-4. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLISHABLE_KEY`, and `BILLING_IDENTITY_HMAC_SECRET` in the matching Vercel environment only after all migrations succeed.
+4. Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLISHABLE_KEY`, and `BILLING_IDENTITY_HMAC_SECRET` in the matching Worker environment only after all migrations succeed.
 5. Keep the service-role key server-only. The browser must never query or mutate these billing tables directly.
 6. In Supabase Auth URL Configuration, allow the exact production callback `https://DOMAIN/api/billing/recovery/callback`; do not add wildcard production redirects.
 
@@ -128,49 +128,23 @@ order by proname;
 
 Do not paste service-role keys or Waffo credentials into the SQL Editor.
 
-## 4. Vercel setup
+## 4. Cloudflare Workers setup
 
-1. Push the repository to a private or public GitHub repository. Confirm `.env.local` is absent from the repository and commit history.
-2. In Vercel, select **Add New Project**, import the GitHub repository, and choose the intended team.
-3. Confirm Vercel detects **Next.js**. Do not change the framework or output directory.
-4. Keep the install command as `npm install` and the build command as `npm run build` unless the project settings already use equivalent defaults.
-5. Apply and validate `supabase/migrations/001_payment_loop.sql` in the Supabase project for this environment.
-6. Add every environment variable from section 2 before the first production build. Never paste a server secret into a `NEXT_PUBLIC_` variable.
-7. In the Vercel project, enable Web Analytics. Confirm the selected plan supports custom events if `profile_check` and export events are required in the dashboard.
-8. Create a production deployment and inspect build logs for configuration errors. Do not expose environment values in logs.
-9. Add the final domain under **Project Settings -> Domains**. If Cloudflare remains the authoritative DNS provider, add the exact DNS records requested by Vercel in Cloudflare rather than using Vercel DNS commands.
-10. Confirm Vercel provisions a valid TLS certificate and the production deployment responds only over HTTPS.
-11. Decide how the public `*.vercel.app` deployment URL is protected. Cloudflare WAF rules apply only to traffic passing through the Cloudflare hostname. Use an available Vercel Firewall or Deployment Protection control, or another verified origin-access policy, so attackers cannot bypass Cloudflare rate limits through the Vercel URL.
-
-After deployment, check:
-
-```text
-https://DOMAIN/
-https://DOMAIN/robots.txt
-https://DOMAIN/sitemap.xml
-```
-
-Inspect the rendered HTML and confirm canonical, `og:url`, WebApplication URL, FAQPage data, sitemap URLs, and robots sitemap all use the same production origin.
+Connect the GitHub repository to the Worker and use the build and deploy commands from the [Cloudflare Workers deployment guide](cloudflare-deployment.md). Verify the homepage, robots.txt, sitemap.xml and rendered canonical metadata at the production URL after deployment.
 
 ## 5. Cloudflare DNS and proxy
 
-1. Add the production domain to Cloudflare and complete zone activation.
-2. Add the domain to the Vercel project before creating DNS records.
-3. Use the DNS targets shown by Vercel for the apex and selected `www` hostname. Do not guess targets because Vercel can provide project-specific records.
-4. Enable the Cloudflare proxy for the public production hostname after Vercel verifies the domain.
-5. Use Full (strict) SSL/TLS after both Cloudflare and Vercel certificates are valid.
-6. Select one canonical hostname. Redirect the alternate hostname to it and set `SITE_URL` to the canonical HTTPS origin.
-7. Verify the Vercel origin cannot be used as an unprotected alternative to the Cloudflare hostname.
+Use the `igfollowerexporter.com/*` Worker route and the proxied, originless apex record. Keep the existing email records. Production disables alternate `workers.dev` and preview URLs. See the [Cloudflare Workers deployment guide](cloudflare-deployment.md) for the current routing configuration.
 
 ## 6. Cloudflare Turnstile
 
 1. In Cloudflare, create a Turnstile widget named for the production export flow.
 2. Restrict allowed hostnames to the production hostname. Use a separate widget for localhost or preview testing.
 3. Choose the managed widget mode unless product testing demonstrates a reason to use another mode.
-4. Copy the Site Key to `NEXT_PUBLIC_TURNSTILE_SITE_KEY_PROD` in Vercel Production.
-5. Copy the Secret Key to `TURNSTILE_SECRET_KEY_PROD` in Vercel Production. It must never appear in client code or a public environment variable.
+4. Copy the Site Key to `NEXT_PUBLIC_TURNSTILE_SITE_KEY_PROD` in the production Worker.
+5. Copy the Secret Key to `TURNSTILE_SECRET_KEY_PROD` in the production Worker. It must never appear in client code or a public environment variable.
 6. Set `NEXT_PUBLIC_TURNSTILE_ENVIRONMENT=prod`. Keep Preview/TEST on `test` with the separate `_TEST` key pair.
-7. Redeploy because the selector and public Site Key are embedded during the build.
+7. Verify `/api/turnstile/config` returns the production Site Key.
 8. Complete a Profile check and confirm the widget appears only after a public profile is ready.
 9. Confirm Start Export remains disabled until verification succeeds.
 10. Submit an invalid or expired token against the application Route and confirm the response fails without a SocialCrawl Followers request.
@@ -178,7 +152,7 @@ Inspect the rendered HTML and confirm canonical, `og:url`, WebApplication URL, F
 
 The application validates the token action as `instagram_export`. Tokens are single-use and expire after five minutes. The client clears tokens after use, errors, expiration, timeout, and handle changes.
 
-The server currently omits optional `remoteip` from Siteverify because the complete Cloudflare to Vercel trust chain has not been verified in production. If it is later added, first confirm that only Cloudflare can reach the relevant origin and that `CF-Connecting-IP` cannot be spoofed through an alternate origin URL.
+The server omits the optional `remoteip` argument from Siteverify.
 
 ## 7. Cloudflare WAF and rate limiting
 
@@ -234,33 +208,17 @@ When URI Path starts with /api/
 Then Cache eligibility = Bypass cache
 ```
 
-Place this rule before any broad Cache Everything rule. Never override origin `no-store` headers for API responses. Both application Routes already return `Cache-Control`, `CDN-Cache-Control`, and `Vercel-CDN-Cache-Control` values that prohibit storage, but the explicit Cloudflare bypass rule is required as defense in depth.
+Place this rule before any broad Cache Everything rule. Never override origin `no-store` headers for API responses. Protected routes return `Cache-Control`, `CDN-Cache-Control`, and `Cloudflare-CDN-Cache-Control` values that prohibit storage, but the explicit Cloudflare bypass rule is required as defense in depth.
 
 Verify both endpoints return a dynamic or bypass cache status. Repeat the export with separate browser sessions and confirm no previous CSV can be returned from an edge cache.
 
-## 9. Real visitor IP verification
+## 9. Real visitor IP
 
-Cloudflare normally sends `CF-Connecting-IP` to the origin, while Vercel may add its own forwarding headers. Before trusting an IP header inside application code:
+Cloudflare supplies `CF-Connecting-IP` to the production Worker. The application normalizes and hashes that IP for the existing daily Free export limit. Missing or invalid connection IPs fail closed. The edge evaluates WAF and rate-limiting rules using `ip.src`.
 
-1. Send a request through the production Cloudflare hostname.
-2. Use restricted Vercel logs or temporary presence-only diagnostics to confirm which headers arrive. Do not log full IP values unless the privacy policy and retention settings allow it.
-3. Send the same request to any public Vercel deployment hostname and determine whether client-supplied Cloudflare headers can be spoofed there.
-4. Protect or disable the bypass path before using `CF-Connecting-IP` for security decisions or passing it to Turnstile.
-5. Keep the primary rate limit at Cloudflare, where `ip.src` is evaluated before traffic reaches Vercel.
+## 10. Analytics
 
-## 10. Vercel Web Analytics
-
-The project includes `@vercel/analytics` in the root layout for page views and visitors. It records these custom events:
-
-- `profile_check`
-- `export_start`
-- `export_success`
-- `export_partial`
-- `export_error`
-
-Events never include an Instagram username, follower row, CSV content, SocialCrawl response, API key, or Turnstile token. Successful and partial export events include only operational metadata such as pages fetched, followers exported, partial state, and stop reason.
-
-Analytics is non-critical and fails open. A tracking failure must not prevent a Profile response, consume an extra SocialCrawl request, or block CSV delivery. Confirm events appear once per action and confirm the Vercel plan supports custom events.
+The site uses PVUV, Plausible, and Google Analytics. The [PVUV guide](PVUV_TRACKING.md) lists the funnel events and server-side settings. Analytics is best effort and never blocks an export or payment. Events exclude Instagram usernames, follower rows, CSV content, and service credentials.
 
 ## 11. Waffo Dashboard webhook
 
@@ -336,7 +294,7 @@ Google decides whether and how rich results appear. A valid FAQPage schema does 
 - `npm run lint`
 - `npm run typecheck`
 - `npm test -- --run`
-- `npm run build`
+- `npm run build:cloudflare`
 - Confirm `.env.local` is ignored and untracked.
 - Confirm staged files and `.next` do not contain server secret values.
 - Confirm `supabase/migrations/001_payment_loop.sql` was applied to the correct Supabase project without a reset.
@@ -351,6 +309,6 @@ Google decides whether and how rich results appear. A valid FAQPage schema does 
 - Confirm `INSTAGRAM_EXPORT_MAX_PAGES` is finite and matches the approved production budget.
 - Confirm actual credits still come from SocialCrawl `credits_used`.
 - Confirm Cloudflare API cache bypass and both rate-limit rules are active.
-- Confirm the Vercel origin bypass decision is complete.
-- Confirm Vercel Analytics is enabled and the plan supports required custom events.
+- Confirm the Worker is the only production origin and the production preview URLs are disabled.
+- Confirm existing browser and server analytics events are delivered.
 - Confirm `SITE_URL` and every generated public URL use the final production domain.

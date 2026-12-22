@@ -4,7 +4,7 @@ Use this checklist to validate the complete payment loop without charging a real
 
 ## Required TEST environment
 
-Configure these values in `.env.local` for local development or in a Vercel Preview environment. Never commit their values.
+Configure these values in `.env.local` for local development or in a dedicated Cloudflare Worker preview environment. Never commit their values.
 
 ```env
 SITE_URL=http://localhost:3000

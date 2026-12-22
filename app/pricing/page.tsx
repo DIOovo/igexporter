@@ -19,13 +19,8 @@ import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 
 const url = new URL("/pricing", siteUrl).href;
 
-function getRegionalPaymentNote(requestHeaders: Pick<Headers, "get" | "has">) {
-  let country = requestHeaders.get("cf-ipcountry");
-  // Behind Cloudflare, Vercel may see the proxy's location.
-  if (!requestHeaders.has("cf-ray")) {
-    country ??= requestHeaders.get("x-vercel-ip-country");
-  }
-
+function getRegionalPaymentNote(requestHeaders: Pick<Headers, "get">) {
+  const country = requestHeaders.get("cf-ipcountry");
   switch (country?.trim().toUpperCase()) {
     case "BR":
       return {

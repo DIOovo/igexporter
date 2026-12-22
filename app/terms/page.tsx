@@ -81,7 +81,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Third-party services">
-        <p>IG Exporter relies on third parties to operate, including services that supply public Instagram data, Cloudflare Turnstile for bot verification, Vercel for hosting and web analytics, and Waffo Pancake for checkout and payment processing when paid plans are offered. Your use of those services may also be governed by their own terms and policies.</p>
+        <p>IG Exporter relies on third parties to operate, including services that supply public Instagram data, Cloudflare for hosting and bot verification, analytics providers, and Waffo Pancake for checkout and payment processing when paid plans are offered. Your use of those services may also be governed by their own terms and policies.</p>
       </LegalSection>
 
       <LegalSection title="No affiliation">
