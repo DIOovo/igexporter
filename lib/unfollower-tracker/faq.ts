@@ -1,4 +1,4 @@
-import { TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
+import { BUNDLE_PRO_PLAN, paidPlans, TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 
 export const unfollowerTrackerMeta = {
@@ -59,6 +59,16 @@ const paidOffers = TRACKING_PAID_PLAN_KEYS.map((key) => {
   };
 });
 
+const proMembership = paidPlans[BUNDLE_PRO_PLAN];
+const proMembershipOffer = {
+  "@type": "Offer",
+  name: proMembership.name,
+  price: String(proMembership.price),
+  priceCurrency: "USD",
+  description: `${proMembership.priceLabel} for identity-level follower tracking.`,
+  url: new URL(`/pricing#export-pack-${BUNDLE_PRO_PLAN}`, siteUrl).href,
+};
+
 export const unfollowerTrackerStructuredData = [
   {
     "@context": "https://schema.org",
@@ -89,17 +99,21 @@ export const unfollowerTrackerStructuredData = [
   },
 ] as const;
 
-export function getUnfollowerTrackerStructuredData(freeTrackingEnabled: boolean) {
-  return unfollowerTrackerStructuredData.map((entry) =>
-    entry["@type"] === "FAQPage"
-      ? {
-          ...entry,
-          mainEntity: getUnfollowerTrackerFaqItems(freeTrackingEnabled).map((item) => ({
-            "@type": "Question",
-            name: item.question,
-            acceptedAnswer: { "@type": "Answer", text: item.answer },
-          })),
-        }
-      : entry
-  );
+export function getUnfollowerTrackerStructuredData(freeTrackingEnabled: boolean, bundleEnabled = false) {
+  return unfollowerTrackerStructuredData.map((entry) => {
+    if (entry["@type"] === "SoftwareApplication" && bundleEnabled) {
+      return { ...entry, offers: [proMembershipOffer] };
+    }
+    if (entry["@type"] === "FAQPage") {
+      return {
+        ...entry,
+        mainEntity: getUnfollowerTrackerFaqItems(freeTrackingEnabled).map((item) => ({
+          "@type": "Question",
+          name: item.question,
+          acceptedAnswer: { "@type": "Answer", text: item.answer },
+        })),
+      };
+    }
+    return entry;
+  });
 }

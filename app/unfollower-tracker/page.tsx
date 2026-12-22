@@ -22,6 +22,7 @@ import { UnfollowerTracker } from "@/components/unfollower-tracker";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { serializeJsonLd } from "@/lib/structured-data";
 import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
+import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 import {
   getUnfollowerTrackerFaqItems,
   getUnfollowerTrackerStructuredData,
@@ -72,7 +73,7 @@ const comparison = [
 export default async function UnfollowerTrackerPage() {
   const freeTrackingEnabled = await getFreeTrackingEnabled();
   const faqItems = getUnfollowerTrackerFaqItems(freeTrackingEnabled);
-  const structuredData = getUnfollowerTrackerStructuredData(freeTrackingEnabled);
+  const structuredData = getUnfollowerTrackerStructuredData(freeTrackingEnabled, isBundleCheckoutEnabled());
 
   return (
     <main>

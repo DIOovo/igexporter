@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
+import { TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import {
+  getUnfollowerTrackerStructuredData,
   unfollowerTrackerFaqItems,
   unfollowerTrackerMeta,
   unfollowerTrackerStructuredData,
@@ -20,6 +22,25 @@ describe("Unfollower Tracker page and schema", () => {
       name: item.question,
       acceptedAnswer: { "@type": "Answer", text: item.answer },
     })));
+  });
+
+  it.each([true, false])("publishes only the current Pro Membership offer when bundled (free Tracking: %s)", (freeTrackingEnabled) => {
+    const app = getUnfollowerTrackerStructuredData(freeTrackingEnabled, true).find((entry) => entry["@type"] === "SoftwareApplication");
+    expect(app?.offers).toEqual([{
+      "@type": "Offer",
+      name: "Pro Membership",
+      price: "49",
+      priceCurrency: "USD",
+      description: "$49/month for identity-level follower tracking.",
+      url: new URL("/pricing#export-pack-pro_bundle", unfollowerTrackerMeta.url).href,
+    }]);
+  });
+
+  it("keeps standalone Tracking offers when the bundle is disabled", () => {
+    const app = getUnfollowerTrackerStructuredData(true, false).find((entry) => entry["@type"] === "SoftwareApplication");
+    expect(app?.offers.map(({ name, price }) => ({ name, price }))).toEqual(
+      TRACKING_PAID_PLAN_KEYS.map((key) => ({ name: trackingPlans[key].name, price: String(trackingPlans[key].price) })),
+    );
   });
 
   it("adds navigation, sitemap and bidirectional Follower Tracker links without old coming-soon copy", async () => {
