@@ -1,0 +1,56 @@
+.table :is(th, td) {
+  padding: 0.75rem 1rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+@media (width >= 40rem) {
+  .table .followers {
+    width: 8rem;
+  }
+
+  .table .url {
+    width: 42%;
+  }
+
+  .table tbody td {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (width < 40rem) {
+  .table,
+  .table thead,
+  .table tbody {
+    display: block;
+  }
+
+  .table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table[data-has-followers-count="true"] tr {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.78fr);
+  }
+
+  .table :is(th, td) {
+    padding: 0.55rem 0.625rem;
+  }
+
+  .table tbody tr {
+    border-top: 1px solid var(--line);
+  }
+
+  .table .url {
+    grid-column: 1 / -1;
+    margin-inline: 0.625rem;
+    padding: 0.4rem 0 0.55rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .table td.url:empty {
+    padding: 0;
+    border: 0;
+  }
+}

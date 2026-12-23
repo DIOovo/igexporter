@@ -21,6 +21,8 @@ const JOB_ID = "00000000-0000-4000-8000-0000000000e1";
 const SUBJECT_A = "00000000-0000-4000-8000-0000000000a1";
 const SUBJECT_B = "00000000-0000-4000-8000-0000000000b2";
 
+vi.mock("@/lib/pvuv/server", () => ({ reportExportJob: vi.fn() }));
+
 function cloneJob(job: InternalExportJob): InternalExportJob {
   return { ...job };
 }
@@ -258,6 +260,14 @@ describe("read-only export preview", () => {
     expect(store.releaseCount).toBe(0);
     await expect(service(store, provider).previewJob(JOB_ID, SUBJECT_B)).rejects.toMatchObject({ status: 404 });
   });
+  it("uses stored avatars and verification while keeping preview fields limited", async () => {
+    const store = new MemoryExportJobStore(200, { status: "partial", uniqueRows: 1, downloadExpiresAt: "2100-01-01T00:00:00Z" });
+    store.rows = [{ username: "example", avatarUrl: "https://example.com/avatar.jpg", verified: false, instagramUserId: "123", isPrivate: true }];
+    const [row] = await service(store, vi.fn()).previewJob(JOB_ID, SUBJECT_A);
+    expect(row).toMatchObject({ username: "example", avatarUrl: "https://example.com/avatar.jpg", verified: false });
+    expect(row).not.toHaveProperty("instagramUserId");
+    expect(row).not.toHaveProperty("isPrivate");
+  });
   it.each(["ready", "running", "failed"] as const)("rejects %s", async (status) => {
     const store = new MemoryExportJobStore(200, { status, uniqueRows: 20, downloadExpiresAt: "2100-01-01T00:00:00Z" });
     await expect(service(store, vi.fn()).previewJob(JOB_ID, SUBJECT_A)).rejects.toMatchObject({ status: 409 });
@@ -268,6 +278,38 @@ describe("read-only export preview", () => {
       const store = new MemoryExportJobStore(200, { status: "completed", uniqueRows, downloadExpiresAt: "1970-01-01T00:00:00Z" });
       await expect(service(store, vi.fn()).previewJob(JOB_ID, SUBJECT_A)).rejects.toMatchObject({ status: 409 });
     }
+  });
+});
+
+describe("end-of-pagination coverage", () => {
+  it("passes the source total and incompleteness evidence into the atomic checkpoint", async () => {
+    const store = new MemoryExportJobStore(200);
+    const append = vi.spyOn(store, "appendPage");
+    const provider = vi.fn().mockResolvedValue({
+      followers: [{ username: "first" }], hasMore: true, nextCursor: "page-two",
+      pageSize: 50, creditsUsed: 5, total: 5_678, dropped: 1,
+    });
+    await service(store, provider, { pagesPerBatch: 1 }).continueJob(JOB_ID, SUBJECT_A);
+    expect(append).toHaveBeenCalledWith(expect.objectContaining({ reportedTotal: 5_678, coverageIncomplete: true }));
+  });
+
+  it.each([
+    { uniqueRows: 50, stopReason: "upstream_shortfall", status: "partial", canDownload: true },
+    { uniqueRows: 0, stopReason: "upstream_shortfall", status: "failed", canDownload: false },
+    { uniqueRows: 200, stopReason: "allowance_limit", status: "partial", canDownload: true },
+    { uniqueRows: 200, stopReason: null, status: "completed", canDownload: true },
+  ])("resumes a terminal checkpoint with $uniqueRows rows and cause $stopReason as $status", async ({ uniqueRows, stopReason, status, canDownload }) => {
+    const store = new MemoryExportJobStore(200, { status: "running", hasMore: false, pagesFetched: 1, uniqueRows, stopReason });
+    store.rows = Array.from({ length: uniqueRows }, (_, index) => ({ username: `row_${index}` }));
+    const provider = vi.fn();
+    const exportService = service(store, provider);
+    const result = await exportService.continueJob(JOB_ID, SUBJECT_A);
+    expect(result).toMatchObject({ status, stopReason: stopReason ?? "complete", uniqueRows });
+    expect(Boolean(result.downloadExpiresAt)).toBe(canDownload);
+    expect((await exportService.continueJob(JOB_ID, SUBJECT_A)).status).toBe(status);
+    expect(store.settlementCount).toBe(1);
+    expect(store.usageStatus).toBe(canDownload ? "committed" : "released");
+    expect(provider).not.toHaveBeenCalled();
   });
 });
 

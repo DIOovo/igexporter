@@ -100,6 +100,8 @@ export interface AppendExportJobPageInput {
   pageSize: number;
   creditsUsed: number;
   rows: ExportJobRowInput[];
+  reportedTotal?: number;
+  coverageIncomplete?: boolean;
   activeTtlSeconds?: number;
 }
 

@@ -82,6 +82,8 @@ interface ExportJobTableRow {
 
 interface ExportJobRowTableRow {
   username: string;
+  instagram_user_id: string | null;
+  is_private: boolean | null;
   full_name: string | null;
   followers_count: number | null;
   profile_url: string | null;
@@ -186,6 +188,8 @@ function tableRowToRpcRow(row: ExportJobTableRow): ExportJobRpcRow {
 function followerRow(row: AppendExportJobPageInput["rows"][number]) {
   return {
     username: row.username,
+    instagram_user_id: row.instagramUserId ?? null,
+    is_private: row.isPrivate ?? null,
     full_name: row.fullName ?? null,
     followers_count: row.followersCount ?? null,
     profile_url: row.profileUrl ?? null,
@@ -293,7 +297,11 @@ export class SupabaseExportJobStore {
       p_has_more: input.hasMore,
       p_page_size: input.pageSize,
       p_credits_used: input.creditsUsed,
-      p_rows: input.rows.map(followerRow),
+      p_rows: {
+        rows: input.rows.map(followerRow),
+        reported_total: input.reportedTotal ?? null,
+        coverage_incomplete: input.coverageIncomplete ?? false,
+      },
       p_active_ttl_seconds: input.activeTtlSeconds ?? DEFAULT_ACTIVE_TTL_SECONDS,
     });
     if (result.error) throw new Error("Export job page could not be persisted.");
@@ -346,7 +354,7 @@ export class SupabaseExportJobStore {
 
     const result = await this.admin
       .from("export_job_rows")
-      .select("username,full_name,followers_count,profile_url,avatar_url,verified")
+      .select("username,full_name,followers_count,profile_url,avatar_url,verified,instagram_user_id,is_private")
       .eq("job_id", jobId)
       .order("ordinal", { ascending: true })
       .range(offset, offset + limit - 1);
@@ -354,6 +362,8 @@ export class SupabaseExportJobStore {
 
     return ((result.data ?? []) as ExportJobRowTableRow[]).map((row) => ({
       username: row.username,
+      ...(row.instagram_user_id !== null ? { instagramUserId: row.instagram_user_id } : {}),
+      ...(row.is_private !== null ? { isPrivate: row.is_private } : {}),
       ...(row.full_name !== null ? { fullName: row.full_name } : {}),
       ...(row.followers_count !== null ? { followersCount: row.followers_count } : {}),
       ...(row.profile_url !== null ? { profileUrl: row.profile_url } : {}),

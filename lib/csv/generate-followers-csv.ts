@@ -7,6 +7,8 @@ const COLUMNS = [
   "profile_url",
   "avatar_url",
   "verified",
+  "instagram_user_id",
+  "is_private",
 ] as const;
 
 function protectFormula(value: string): string {
@@ -27,6 +29,8 @@ export function generateFollowersCsv(followers: InstagramFollower[]): string {
     follower.profileUrl,
     follower.avatarUrl,
     follower.verified,
+    follower.instagramUserId,
+    follower.isPrivate,
   ].map(escapeCsv).join(","));
 
   return `\uFEFF${[COLUMNS.join(","), ...rows].join("\r\n")}\r\n`;

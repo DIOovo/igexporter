@@ -19,6 +19,38 @@ function page(
 }
 
 describe("fetchInstagramFollowerPage", () => {
+  it("preserves string IDs, strict privacy flags and explicit truncation", async () => {
+    const result = await fetchInstagramFollowerPage({
+      handle: "demo",
+      deadline: 1,
+      fetchPage: vi.fn().mockResolvedValue({
+        ...page([], { has_more: false, page_size: 50 }),
+        data: { truncated: true, items: [
+          { author: { username: "first", id: "90071992547409931", private: false } },
+          { author: { username: "second", id: "second-id", private: true } },
+          { author: { username: "third", private: "false" } },
+        ] },
+      }),
+    });
+    expect(result.truncated).toBe(true);
+    expect(result.followers[0]).toMatchObject({ instagramUserId: "90071992547409931", isPrivate: false });
+    expect(result.followers[1]).toMatchObject({ instagramUserId: "second-id", isPrivate: true });
+    expect(result.followers[2]).not.toHaveProperty("isPrivate");
+  });
+
+  it("exposes optional dropped and total counters per page", async () => {
+    const envelope = page([], { has_more: false, page_size: 50 });
+    const fetchPage = vi.fn().mockResolvedValueOnce({
+      ...envelope, data: { items: [], dropped: 0, total: 2 },
+    }).mockResolvedValueOnce({
+      ...envelope, data: { items: [], dropped: "invalid", total: -1 },
+    });
+    const options = { handle: "demo", deadline: 1, fetchPage };
+    expect(await fetchInstagramFollowerPage(options)).toMatchObject({ dropped: 0, total: 2 });
+    expect(await fetchInstagramFollowerPage(options)).not.toHaveProperty("dropped");
+    expect(fetchPage).toHaveBeenCalledTimes(2);
+  });
+
   it("sends no cursor on the first page", async () => {
     const fetchPage = vi.fn(async (path: string) => {
       expect(path).toBe("/instagram/followers?handle=instagram&coverage=full");

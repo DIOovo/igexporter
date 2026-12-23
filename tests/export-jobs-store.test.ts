@@ -170,8 +170,12 @@ describe("export job store", () => {
       hasMore: true,
       pageSize: 50,
       creditsUsed: 5,
+      reportedTotal: 250,
+      coverageIncomplete: true,
       rows: [{
         username: "follower.one",
+        instagramUserId: "90071992547409931",
+        isPrivate: false,
         fullName: "Follower One",
         followersCount: 12,
         profileUrl: "https://www.instagram.com/follower.one/",
@@ -190,14 +194,20 @@ describe("export job store", () => {
       p_has_more: true,
       p_page_size: 50,
       p_credits_used: 5,
-      p_rows: [{
-        username: "follower.one",
-        full_name: "Follower One",
-        followers_count: 12,
-        profile_url: "https://www.instagram.com/follower.one/",
-        avatar_url: "https://example.com/avatar.jpg",
-        verified: false,
-      }],
+      p_rows: {
+        reported_total: 250,
+        coverage_incomplete: true,
+        rows: [{
+          username: "follower.one",
+          instagram_user_id: "90071992547409931",
+          is_private: false,
+          full_name: "Follower One",
+          followers_count: 12,
+          profile_url: "https://www.instagram.com/follower.one/",
+          avatar_url: "https://example.com/avatar.jpg",
+          verified: false,
+        }],
+      },
       p_active_ttl_seconds: 3600,
     });
     expect(result.applied).toBe(true);
@@ -237,6 +247,8 @@ describe("export job store", () => {
     const range = vi.fn().mockResolvedValue({
       data: [{
         username: "follower.one",
+        instagram_user_id: "90071992547409931",
+        is_private: false,
         full_name: "Follower One",
         followers_count: 12,
         profile_url: "https://www.instagram.com/follower.one/",
@@ -258,6 +270,8 @@ describe("export job store", () => {
     expect(range).toHaveBeenCalledWith(1_000, 1_499);
     expect(rows).toEqual([{
       username: "follower.one",
+      instagramUserId: "90071992547409931",
+      isPrivate: false,
       fullName: "Follower One",
       followersCount: 12,
       profileUrl: "https://www.instagram.com/follower.one/",

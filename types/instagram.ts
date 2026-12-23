@@ -36,6 +36,7 @@ export interface ProfileResponse {
 
 export interface InstagramFollower {
   instagramUserId?: string;
+  isPrivate?: boolean;
   username: string;
   fullName?: string;
   avatarUrl?: string;

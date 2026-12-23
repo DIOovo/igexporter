@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readInstagramListPageCoverage, type InstagramListPageCoverage } from "@/lib/instagram/list-coverage";
+
 import { socialCrawlRequest } from "@/lib/socialcrawl/client";
 import { AppError } from "@/lib/socialcrawl/errors";
 import type { InstagramFollower } from "@/types/instagram";
@@ -80,10 +82,13 @@ function mapFollower(item: unknown): InstagramFollower {
   const fullName = getString(source, "display_name");
   const avatarUrl = getString(source, "avatar_url");
   const verified = getBoolean(source, "verified");
+  const instagramUserId = getIdentifier(source, "id");
+  const isPrivate = getBoolean(source, "private");
   const followersCount = getNumber(source, "followers");
 
   return {
-    ...(getIdentifier(source, "id") ? { instagramUserId: getIdentifier(source, "id") } : {}),
+    ...(instagramUserId !== undefined ? { instagramUserId } : {}),
+    ...(isPrivate !== undefined ? { isPrivate } : {}),
     username,
     ...(fullName ? { fullName } : {}),
     ...(avatarUrl ? { avatarUrl } : {}),
@@ -112,8 +117,9 @@ function assertSuccessful(envelope: SocialCrawlEnvelope): void {
   throw new AppError("UPSTREAM_INVALID_RESPONSE", 502);
 }
 
-export interface InstagramFollowerPage {
+export interface InstagramFollowerPage extends InstagramListPageCoverage {
   followers: InstagramFollower[];
+  truncated?: boolean;
   hasMore: boolean;
   nextCursor: string | undefined;
   creditsUsed: number;
@@ -157,6 +163,8 @@ export async function fetchInstagramFollowerPage(
 
   return {
     followers,
+    ...readInstagramListPageCoverage(envelope.data),
+    ...(isRecord(envelope.data) && envelope.data.truncated === true ? { truncated: true } : {}),
     hasMore: pagination.hasMore,
     nextCursor: pagination.nextCursor,
     creditsUsed:

@@ -54,7 +54,15 @@ function isActive(job: InternalExportJob): boolean {
 }
 
 function terminalDecision(job: InternalExportJob): TerminalDecision | null {
-  if (!job.hasMore) return { status: "completed", stopReason: "complete" };
+  if (!job.hasMore) {
+    if (job.stopReason === "upstream_shortfall") {
+      return { status: job.uniqueRows > 0 ? "partial" : "failed", stopReason: job.stopReason };
+    }
+    if (job.stopReason === "allowance_limit") {
+      return { status: "partial", stopReason: job.stopReason };
+    }
+    return { status: "completed", stopReason: "complete" };
+  }
   if (job.uniqueRows >= job.reservedRows) {
     return { status: "partial", stopReason: "allowance_limit" };
   }
@@ -188,6 +196,8 @@ export class ExportJobService {
           pageSize: page.pageSize,
           creditsUsed: page.creditsUsed,
           rows: page.followers,
+          reportedTotal: page.total,
+          coverageIncomplete: page.truncated === true || (page.dropped ?? 0) > 0,
         });
         job = checkpoint.job;
         if (job.pagesFetched === 1) await reportExportJob(job);
@@ -219,7 +229,9 @@ export class ExportJobService {
       throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
     }
     const rows = await this.dependencies.store.getRows(job.id, 0, Math.min(10, job.uniqueRows));
-    return rows.slice(0, 10).map(({ username, fullName, followersCount, profileUrl }) => ({ username, fullName, followersCount, profileUrl }));
+    return rows.slice(0, 10).map(({ username, fullName, followersCount, profileUrl, avatarUrl, verified }) => ({
+      username, fullName, followersCount, profileUrl, avatarUrl, verified,
+    }));
   }
 
   async downloadJob(jobId: string, billingSubjectId: string): Promise<ExportJobDownload> {
