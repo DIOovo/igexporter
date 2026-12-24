@@ -70,10 +70,13 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
 
   return (
     <div ref={container} className={`${exportMotion.preview} mt-5 min-w-0`}>
-      <div className="overflow-clip rounded-2xl border border-[var(--line)]">
-        <h3 id="export-preview-heading" className={`${styles.toolbar} flex items-center gap-2.5 px-3.5 py-3 font-semibold sm:px-4`}>
-          <FileCsv aria-hidden size={20} weight="duotone" className="text-[var(--accent)]" />
-          Export Preview
+      <div className="overflow-clip rounded-3xl border border-[var(--line)]">
+        <h3 id="export-preview-heading" className={`${styles.toolbar} flex scroll-mt-24 items-center gap-2.5 px-3.5 py-3 font-semibold sm:px-4`}>
+          <span className={styles.windowControls} aria-hidden><i /><i /><i /></span>
+          <span className={styles.fileLabel}>
+            <FileCsv aria-hidden size={15} />
+            Export Preview
+          </span>
         </h3>
         <table
           role="table"

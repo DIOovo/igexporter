@@ -4,12 +4,13 @@ import {
   Export,
   FileCsv,
   Globe,
-  LockSimple,
+  Key,
   MagnifyingGlass,
   PuzzlePiece,
   Receipt,
   ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
+import localFont from "next/font/local";
 import Link from "next/link";
 
 import { ExportTutorialVideo } from "@/components/export-tutorial-video";
@@ -24,6 +25,20 @@ import { getFreeExportEnabled } from "@/lib/free-export";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 
+const bodyFont = localFont({
+  src: "./fonts/dm-sans.woff2",
+  weight: "100 1000",
+  display: "swap",
+  variable: "--export-body-font",
+});
+
+const displayFont = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
+  weight: "200 800",
+  display: "swap",
+  variable: "--export-display-font",
+});
+
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
   "The profile-first workflow is important because follower exports can require several requests. A profile check returns the target account's follower count and the public profile fields available for export. The page then shows an export estimate before any follower data is requested. These values are clearly labeled as estimates because data availability and plan limits can affect the final result. No follower page is requested until you explicitly select Start export.",
@@ -34,7 +49,7 @@ const longFormParagraphs = [
 const heroAdvantages = [
   { label: "Public profiles only", icon: Globe },
   { label: "Clean CSV export", icon: FileCsv },
-  { label: "No Instagram login required", icon: LockSimple },
+  { label: "No Instagram login required", icon: Key },
   { label: "No extension or app install", icon: PuzzlePiece },
 ] as const;
 
@@ -67,36 +82,36 @@ export default async function Home() {
   const bundleEnabled = isBundleCheckoutEnabled();
   const faqItems = getExportFaqItems(freeExportEnabled, bundleEnabled);
   return (
-    <main>
+    <main className={`${exportMotion.homeTheme} ${bodyFont.variable} ${displayFont.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(getHomepageStructuredData(freeExportEnabled, bundleEnabled)) }}
       />
-      <SiteHeader />
+      <SiteHeader appearance="export-home" />
 
-      <section id="top" className={`${exportMotion.hero} border-b border-[var(--line)]`}>
-        <div className="mx-auto grid max-w-[1200px] items-center gap-6 px-4 pb-9 pt-9 sm:gap-8 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-10 lg:px-8 lg:py-20">
-          <div className="w-full max-w-2xl justify-self-center">
-            <h1 className="text-balance text-[clamp(2.375rem,5.2vw,4.5rem)] font-bold leading-[1.01] tracking-[-0.062em]">
-              IG Follower <span className="block text-[var(--accent-strong)]">Export Tool</span>
+      <section id="top" className={exportMotion.hero}>
+        <div className={`${exportMotion.heroLayout} mx-auto grid max-w-6xl items-center gap-x-14 gap-y-12 px-5 pb-16 pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-24 lg:pt-20`}>
+          <div className="w-full min-w-0 max-w-2xl justify-self-center">
+            <h1 className="text-5xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
+              IG Follower <span className={exportMotion.headlineAccent}>Export Tool</span>
             </h1>
-            <p className="mt-3 max-w-lg text-base leading-6 text-[var(--muted)] sm:mt-5 sm:text-lg sm:leading-8">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-[var(--muted)]">
               Check a public profile, review the export estimate, then export Instagram followers to CSV with no login required.
             </p>
-            <ul className="mt-5 grid max-w-lg grid-cols-2 gap-2 text-xs font-medium leading-5 sm:mt-7 sm:gap-3 sm:text-sm">
+            <ul className="mt-7 grid max-w-xl gap-3 text-base font-semibold leading-6 sm:mt-8 sm:grid-cols-2">
               {heroAdvantages.map(({ label, icon: Icon }) => (
-                <li key={label} className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-2.5 py-2 sm:gap-3 sm:px-3">
-                  <span className={`${exportMotion.trustIcon} grid size-7 shrink-0 place-items-center rounded-full sm:size-8`}>
-                    <Icon aria-hidden size={17} weight="duotone" />
+                <li key={label} className="flex min-h-[54px] min-w-0 items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)]/70 px-4 py-3">
+                  <span className={`${exportMotion.trustIcon} grid size-7 shrink-0 place-items-center rounded-full`}>
+                    <Icon aria-hidden size={16} weight="regular" />
                   </span>
                   {label}
                 </li>
               ))}
             </ul>
-            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-7 sm:gap-x-4">
+            <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-9">
               <a
                 href={freeExportEnabled ? "#instagram-handle" : "/pricing"}
-                className="focus-ring inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] dark:text-[#101512]"
+                className={`${exportMotion.heroAction} focus-ring inline-flex min-h-14 items-center gap-2.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-7 text-base font-semibold text-white transition hover:bg-[var(--accent-strong)] dark:text-[#101512]`}
               >
                 {freeExportEnabled ? "Try it free" : "View Pricing"}
                 <ArrowRight aria-hidden size={16} />

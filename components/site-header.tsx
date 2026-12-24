@@ -1,9 +1,10 @@
 "use client";
 
-import { List, X } from "@phosphor-icons/react";
+import { ArrowRight, List, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { SiteLogo } from "@/components/site-logo";
 import { useFreeExportEnabled } from "@/components/free-export-provider";
 
@@ -17,7 +18,8 @@ const navLinks = [
 
 const freeEntryHref = "/#instagram-handle";
 
-export function SiteHeader() {
+export function SiteHeader({ appearance }: { appearance?: "export-home" } = {}) {
+  const isExportHome = appearance === "export-home";
   const freeExportEnabled = useFreeExportEnabled();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -33,9 +35,9 @@ export function SiteHeader() {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--background)]">
+    <header className={`sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--background)] ${isExportHome ? exportMotion.homeHeader : ""}`}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <SiteLogo />
+        <SiteLogo variant={isExportHome ? "export-home" : "wordmark"} />
         <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
           {navLinks.map((link) => (
             <Link
@@ -53,6 +55,7 @@ export function SiteHeader() {
             className="focus-ring hidden h-10 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] lg:inline-flex dark:text-[#101512]"
           >
             {freeExportEnabled ? "Try it free" : "View Pricing"}
+            {isExportHome && <ArrowRight aria-hidden size={16} />}
           </Link>
           <button
             type="button"

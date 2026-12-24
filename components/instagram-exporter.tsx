@@ -7,6 +7,7 @@ import { exportFunnel } from "@/lib/export-funnel";
 import { useFreeExportEnabled } from "@/components/free-export-provider";
 
 import {
+  At,
   CheckCircle,
   DownloadSimple,
   Export,
@@ -252,9 +253,9 @@ export function InstagramExporter() {
           <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
             Instagram username
           </label>
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <div className="relative min-w-0">
-              <InstagramLogo aria-hidden size={20} weight="regular" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <At aria-hidden size={22} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--input-muted)]" />
               <input
                 id="instagram-handle"
                 name="handle"
@@ -264,20 +265,20 @@ export function InstagramExporter() {
                 autoComplete="off"
                 spellCheck={false}
                 aria-describedby="handle-help handle-error"
-                className="focus-ring h-12 w-full min-w-0 scroll-mt-24 rounded-xl border border-[var(--line)] bg-[var(--background)] pl-10 pr-3 text-base text-[var(--text)] placeholder:text-[var(--muted)]"
+                className="focus-ring h-14 w-full min-w-0 scroll-mt-24 rounded-2xl border border-[var(--input-line)] bg-[var(--input-surface)] pl-12 pr-4 text-base text-[var(--text)] placeholder:text-[var(--placeholder)]"
                 disabled={busy}
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="focus-ring inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-4 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 dark:text-[#101512]"
+              className="focus-ring inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[var(--accent)] px-4 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-6 dark:text-[#101512]"
             >
-              <MagnifyingGlass aria-hidden size={19} weight="bold" />
+              <MagnifyingGlass aria-hidden size={20} />
               {profilePhase === "loading" ? "Checking profile" : freeExportEnabled ? "Try it free" : "Check profile"}
             </button>
           </div>
-          <p id="handle-help" className="text-sm leading-6 text-[var(--muted)]">
+          <p id="handle-help" className="text-sm leading-5 text-[var(--muted)]">
             {freeExportEnabled ? "Start with a free profile check. Followers are not fetched until you confirm." : "Use your existing Export Credits or choose a plan. Followers are not fetched until you confirm."}
           </p>
           {profileError && isLiveDataUnavailable(profileErrorCode) ? (
@@ -292,7 +293,7 @@ export function InstagramExporter() {
 
         {view.kind !== "settled" && <ExportCredits refreshKey={creditsRefreshKey} targetRows={profile?.followersCount} />}
 
-        <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
+        <p className="mt-6 text-sm leading-[23px] text-[var(--muted)]">
           <span className="font-semibold text-[var(--text)]">Data availability:</span>{" "}
           Instagram may limit follower-list visibility for some profiles. Your export includes the
           follower data available to our service, up to your plan limit.

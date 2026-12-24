@@ -1,6 +1,6 @@
 "use client";
 
-import { Rows, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
+import { Database, Rows, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 import {
@@ -10,6 +10,7 @@ import {
 import type { BillingStatus } from "@/lib/billing/types";
 import { SubscriptionManagement } from "@/components/subscription-management";
 import { ExportUpgrade } from "@/components/export-upgrade";
+import exportMotion from "@/components/export-motion.module.css";
 
 export function ExportCredits({
   refreshKey = 0,
@@ -53,12 +54,13 @@ export function ExportCredits({
     <section
       aria-labelledby="export-credits-heading"
       aria-live="polite"
-      className="mt-5 rounded-2xl border border-[var(--line)] bg-linear-to-br from-[var(--accent-soft)] to-[var(--surface)] px-4 py-4 sm:px-5"
+      className={`${exportMotion.creditsCard} mt-5 rounded-2xl border border-[var(--line)] bg-linear-to-br from-[var(--accent-soft)] to-[var(--surface)] px-4 py-4 sm:px-5`}
     >
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--accent)]">
-            <Rows aria-hidden size={21} weight="duotone" />
+            <Rows aria-hidden size={21} weight="duotone" className={exportMotion.creditsRows} />
+            <Database aria-hidden size={24} className={exportMotion.creditsDatabase} />
           </span>
           <div className="min-w-0">
             <h2 id="export-credits-heading" className="text-xs font-semibold tracking-wide text-[var(--muted)]">

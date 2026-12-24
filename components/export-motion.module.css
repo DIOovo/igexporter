@@ -1,48 +1,280 @@
+html:has(.homeTheme) {
+  background: #fff8f0;
+  scrollbar-color: #bab5c4 #fff8f0;
+  scrollbar-width: auto;
+}
+
+.homeTheme {
+  --background: #fff8f0;
+  --surface: #ffffff;
+  --surface-strong: #f6f2ff;
+  --text: #1d1a3f;
+  --muted: #5a5680;
+  --line: #e9e1f5;
+  --accent: #5b3df5;
+  --accent-strong: #472acb;
+  --accent-soft: #eee8ff;
+  --shadow: rgb(67 38 125 / 12%);
+  --hero-warm: #ffd9c2;
+  --hero-lavender: #dcd2ff;
+  --peach-surface: #fff1e8;
+  --peach-icon: #c73d25;
+  --nav-action: #1d1a3f;
+  --nav-action-text: #ffffff;
+  --input-surface: #fffbf7;
+  --input-line: #e4daf2;
+  --input-muted: #8781a5;
+  --placeholder: #706a92;
+  --table-bar: #f8f5fc;
+  --table-header: #f6f2ff;
+  --table-stripe: #fcfaff;
+  --headline-gradient: linear-gradient(100deg, #5b3df5 10%, #c14bd9 55%, #ee593c 95%);
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--export-body-font), system-ui, sans-serif;
+}
+
+.homeTheme :is(h1, h2, h3) {
+  font-family: var(--export-display-font), var(--export-body-font), sans-serif;
+}
+
+.homeHeader {
+  padding: 12px 16px 0;
+  border: 0;
+  background: transparent;
+}
+
+.homeHeader > div:first-child {
+  height: auto;
+  min-height: 58px;
+  max-width: 1152px;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+.homeHeader > div:first-child > a > span:last-child {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.homeHeader nav[aria-label="Main navigation"] a {
+  padding-inline: 16px;
+}
+
+.homeHeader > div:first-child > div > a {
+  display: inline-flex;
+  gap: 8px;
+  border-radius: 999px;
+  background: var(--nav-action);
+  color: var(--nav-action-text);
+}
+
+.homeHeader > div:first-child > div > a:hover {
+  background: var(--accent-strong);
+  color: var(--surface);
+}
+
+.homeHeader button {
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+
+.homeHeader > div[id] {
+  max-width: 1152px;
+  margin: 8px auto 0;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px var(--shadow);
+}
+
+.homeLogo {
+  display: grid;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #5b3df5, #b33cce);
+  color: #fff;
+  box-shadow: 0 3px 6px rgb(91 61 245 / 24%);
+}
+
 .hero {
-  --hero-warm: #fcf3e7;
   position: relative;
   isolation: isolate;
   overflow: clip;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 64%, var(--hero-warm)), var(--background));
+  background: var(--background);
 }
 
-.hero::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 2% 18%, var(--hero-warm), transparent 50%),
-    radial-gradient(ellipse at 99% 30%, var(--accent-soft), transparent 63%);
-  content: "";
-}
-
+.hero::before,
 .hero::after {
   position: absolute;
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent) 0.7px, transparent 0.9px) 0 0 / 21px 21px;
-  mask-image: linear-gradient(black, transparent 85%);
   content: "";
 }
 
+.hero::before {
+  background:
+    radial-gradient(ellipse 350px 350px at 7% 14%, color-mix(in srgb, var(--hero-warm) 80%, transparent), transparent 95%),
+    radial-gradient(ellipse 390px 380px at 94% 32%, color-mix(in srgb, var(--hero-lavender) 92%, transparent), transparent 99%);
+}
+
+.hero::after {
+  background: radial-gradient(circle, color-mix(in srgb, var(--text) 5%, transparent) 0.7px, transparent 1px) 0 0 / 22px 22px;
+  mask-image: linear-gradient(black, transparent 85%);
+}
+
+.headlineAccent {
+  display: block;
+  width: fit-content;
+  background-image: var(--headline-gradient);
+  background-clip: text;
+  color: transparent;
+}
+
+@media (forced-colors: active) {
+  .headlineAccent {
+    background: none;
+    color: CanvasText;
+  }
+}
+
 .trustIcon {
-  color: var(--accent-strong);
+  color: var(--accent);
   background: var(--accent-soft);
 }
 
+.hero li:nth-child(even) .trustIcon {
+  color: var(--peach-icon);
+  background: var(--peach-surface);
+}
+
+.heroAction {
+  box-shadow: 0 7px 14px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
 .toolCard {
-  box-shadow: 0 1px 2px var(--shadow), 0 22px 54px color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 32px;
+  box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.creditsDatabase,
+.homeTheme .creditsRows {
+  display: none;
+}
+
+.homeTheme .creditsDatabase {
+  display: block;
+}
+
+.homeTheme .creditsCard {
+  margin-top: 24px;
+  padding-block: 20px;
+  background: linear-gradient(to right, var(--surface-strong), var(--peach-surface));
+}
+
+.homeTheme .creditsCard > div > div > span {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  box-shadow: 0 1px 3px var(--shadow);
+}
+
+.homeTheme .creditsCard h2 {
+  font-family: inherit;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+@media (width >= 64rem) {
+  .heroLayout {
+    grid-template-rows: minmax(43.5rem, auto);
+  }
+}
+
+@media (width < 40rem) {
+  .homeHeader > div:first-child {
+    min-height: 78px;
+  }
+
+  .homeHeader > div:first-child > a > span:last-child {
+    max-width: 74px;
+    white-space: normal;
+  }
+
+  .homeHeader > div:first-child > div > a {
+    height: 60px;
+    max-width: 120px;
+    padding-inline: 20px;
+    white-space: normal;
+  }
+}
+
+@media (width < 22rem) {
+  .homeHeader > div:first-child {
+    gap: 4px;
+  }
+
+  .homeHeader > div:first-child > div > a {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+}
+
+.result {
+  border-radius: 24px;
+  box-shadow: 0 14px 70px color-mix(in srgb, var(--accent) 13%, transparent),
+    0 30px 74px color-mix(in srgb, var(--hero-warm) 38%, transparent);
 }
 
 .metrics {
-  background: linear-gradient(120deg, var(--accent-soft), color-mix(in srgb, var(--surface) 85%, var(--hero-warm)));
+  background: linear-gradient(120deg, var(--surface-strong), var(--peach-surface));
 }
 
 @media (prefers-color-scheme: dark) {
-  .hero {
-    --hero-warm: #25251d;
+  html:has(.homeTheme) {
+    background: #181329;
+    scrollbar-color: #796393 #181329;
+  }
+
+  .homeTheme {
+    --background: #181329;
+    --surface: #231c37;
+    --surface-strong: #2e2445;
+    --text: #f4efff;
+    --muted: #c1b7d9;
+    --line: #44365e;
+    --accent: #b8a6ff;
+    --accent-strong: #d4c7ff;
+    --accent-soft: #3c2b61;
+    --shadow: rgb(0 0 0 / 27%);
+    --hero-warm: #552e40;
+    --hero-lavender: #39255b;
+    --peach-surface: #422b3c;
+    --peach-icon: #ffad98;
+    --nav-action: #cfbfff;
+    --nav-action-text: #1d1a3f;
+    --input-surface: #21192f;
+    --input-line: #544467;
+    --input-muted: #aa9ac6;
+    --placeholder: #b4a5cb;
+    --table-bar: #2a2140;
+    --table-header: #302547;
+    --table-stripe: #2a203e;
+    --headline-gradient: linear-gradient(100deg, #ba9dff 10%, #e797f6 55%, #ff997e 95%);
+  }
+
+  .homeHeader > div:first-child > div > a:hover {
+    color: var(--nav-action-text);
   }
 }
 
