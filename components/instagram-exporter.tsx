@@ -11,6 +11,7 @@ import {
   CheckCircle,
   DownloadSimple,
   Export,
+  Gift,
   InstagramLogo,
   LockSimple,
   MagnifyingGlass,
@@ -249,6 +250,17 @@ export function InstagramExporter() {
   return (
     <>
       <div className={`${exportMotion.toolCard} w-full min-w-0 max-w-2xl justify-self-center rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 lg:p-8`}>
+        {freeExportEnabled && (
+          <div className={exportMotion.allowanceBadge}>
+            <span className={exportMotion.allowanceIcon}>
+              <Gift aria-hidden size={22} weight="bold" />
+            </span>
+            <div>
+              <p className="text-[13px] leading-4 text-[var(--muted)]">Free allowance</p>
+              <p className="mt-0.5 text-sm leading-5 font-bold text-[var(--text)]">200 rows on us</p>
+            </div>
+          </div>
+        )}
         <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
           <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
             Instagram username

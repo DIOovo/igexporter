@@ -163,8 +163,46 @@ html:has(.homeTheme) {
 }
 
 .toolCard {
+  position: relative;
   border-radius: 32px;
   box-shadow: 0 40px 80px -30px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.allowanceBadge {
+  position: absolute;
+  top: -2.5rem;
+  inset-inline-start: -1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 3px 6px var(--shadow), 0 16px 28px var(--shadow);
+  transform: rotate(-4deg);
+}
+
+.allowanceIcon {
+  display: grid;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--peach-surface);
+  color: var(--peach-icon);
+}
+
+@media (width < 64rem) {
+  .allowanceBadge {
+    top: -2rem;
+    inset-inline-start: 0.5rem;
+  }
+
+  .toolCard:has(.allowanceBadge) {
+    padding-block-start: 2.5rem;
+  }
 }
 
 .creditsDatabase,
@@ -285,6 +323,10 @@ html:has(.homeTheme) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .allowanceBadge {
+    animation: allowanceFloat 5.6s ease-in-out infinite;
+  }
+
   .hero::before {
     animation: heroGlow 900ms ease-out;
   }
@@ -303,6 +345,12 @@ html:has(.homeTheme) {
 
   .preview {
     animation: resultRise 340ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  }
+}
+
+@keyframes allowanceFloat {
+  50% {
+    transform: translateY(-7px) rotate(-4deg);
   }
 }
 
