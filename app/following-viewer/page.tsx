@@ -114,7 +114,19 @@ export default async function FollowingViewerPage() {
         </div>
       </section>
 
-      <section aria-labelledby="related-tools-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20"><div className="mx-auto max-w-4xl"><h2 id="related-tools-heading" className="text-2xl font-semibold tracking-tight">Related tools</h2><div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold"><Link href="/follower-tracker" className="focus-ring text-[var(--accent)]">Follower Tracker</Link><Link href="/unfollower-tracker" className="focus-ring text-[var(--accent)]">Unfollower Tracker</Link></div></div></section>
+      <section aria-labelledby="related-tools-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
+        <div className="mx-auto max-w-4xl">
+          <h2 id="related-tools-heading" className="text-2xl font-semibold tracking-tight">Related tools</h2>
+          <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+            For changes in the accounts following your profile, compare complete snapshots to{" "}
+            <Link href="/unfollower-tracker" className={exportToolLinkClassName}>see who unfollowed you on Instagram</Link>.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-5 text-sm font-semibold">
+            <Link href="/follower-tracker" className="focus-ring text-[var(--accent)]">Follower Tracker</Link>
+            <Link href="/unfollower-tracker" className="focus-ring text-[var(--accent)]">Unfollower Tracker</Link>
+          </div>
+        </div>
+      </section>
 
       <section className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20"><div className="mx-auto max-w-4xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-14 text-center sm:px-10 sm:py-16"><h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Ready to view a public following list?</h2><p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--muted)]">Check a public following list here, or use the{" "}<Link href={exportToolHref} className={exportToolLinkClassName}>follower viewer</Link> on our export page to see who follows the account.</p><p className="mt-3 text-sm leading-6 text-[var(--muted)]">No app · No login · Password-free</p><div className="mt-7"><FollowingViewerFinalCta /></div></div></section>
 

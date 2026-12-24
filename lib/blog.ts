@@ -13,6 +13,7 @@ interface Guide {
   sections: { title: string; body: string; source?: GuideLink }[];
   faq: { question: string; answer: string }[];
   toolLabel: string;
+  unfollowerLink: { intro: string; label: string };
 }
 
 export const followingViewerPath = "/following-viewer#following-viewer-tool";
@@ -80,6 +81,7 @@ export const blogGuides: readonly Guide[] = [
       },
     ],
     toolLabel: "Compare public Instagram following lists",
+    unfollowerLink: { intro: "To compare who stopped following a profile, use the", label: "Instagram unfollowers tracker" },
   },
   {
     slug: "instagram-following-list-order",
@@ -143,6 +145,7 @@ export const blogGuides: readonly Guide[] = [
       },
     ],
     toolLabel: "Browse the available Instagram following list",
+    unfollowerLink: { intro: "To identify follower changes over time,", label: "compare two follower snapshots" },
   },
   {
     slug: "how-to-see-who-someone-follows-on-instagram",
@@ -206,6 +209,7 @@ export const blogGuides: readonly Guide[] = [
       },
     ],
     toolLabel: "View who a public Instagram account follows",
+    unfollowerLink: { intro: "To check changes in who follows a profile,", label: "find changes in a public follower list" },
   },
 ];
 

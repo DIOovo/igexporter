@@ -260,6 +260,35 @@ describe("read-only export preview", () => {
     expect(store.releaseCount).toBe(0);
     await expect(service(store, provider).previewJob(JOB_ID, SUBJECT_B)).rejects.toMatchObject({ status: 404 });
   });
+  it.each(["completed", "partial"] as const)("browses %s rows within the settled result without additional collection or charges", async (status) => {
+    const store = new MemoryExportJobStore(200, { status, uniqueRows: 52, downloadExpiresAt: "2100-01-01T00:00:00Z" });
+    store.rows = Array.from({ length: 60 }, (_, index) => ({ username: `user${index}` }));
+    const provider = vi.fn();
+    const jobs = service(store, provider);
+
+    const first = await jobs.getFollowerListPage(JOB_ID, SUBJECT_A, 0);
+    expect(first).toMatchObject({ totalRows: 52, nextOffset: 25 });
+    expect(first.rows).toHaveLength(25);
+    const second = await jobs.getFollowerListPage(JOB_ID, SUBJECT_A, 25);
+    expect(second.nextOffset).toBe(50);
+    expect(second.rows[0].username).toBe("user25");
+    const final = await jobs.getFollowerListPage(JOB_ID, SUBJECT_A, 50);
+    expect(final.nextOffset).toBeNull();
+    expect(final.rows.map(({ username }) => username)).toEqual(["user50", "user51"]);
+    expect(await jobs.getFollowerListPage(JOB_ID, SUBJECT_A, 52)).toEqual({ rows: [], totalRows: 52, nextOffset: null });
+    await expect(jobs.getFollowerListPage(JOB_ID, SUBJECT_B, 25)).rejects.toMatchObject({ status: 404 });
+    expect(store.rowReads).toEqual([{ offset: 0, limit: 25 }, { offset: 25, limit: 25 }, { offset: 50, limit: 2 }]);
+    expect(provider).not.toHaveBeenCalled();
+    expect(store.settlementCount).toBe(0);
+    expect(store.releaseCount).toBe(0);
+  });
+
+  it("rejects browsing an expired result without reading its rows", async () => {
+    const store = new MemoryExportJobStore(200, { status: "completed", uniqueRows: 20, downloadExpiresAt: "1970-01-01T00:00:00Z" });
+    await expect(service(store, vi.fn()).getFollowerListPage(JOB_ID, SUBJECT_A, 0)).rejects.toMatchObject({ status: 409 });
+    expect(store.rowReads).toEqual([]);
+  });
+
   it("returns every CSV field for the owned preview without internal metadata", async () => {
     const store = new MemoryExportJobStore(200, { status: "partial", uniqueRows: 1, downloadExpiresAt: "2100-01-01T00:00:00Z" });
     const follower = {

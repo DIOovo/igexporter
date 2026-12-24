@@ -32,9 +32,21 @@ export async function GET(
 
   try {
     const { jobId } = await params;
+    const rawOffset = new URL(request.url).searchParams.get("offset");
+    const offset = rawOffset === null ? null : Number(rawOffset);
+    if (rawOffset !== null && (!/^\d+$/.test(rawOffset) || !Number.isSafeInteger(offset))) {
+      return NextResponse.json(
+        { error: { code: "INVALID_OFFSET", message: "The list offset must be a non-negative integer." } },
+        { status: 400, headers: NO_STORE_HEADERS },
+      );
+    }
+
     identity = await getOrCreateBillingIdentity(request, getBillingStore());
-    const rows = await createExportJobService().previewJob(jobId, identity.subjectId);
-    return withIdentityCookie(NextResponse.json({ rows }, { headers: NO_STORE_HEADERS }), identity);
+    const service = createExportJobService();
+    const body = offset === null
+      ? { rows: await service.previewJob(jobId, identity.subjectId) }
+      : await service.getFollowerListPage(jobId, identity.subjectId, offset);
+    return withIdentityCookie(NextResponse.json(body, { headers: NO_STORE_HEADERS }), identity);
   } catch (error) {
     const result = toErrorResponse(normalizeError(error));
     return withIdentityCookie(

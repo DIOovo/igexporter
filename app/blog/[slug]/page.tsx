@@ -99,6 +99,11 @@ export default async function GuidePage({ params }: GuidePageProps) {
         </section>
       ))}
 
+      <p className="mt-6 leading-7 text-[var(--muted)]">
+        {guide.unfollowerLink.intro}{" "}
+        <Link className={textLink} href="/unfollower-tracker">{guide.unfollowerLink.label}</Link>.
+      </p>
+
       <section aria-labelledby="guide-faq" className="mt-10">
         <h2 id="guide-faq" className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
         <div className="mt-4 divide-y divide-[var(--line)] rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-5 sm:px-6">
@@ -118,7 +123,6 @@ export default async function GuidePage({ params }: GuidePageProps) {
         </Link>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
           <li><Link className={textLink} href="/follower-tracker">Track changes in follower counts</Link></li>
-          <li><Link className={textLink} href="/unfollower-tracker">Compare follower snapshots</Link></li>
         </ul>
       </section>
     </article>

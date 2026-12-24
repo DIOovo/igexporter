@@ -12,6 +12,7 @@ const navLinks = [
   { href: "/follower-tracker", label: "Follower Tracker" },
   { href: "/unfollower-tracker", label: "Unfollower Tracker" },
   { href: "/following-viewer", label: "Following Viewer" },
+  { href: "/follower-viewer", label: "Follower Viewer" },
   { href: "/pricing", label: "Pricing" },
   { href: "/#faq", label: "FAQ" },
 ] as const;

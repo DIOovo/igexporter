@@ -7,6 +7,7 @@ import {
   getServerConfig,
 } from "@/lib/config";
 import { generateFollowersCsv } from "@/lib/csv/generate-followers-csv";
+import { FOLLOWER_VIEWER_PAGE_SIZE } from "@/lib/export-jobs/constants";
 import {
   ExportJobLeaseConflictError,
   getExportJobStore,
@@ -222,15 +223,35 @@ export class ExportJobService {
     }
   }
 
-  async previewJob(jobId: string, billingSubjectId: string) {
+  private async previewRows(jobId: string, billingSubjectId: string, offset: number, pageSize: number) {
     const job = await this.getOwnedJob(jobId, billingSubjectId);
     if (!isExportJobDownloadable(job, this.dependencies.now())) {
       throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
     }
-    const rows = await this.dependencies.store.getRows(job.id, 0, Math.min(10, job.uniqueRows));
-    return rows.slice(0, 10).map(({ username, fullName, followersCount, profileUrl, avatarUrl, verified, instagramUserId, isPrivate }) => ({
-      username, fullName, followersCount, profileUrl, avatarUrl, verified, instagramUserId, isPrivate,
-    }));
+
+    const limit = Math.min(pageSize, job.uniqueRows - offset);
+    const rows = limit > 0 ? await this.dependencies.store.getRows(job.id, offset, limit) : [];
+    return {
+      rows: rows.slice(0, Math.max(0, limit)).map(({ username, fullName, followersCount, profileUrl, avatarUrl, verified, instagramUserId, isPrivate }) => ({
+        username, fullName, followersCount, profileUrl, avatarUrl, verified, instagramUserId, isPrivate,
+      })),
+      totalRows: job.uniqueRows,
+    };
+  }
+
+  async previewJob(jobId: string, billingSubjectId: string) {
+    const { rows } = await this.previewRows(jobId, billingSubjectId, 0, 10);
+    return rows;
+  }
+
+  async getFollowerListPage(jobId: string, billingSubjectId: string, offset: number) {
+    if (!Number.isSafeInteger(offset) || offset < 0) {
+      throw new RangeError("Invalid follower list offset.");
+    }
+
+    const page = await this.previewRows(jobId, billingSubjectId, offset, FOLLOWER_VIEWER_PAGE_SIZE);
+    const nextOffset = offset + page.rows.length;
+    return { ...page, nextOffset: page.rows.length > 0 && nextOffset < page.totalRows ? nextOffset : null };
   }
 
   async downloadJob(jobId: string, billingSubjectId: string): Promise<ExportJobDownload> {

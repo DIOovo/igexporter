@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/follower-tracker", changeFrequency: "weekly" as const, priority: 0.8 },
     { path: "/unfollower-tracker", changeFrequency: "weekly" as const, priority: 0.8 },
     { path: "/following-viewer", changeFrequency: "daily" as const, priority: 0.8 },
+    { path: "/follower-viewer", changeFrequency: "weekly" as const, priority: 0.8 },
     { path: "/terms", changeFrequency: "monthly" as const, priority: 0.3 },
     { path: "/privacy", changeFrequency: "monthly" as const, priority: 0.3 },
     { path: "/blog", changeFrequency: "weekly" as const, priority: 0.6 },

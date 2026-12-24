@@ -31,11 +31,11 @@ html:has(.homeTheme) {
   --headline-gradient: linear-gradient(100deg, #5b3df5 10%, #c14bd9 55%, #ee593c 95%);
   background: var(--background);
   color: var(--text);
-  font-family: var(--export-body-font), system-ui, sans-serif;
+  font-family: var(--export-body-font, var(--font-geist-sans)), system-ui, sans-serif;
 }
 
 .homeTheme :is(h1, h2, h3) {
-  font-family: var(--export-display-font), var(--export-body-font), sans-serif;
+  font-family: var(--export-display-font, var(--export-body-font, var(--font-geist-sans))), sans-serif;
 }
 
 .homeHeader {

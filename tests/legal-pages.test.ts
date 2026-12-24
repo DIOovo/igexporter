@@ -38,7 +38,7 @@ describe("legal pages", () => {
     const paths = entries.map((entry) => new URL(entry.url).pathname);
 
     expect(paths).toEqual([
-      "/", "/pricing", "/follower-tracker", "/unfollower-tracker", "/following-viewer", "/terms", "/privacy",
+      "/", "/pricing", "/follower-tracker", "/unfollower-tracker", "/following-viewer", "/follower-viewer", "/terms", "/privacy",
       "/blog",
       "/blog/how-to-see-who-someone-recently-followed-on-instagram",
       "/blog/instagram-following-list-order",

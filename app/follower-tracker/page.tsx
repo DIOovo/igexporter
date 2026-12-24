@@ -221,7 +221,8 @@ export default async function FollowerTrackerPage() {
         <div className="mx-auto max-w-4xl rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-6 py-10 text-center sm:px-10">
           <h2 id="unfollowers-heading" className="text-2xl font-semibold tracking-tight">Unfollower Tracker</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">
-            Compare complete follower-list snapshots to identify which stable account identities disappeared between checks.
+            The{" "}<Link href="/unfollower-tracker" className="focus-ring font-semibold text-[var(--accent-strong)] underline underline-offset-4">Instagram unfollower tracker</Link>{" "}
+            compares complete follower-list snapshots to identify which stable account identities disappeared between checks.
           </p>
           <Link href="/unfollower-tracker" className="focus-ring mt-5 inline-flex rounded-xl border border-[var(--line)] px-5 py-2.5 text-sm font-semibold text-[var(--accent)]">Open Unfollower Tracker</Link>
         </div>

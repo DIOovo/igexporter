@@ -52,7 +52,7 @@ async function readError(response: Response): Promise<{ code?: string; message: 
   }
 }
 
-export function InstagramExporter() {
+export function InstagramExporter({ browseFollowers = false }: { browseFollowers?: boolean } = {}) {
   const freeExportEnabled = useFreeExportEnabled();
   const [input, setInput] = useState("");
   const [profilePhase, setProfilePhase] = useState<ProfilePhase>("idle");
@@ -245,12 +245,12 @@ export function InstagramExporter() {
     ? "Creating export"
     : view.kind === "working"
       ? "Exporting followers"
-      : "Start export";
+      : browseFollowers ? "View Follower List" : "Start export";
 
   return (
     <>
       <div className={`${exportMotion.toolCard} w-full min-w-0 max-w-2xl justify-self-center rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 lg:p-8`}>
-        {freeExportEnabled && (
+        {freeExportEnabled && !browseFollowers && (
           <div className={exportMotion.allowanceBadge}>
             <span className={exportMotion.allowanceIcon}>
               <Gift aria-hidden size={22} weight="bold" />
@@ -263,7 +263,7 @@ export function InstagramExporter() {
         )}
         <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
           <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
-            Instagram username
+            {browseFollowers ? "Enter an Instagram username" : "Instagram username"}
           </label>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <div className="relative min-w-0">
@@ -287,7 +287,7 @@ export function InstagramExporter() {
               className="focus-ring inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[var(--accent)] px-4 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-6 dark:text-[#101512]"
             >
               <MagnifyingGlass aria-hidden size={20} />
-              {profilePhase === "loading" ? "Checking profile" : freeExportEnabled ? "Try it free" : "Check profile"}
+              {profilePhase === "loading" ? "Checking profile" : browseFollowers ? "View Followers" : freeExportEnabled ? "Try it free" : "Check profile"}
             </button>
           </div>
           <p id="handle-help" className="text-sm leading-5 text-[var(--muted)]">
@@ -408,7 +408,7 @@ export function InstagramExporter() {
               <div className="min-w-0 p-3 sm:px-4"><dt className="text-xs leading-5 font-medium text-[var(--muted)] sm:text-sm">Followers exported</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{numberFormatter.format(exportedRows)}</dd></div>
               <div className="min-w-0 p-3 sm:px-4"><dt className="text-xs leading-5 font-medium text-[var(--muted)] sm:text-sm">Export Credits used</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{formatCredits(rowsToExportCredits(exportedRows))}</dd></div>
             </dl>
-            <ExportPreview key={downloadUrl} downloadUrl={downloadUrl} />
+            <ExportPreview key={downloadUrl} downloadUrl={downloadUrl} browse={browseFollowers} />
             <ExportCredits
               refreshKey={creditsRefreshKey}
               targetRows={recommendedTargetRows}
@@ -444,7 +444,7 @@ export function InstagramExporter() {
                   <p className="mt-1 text-3xl font-semibold tracking-tight">{numberFormatter.format(profile.followersCount)}</p>
                 </div>
                 <div className="border-t border-[var(--line)] p-5 sm:border-l sm:border-t-0 sm:p-6">
-                  <p className="text-sm font-medium text-[var(--muted)]">Estimated export</p>
+                  <p className="text-sm font-medium text-[var(--muted)]">{browseFollowers ? "Estimated list cost" : "Estimated export"}</p>
                   <p className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(estimate.estimatedPages * estimate.estimatedPageSize))} Export Credits</p>
                   <p className="mt-1 text-sm text-[var(--muted)]">
                     Up to {numberFormatter.format(estimate.estimatedPages * estimate.estimatedPageSize)} follower rows · final count depends on data availability and your plan limits.

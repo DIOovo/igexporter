@@ -5,6 +5,7 @@ import exportMotion from "@/components/export-motion.module.css";
 import styles from "@/components/export-preview.module.css";
 import type { InstagramFollower } from "@/types/instagram";
 import { trackPreviewViewed } from "@/lib/export-funnel";
+import { FOLLOWER_VIEWER_PAGE_SIZE } from "@/lib/export-jobs/constants";
 
 const columns = [
   "Username",
@@ -46,18 +47,50 @@ function PreviewAvatar({ avatarUrl }: { avatarUrl?: string }) {
   );
 }
 
-export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
-  const [rows, setRows] = useState<InstagramFollower[]>([]);
+interface RowPage {
+  offset: number;
+  rows: InstagramFollower[];
+  totalRows: number;
+  nextOffset: number | null;
+}
+
+export function ExportPreview({ downloadUrl, browse = false }: { downloadUrl: string; browse?: boolean }) {
+  const [offset, setOffset] = useState(0);
+  const [loadedPage, setLoadedPage] = useState<RowPage>();
+  const [errorOffset, setErrorOffset] = useState<number>();
+  const [attempt, setAttempt] = useState(0);
   const container = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     const controller = new AbortController();
-    void fetch(downloadUrl.replace(/\/download$/, "/preview"), { cache: "no-store", signal: controller.signal })
-      .then(async (response) => { if (!response.ok) return; const data = await response.json(); if (!controller.signal.aborted && Array.isArray(data.rows)) setRows(data.rows.slice(0, 10)); })
-      .catch(() => {});
+    const previewUrl = downloadUrl.replace(/\/download$/, "/preview");
+    const url = browse ? `${previewUrl}?offset=${offset}` : previewUrl;
+
+    void (async () => {
+      try {
+        const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Follower rows unavailable");
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(data.rows)) throw new Error("Invalid follower rows");
+        setLoadedPage({
+          offset,
+          rows: data.rows.slice(0, browse ? FOLLOWER_VIEWER_PAGE_SIZE : 10),
+          totalRows: Number.isSafeInteger(data.totalRows) ? data.totalRows : data.rows.length,
+          nextOffset: Number.isSafeInteger(data.nextOffset) && data.nextOffset > offset ? data.nextOffset : null,
+        });
+        setErrorOffset(undefined);
+      } catch {
+        if (!controller.signal.aborted) setErrorOffset(offset);
+      }
+    })();
     return () => controller.abort();
-  }, [downloadUrl]);
+  }, [attempt, browse, downloadUrl, offset]);
+
+  const hasRows = Boolean(loadedPage?.rows.length);
+
   useEffect(() => {
-    if (!rows.length || !container.current) return;
+    if (!hasRows || !container.current) return;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         trackPreviewViewed(downloadUrl);
@@ -65,8 +98,19 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
     });
     observer.observe(container.current);
     return () => observer.disconnect();
-  }, [rows, downloadUrl]);
-  if (!rows.length) return null;
+  }, [downloadUrl, hasRows]);
+
+  if (!browse && !hasRows) return null;
+
+  const loading = loadedPage?.offset !== offset && errorOffset !== offset;
+  const nextOffset = loadedPage?.nextOffset ?? null;
+  const pageButton = "focus-ring rounded-lg border border-[var(--line)] px-3 py-1.5 font-medium disabled:opacity-50";
+
+  function goTo(next: number) {
+    setErrorOffset(undefined);
+    if (next === offset) setAttempt((value) => value + 1);
+    else setOffset(next);
+  }
 
   return (
     <div ref={container} className={`${exportMotion.preview} mt-5 min-w-0`}>
@@ -75,9 +119,32 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
           <span className={styles.windowControls} aria-hidden><i /><i /><i /></span>
           <span className={styles.fileLabel}>
             <FileCsv aria-hidden size={15} />
-            Export Preview
+            {browse ? "Instagram Follower List" : "Export Preview"}
           </span>
         </h3>
+        {browse && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+            <div aria-live="polite" className="text-[var(--muted)]">
+              {loading ? "Loading follower rows…" : errorOffset === offset ? (
+                <>
+                  Follower rows could not be loaded.{" "}
+                  <button type="button" className="font-semibold underline" onClick={() => goTo(offset)}>Try again</button>
+                </>
+              ) : loadedPage?.rows.length ? (
+                `${numberFormatter.format(loadedPage.offset + 1)}–${numberFormatter.format(loadedPage.offset + loadedPage.rows.length)} of ${numberFormatter.format(loadedPage.totalRows)} available rows`
+              ) : "No follower rows on this page."}
+            </div>
+            {loadedPage && (
+              <nav aria-label="Follower list pagination" className="flex gap-2">
+                <button type="button" disabled={loading || loadedPage.offset === 0} className={pageButton}
+                  onClick={() => goTo(Math.max(0, loadedPage.offset - FOLLOWER_VIEWER_PAGE_SIZE))}>Previous</button>
+                <button type="button" disabled={loading || nextOffset === null} className={pageButton}
+                  onClick={() => { if (nextOffset !== null) goTo(nextOffset); }}>Next</button>
+              </nav>
+            )}
+          </div>
+        )}
+        {hasRows && loadedPage && (
         <table
           role="table"
           aria-labelledby="export-preview-heading"
@@ -89,7 +156,7 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
             </tr>
           </thead>
           <tbody role="rowgroup">
-            {rows.map((row) => {
+            {loadedPage.rows.map((row) => {
               const cells = [
                 <span key="name" className="font-medium">{row.username}</span>,
                 row.fullName ?? "—",
@@ -126,6 +193,7 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
             })}
           </tbody>
         </table>
+        )}
       </div>
     </div>
   );
