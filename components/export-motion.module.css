@@ -1,7 +1,9 @@
 .hero {
+  --hero-warm: #fcf3e7;
   position: relative;
   isolation: isolate;
   overflow: clip;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 64%, var(--hero-warm)), var(--background));
 }
 
 .hero::before {
@@ -9,8 +11,39 @@
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 86% 12%, var(--accent-soft), transparent 65%);
+  background:
+    radial-gradient(ellipse at 2% 18%, var(--hero-warm), transparent 50%),
+    radial-gradient(ellipse at 99% 30%, var(--accent-soft), transparent 63%);
   content: "";
+}
+
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 12%, transparent) 0.7px, transparent 0.9px) 0 0 / 21px 21px;
+  mask-image: linear-gradient(black, transparent 85%);
+  content: "";
+}
+
+.trustIcon {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.toolCard {
+  box-shadow: 0 1px 2px var(--shadow), 0 22px 54px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.metrics {
+  background: linear-gradient(120deg, var(--accent-soft), color-mix(in srgb, var(--surface) 85%, var(--hero-warm)));
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero {
+    --hero-warm: #25251d;
+  }
 }
 
 .progressFill {

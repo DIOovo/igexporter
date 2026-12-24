@@ -247,12 +247,12 @@ export function InstagramExporter() {
 
   return (
     <>
-      <div className="w-full min-w-0 max-w-2xl justify-self-center rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_14px_42px_var(--shadow)] sm:p-6 lg:p-7">
+      <div className={`${exportMotion.toolCard} w-full min-w-0 max-w-2xl justify-self-center rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6 lg:p-8`}>
         <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
           <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
             Instagram username
           </label>
-          <div className="grid gap-1.5 rounded-2xl border border-[var(--line)] bg-[var(--background)] p-1.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
             <div className="relative min-w-0">
               <InstagramLogo aria-hidden size={20} weight="regular" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               <input
@@ -264,7 +264,7 @@ export function InstagramExporter() {
                 autoComplete="off"
                 spellCheck={false}
                 aria-describedby="handle-help handle-error"
-                className="focus-ring h-12 w-full min-w-0 scroll-mt-24 rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-10 pr-3 text-base text-[var(--text)] placeholder:text-[var(--muted)]"
+                className="focus-ring h-12 w-full min-w-0 scroll-mt-24 rounded-xl border border-[var(--line)] bg-[var(--background)] pl-10 pr-3 text-base text-[var(--text)] placeholder:text-[var(--muted)]"
                 disabled={busy}
               />
             </div>
@@ -364,12 +364,14 @@ export function InstagramExporter() {
           )}
 
           {downloadUrl && (
-          <section aria-live="polite" className={`${exportMotion.result} w-full min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3.5 sm:p-5 lg:p-6`}>
+          <section aria-live="polite" className={`${exportMotion.result} w-full min-w-0 rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-3.5 shadow-[0_14px_40px_var(--shadow)] sm:p-5 lg:p-6`}>
             <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6">
               <div className="flex items-start gap-2.5">
-                {view.status === "partial"
-                  ? <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                  : <CheckCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />}
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent-strong)]">
+                  {view.status === "partial"
+                    ? <WarningCircle aria-hidden size={22} weight="fill" />
+                    : <CheckCircle aria-hidden size={22} weight="fill" />}
+                </span>
                 <div>
                   <h2 className="text-xl font-semibold tracking-tight">{view.headline}</h2>
                   <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
@@ -389,7 +391,7 @@ export function InstagramExporter() {
                 </p>
               </div>
             </div>
-            <dl className={`${exportMotion.metrics} mt-5 grid grid-cols-2 divide-x divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--background)]`}>
+            <dl className={`${exportMotion.metrics} mt-5 grid grid-cols-2 divide-x divide-[var(--line)] rounded-xl border border-[var(--line)]`}>
               <div className="min-w-0 p-3 sm:px-4"><dt className="text-xs leading-5 font-medium text-[var(--muted)] sm:text-sm">Followers exported</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{numberFormatter.format(exportedRows)}</dd></div>
               <div className="min-w-0 p-3 sm:px-4"><dt className="text-xs leading-5 font-medium text-[var(--muted)] sm:text-sm">Export Credits used</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{formatCredits(rowsToExportCredits(exportedRows))}</dd></div>
             </dl>

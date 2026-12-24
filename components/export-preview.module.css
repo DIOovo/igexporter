@@ -1,7 +1,38 @@
+.toolbar {
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--accent-soft) 43%, var(--surface));
+}
+
 .table :is(th, td) {
   padding: 0.625rem 0.65rem;
   vertical-align: top;
   overflow-wrap: anywhere;
+}
+
+.table th {
+  background: color-mix(in srgb, var(--accent-soft) 24%, var(--background));
+  color: var(--muted);
+}
+
+.table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--background) 75%, var(--surface));
+}
+
+.flag {
+  display: inline-block;
+  min-width: 2.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.flag[data-positive="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .mobileLabel {
@@ -20,6 +51,10 @@
 
   .table tbody td {
     border-top: 1px solid var(--line);
+  }
+
+  .table :is(th, td):not(:first-child) {
+    border-left: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
   }
 }
 

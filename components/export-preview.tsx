@@ -1,5 +1,5 @@
 "use client";
-import { UserCircle } from "@phosphor-icons/react";
+import { FileCsv, UserCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import exportMotion from "@/components/export-motion.module.css";
 import styles from "@/components/export-preview.module.css";
@@ -21,7 +21,7 @@ const numberFormatter = new Intl.NumberFormat("en-US");
 
 function booleanLabel(value: boolean | undefined) {
   if (value === undefined) return "—";
-  return value ? "Yes" : "No";
+  return <span className={styles.flag} data-positive={value}>{value ? "Yes" : "No"}</span>;
 }
 
 function PreviewAvatar({ avatarUrl }: { avatarUrl?: string }) {
@@ -70,15 +70,18 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
 
   return (
     <div ref={container} className={`${exportMotion.preview} mt-5 min-w-0`}>
-      <h3 id="export-preview-heading" className="font-semibold">Export Preview</h3>
-      <div className="mt-2.5 overflow-clip rounded-xl border border-[var(--line)]">
+      <div className="overflow-clip rounded-2xl border border-[var(--line)]">
+        <h3 id="export-preview-heading" className={`${styles.toolbar} flex items-center gap-2.5 px-3.5 py-3 font-semibold sm:px-4`}>
+          <FileCsv aria-hidden size={20} weight="duotone" className="text-[var(--accent)]" />
+          Export Preview
+        </h3>
         <table
           role="table"
           aria-labelledby="export-preview-heading"
           className={`${styles.table} w-full table-fixed border-separate border-spacing-0 text-left text-sm`}
         >
           <thead role="rowgroup" className="text-xs font-semibold">
-            <tr role="row" className="bg-[var(--surface-strong)]">
+            <tr role="row">
               {columns.map((label) => <th key={label} role="columnheader" scope="col">{label}</th>)}
             </tr>
           </thead>
@@ -108,7 +111,7 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
               ];
 
               return (
-                <tr key={row.username} role="row" className="even:bg-[var(--background)]">
+                <tr key={row.username} role="row">
                   {columns.map((label, index) => (
                     <td key={label} role="cell">
                       <span className={styles.mobileLabel} aria-hidden>{label}</span>

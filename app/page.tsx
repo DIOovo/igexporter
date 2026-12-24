@@ -1,9 +1,12 @@
 import {
   ArrowRight,
   CaretDown,
-  CheckCircle,
   Export,
+  FileCsv,
+  Globe,
+  LockSimple,
   MagnifyingGlass,
+  PuzzlePiece,
   Receipt,
   ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
@@ -29,10 +32,10 @@ const longFormParagraphs = [
 ] as const;
 
 const heroAdvantages = [
-  "Public profiles only",
-  "Clean CSV export",
-  "No Instagram login required",
-  "No extension or app install",
+  { label: "Public profiles only", icon: Globe },
+  { label: "Clean CSV export", icon: FileCsv },
+  { label: "No Instagram login required", icon: LockSimple },
+  { label: "No extension or app install", icon: PuzzlePiece },
 ] as const;
 
 const workflowSteps = [
@@ -72,28 +75,31 @@ export default async function Home() {
       <SiteHeader />
 
       <section id="top" className={`${exportMotion.hero} border-b border-[var(--line)]`}>
-        <div className="mx-auto grid max-w-[1200px] items-start gap-6 px-4 pb-9 pt-7 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:gap-10 lg:px-8 lg:py-20 xl:gap-14">
-          <div className="w-full max-w-2xl justify-self-center lg:pt-3">
-            <h1 className="text-balance text-[2.125rem] font-semibold leading-[1.07] tracking-[-0.045em] sm:text-5xl lg:max-w-[11ch] lg:text-6xl">
-              IG Follower Export Tool
+        <div className="mx-auto grid max-w-[1200px] items-center gap-6 px-4 pb-9 pt-9 sm:gap-8 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-10 lg:px-8 lg:py-20">
+          <div className="w-full max-w-2xl justify-self-center">
+            <h1 className="text-balance text-[clamp(2.375rem,5.2vw,4.5rem)] font-bold leading-[1.01] tracking-[-0.062em]">
+              IG Follower <span className="block text-[var(--accent-strong)]">Export Tool</span>
             </h1>
             <p className="mt-3 max-w-lg text-base leading-6 text-[var(--muted)] sm:mt-5 sm:text-lg sm:leading-8">
               Check a public profile, review the export estimate, then export Instagram followers to CSV with no login required.
             </p>
-            <ul className="mt-4 grid max-w-lg grid-cols-2 gap-x-3 gap-y-2.5 border-y border-[var(--line)] py-3 text-sm font-medium leading-5 sm:mt-6 sm:gap-x-5 sm:py-4">
-              {heroAdvantages.map((advantage) => (
-                <li key={advantage} className="flex items-start gap-2">
-                  <CheckCircle aria-hidden size={16} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                  {advantage}
+            <ul className="mt-5 grid max-w-lg grid-cols-2 gap-2 text-xs font-medium leading-5 sm:mt-7 sm:gap-3 sm:text-sm">
+              {heroAdvantages.map(({ label, icon: Icon }) => (
+                <li key={label} className="flex min-h-12 items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-2.5 py-2 sm:gap-3 sm:px-3">
+                  <span className={`${exportMotion.trustIcon} grid size-7 shrink-0 place-items-center rounded-full sm:size-8`}>
+                    <Icon aria-hidden size={17} weight="duotone" />
+                  </span>
+                  {label}
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-0.5 sm:mt-4 sm:gap-x-4">
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 sm:mt-7 sm:gap-x-4">
               <a
                 href={freeExportEnabled ? "#instagram-handle" : "/pricing"}
-                className="focus-ring inline-flex min-h-10 items-center whitespace-nowrap rounded text-sm font-semibold text-[var(--accent-strong)] underline decoration-[var(--line)] decoration-2 underline-offset-4 transition-colors hover:decoration-current"
+                className="focus-ring inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] dark:text-[#101512]"
               >
                 {freeExportEnabled ? "Try it free" : "View Pricing"}
+                <ArrowRight aria-hidden size={16} />
               </a>
               <p className="text-sm text-[var(--muted)]">{freeExportEnabled ? "Start with a free profile check." : "Use your Export Credits or choose a plan."}</p>
             </div>
