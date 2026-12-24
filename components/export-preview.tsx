@@ -1,9 +1,28 @@
 "use client";
-import { CheckCircle, UserCircle } from "@phosphor-icons/react";
+import { UserCircle } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
+import exportMotion from "@/components/export-motion.module.css";
 import styles from "@/components/export-preview.module.css";
 import type { InstagramFollower } from "@/types/instagram";
 import { trackPreviewViewed } from "@/lib/export-funnel";
+
+const columns = [
+  "Username",
+  "Full Name",
+  "Followers Count",
+  "Profile URL",
+  "Avatar URL",
+  "Verified",
+  "Instagram User ID",
+  "Private Account",
+] as const;
+
+const numberFormatter = new Intl.NumberFormat("en-US");
+
+function booleanLabel(value: boolean | undefined) {
+  if (value === undefined) return "—";
+  return value ? "Yes" : "No";
+}
 
 function PreviewAvatar({ avatarUrl }: { avatarUrl?: string }) {
   const [failedUrl, setFailedUrl] = useState<string>();
@@ -49,46 +68,56 @@ export function ExportPreview({ downloadUrl }: { downloadUrl: string }) {
   }, [rows, downloadUrl]);
   if (!rows.length) return null;
 
-  const hasFollowersCount = rows.some((row) => row.followersCount !== undefined);
-  const hasProfileUrl = rows.some((row) => row.profileUrl);
-
   return (
-    <div ref={container} className="mt-5 min-w-0">
+    <div ref={container} className={`${exportMotion.preview} mt-5 min-w-0`}>
       <h3 id="export-preview-heading" className="font-semibold">Export Preview</h3>
       <div className="mt-2.5 overflow-clip rounded-xl border border-[var(--line)]">
         <table
           role="table"
           aria-labelledby="export-preview-heading"
           className={`${styles.table} w-full table-fixed border-separate border-spacing-0 text-left text-sm`}
-          data-has-followers-count={hasFollowersCount}
         >
           <thead role="rowgroup" className="text-xs font-semibold">
             <tr role="row" className="bg-[var(--surface-strong)]">
-              <th role="columnheader" scope="col">Username</th>
-              <th role="columnheader" scope="col">Full Name</th>
-              {hasFollowersCount && <th role="columnheader" scope="col" className={styles.followers}>Followers Count</th>}
-              {hasProfileUrl && <th role="columnheader" scope="col" className={styles.url}>Profile URL</th>}
+              {columns.map((label) => <th key={label} role="columnheader" scope="col">{label}</th>)}
             </tr>
           </thead>
           <tbody role="rowgroup">
-            {rows.map((row, index) => (
-              <tr key={index} role="row" className="even:bg-[var(--background)]">
-                <td role="cell" className="font-medium">
-                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {rows.map((row) => {
+              const cells = [
+                <span key="name" className="font-medium">{row.username}</span>,
+                row.fullName ?? "—",
+                row.followersCount === undefined ? "—" : numberFormatter.format(row.followersCount),
+                row.profileUrl ?? "—",
+                row.avatarUrl?.startsWith("https://") ? (
+                  <a
+                    key="avatar"
+                    href={row.avatarUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`${row.username} avatar URL`}
+                    title={row.avatarUrl}
+                    className="focus-ring inline-flex rounded-full"
+                  >
                     <PreviewAvatar avatarUrl={row.avatarUrl} />
-                    <span className="min-w-0">
-                      {row.username}
-                      {row.verified === true && (
-                        <CheckCircle role="img" aria-label="Verified" size={15} weight="fill" className="ml-1 inline-block align-text-bottom text-[var(--accent)]" />
-                      )}
-                    </span>
-                  </div>
-                </td>
-                <td role="cell">{row.fullName ?? ""}</td>
-                {hasFollowersCount && <td role="cell" className="tabular-nums">{row.followersCount ?? ""}</td>}
-                {hasProfileUrl && <td role="cell" className={`${styles.url} text-[var(--muted)]`}>{row.profileUrl ?? ""}</td>}
-              </tr>
-            ))}
+                  </a>
+                ) : row.avatarUrl ?? "—",
+                booleanLabel(row.verified),
+                row.instagramUserId ?? "—",
+                booleanLabel(row.isPrivate),
+              ];
+
+              return (
+                <tr key={row.username} role="row" className="even:bg-[var(--background)]">
+                  {columns.map((label, index) => (
+                    <td key={label} role="cell">
+                      <span className={styles.mobileLabel} aria-hidden>{label}</span>
+                      {cells[index]}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

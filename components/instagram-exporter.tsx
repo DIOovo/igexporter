@@ -1,4 +1,5 @@
 "use client";
+import exportMotion from "@/components/export-motion.module.css";
 import { ExportPreview } from "@/components/export-preview";
 import { refreshAnalyticsIdentity } from "@/lib/pvuv/client";
 import { exportFunnel } from "@/lib/export-funnel";
@@ -245,234 +246,244 @@ export function InstagramExporter() {
       : "Start export";
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
-        <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
-          Instagram username
-        </label>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <div className="relative">
-            <InstagramLogo aria-hidden size={20} weight="regular" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input
-              id="instagram-handle"
-              name="handle"
-              value={input}
-              onChange={(event) => handleInputChange(event.target.value)}
-              placeholder="username or Instagram URL"
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="handle-help handle-error"
-              className="focus-ring h-13 w-full scroll-mt-24 rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-12 pr-4 text-base text-[var(--text)] shadow-[0_2px_10px_var(--shadow)] placeholder:text-[var(--muted)]"
+    <>
+      <div className="w-full min-w-0 max-w-2xl justify-self-center rounded-3xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_14px_42px_var(--shadow)] sm:p-6 lg:p-7">
+        <form onSubmit={handleProfileSubmit} className="space-y-3" noValidate>
+          <label htmlFor="instagram-handle" className="block text-sm font-semibold text-[var(--text)]">
+            Instagram username
+          </label>
+          <div className="grid gap-1.5 rounded-2xl border border-[var(--line)] bg-[var(--background)] p-1.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="relative min-w-0">
+              <InstagramLogo aria-hidden size={20} weight="regular" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+              <input
+                id="instagram-handle"
+                name="handle"
+                value={input}
+                onChange={(event) => handleInputChange(event.target.value)}
+                placeholder="username or Instagram URL"
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby="handle-help handle-error"
+                className="focus-ring h-12 w-full min-w-0 scroll-mt-24 rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-10 pr-3 text-base text-[var(--text)] placeholder:text-[var(--muted)]"
+                disabled={busy}
+              />
+            </div>
+            <button
+              type="submit"
               disabled={busy}
-            />
+              className="focus-ring inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-4 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5 dark:text-[#101512]"
+            >
+              <MagnifyingGlass aria-hidden size={19} weight="bold" />
+              {profilePhase === "loading" ? "Checking profile" : freeExportEnabled ? "Try it free" : "Check profile"}
+            </button>
           </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
-          >
-            <MagnifyingGlass aria-hidden size={19} weight="bold" />
-            {profilePhase === "loading" ? "Checking profile" : freeExportEnabled ? "Try it free" : "Check profile"}
-          </button>
-        </div>
-        <p id="handle-help" className="text-sm leading-6 text-[var(--muted)]">
-          {freeExportEnabled ? "Start with a free profile check. Followers are not fetched until you confirm." : "Use your existing Export Credits or choose a plan. Followers are not fetched until you confirm."}
-        </p>
-        {profileError && isLiveDataUnavailable(profileErrorCode) ? (
-          <LiveDataUnavailableNotice id="handle-error" />
-        ) : profileError ? (
-          <p id="handle-error" role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
-            <WarningCircle aria-hidden size={19} weight="fill" className="mt-0.5 shrink-0" />
-            {profileError}
+          <p id="handle-help" className="text-sm leading-6 text-[var(--muted)]">
+            {freeExportEnabled ? "Start with a free profile check. Followers are not fetched until you confirm." : "Use your existing Export Credits or choose a plan. Followers are not fetched until you confirm."}
           </p>
-        ) : null}
-      </form>
-
-      {view.kind !== "settled" && <ExportCredits refreshKey={creditsRefreshKey} targetRows={profile?.followersCount} />}
-
-      <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
-        <span className="font-semibold text-[var(--text)]">Data availability:</span>{" "}
-        Instagram may limit follower-list visibility for some profiles. Your export includes the
-        follower data available to our service, up to your plan limit.
-      </p>
-
-      {profilePhase === "loading" && (
-        <div aria-live="polite" className="mt-6 animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-          <div className="h-5 w-32 rounded bg-[var(--surface-strong)]" />
-          <div className="mt-5 h-10 w-52 rounded bg-[var(--surface-strong)]" />
-          <div className="mt-3 h-4 w-full max-w-sm rounded bg-[var(--surface-strong)]" />
-        </div>
-      )}
-
-      {profile && estimate && (
-        <section aria-live="polite" className="mt-6 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[0_1px_2px_var(--shadow)]">
-          <div className="flex items-start gap-4 p-5 sm:p-6">
-            {profile.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={profile.avatarUrl} alt={`${profile.username} profile`} className="size-14 shrink-0 rounded-full object-cover" />
-            ) : (
-              <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-                <InstagramLogo aria-hidden size={27} />
-              </div>
-            )}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-lg font-semibold">{profile.displayName ?? profile.username}</h2>
-                {profile.verified && <CheckCircle aria-label="Verified" size={18} weight="fill" className="text-[var(--accent)]" />}
-              </div>
-              <p className="text-sm text-[var(--muted)]">@{profile.username}</p>
-              {profile.bio && <p className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--muted)]">{profile.bio}</p>}
-            </div>
-          </div>
-
-          <div className="grid border-t border-[var(--line)] sm:grid-cols-[1.15fr_0.85fr]">
-            <div className="p-5 sm:p-6">
-              <p className="text-sm font-medium text-[var(--muted)]">Followers</p>
-              <p className="mt-1 text-3xl font-semibold tracking-tight">{numberFormatter.format(profile.followersCount)}</p>
-            </div>
-            <div className="border-t border-[var(--line)] p-5 sm:border-l sm:border-t-0 sm:p-6">
-              <p className="text-sm font-medium text-[var(--muted)]">Estimated export</p>
-              <p className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(estimate.estimatedPages * estimate.estimatedPageSize))} Export Credits</p>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                Up to {numberFormatter.format(estimate.estimatedPages * estimate.estimatedPageSize)} follower rows · final count depends on data availability and your plan limits.
-              </p>
-            </div>
-          </div>
-
-          <div className="border-t border-[var(--line)] bg-[var(--surface-strong)] p-5 sm:p-6">
-            <p className="text-sm leading-6 text-[var(--muted)]">
-              Only successfully exported rows use your Export Credits (1 Credit per 10 rows).
+          {profileError && isLiveDataUnavailable(profileErrorCode) ? (
+            <LiveDataUnavailableNotice id="handle-error" />
+          ) : profileError ? (
+            <p id="handle-error" role="alert" className="flex items-start gap-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
+              <WarningCircle aria-hidden size={19} weight="fill" className="mt-0.5 shrink-0" />
+              {profileError}
             </p>
-            {estimate.estimateIsCapped && (
-              <p className="mt-2 text-sm font-semibold text-[var(--text)]">This account is larger than the current export limit.</p>
-            )}
-            {profile.isPrivate ? (
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-semibold text-[var(--danger)]">
-                <LockSimple aria-hidden size={19} weight="fill" />
-                Private Instagram accounts cannot be exported.
-              </div>
-            ) : (
-              <div className="mt-5 border-t border-[var(--line)] pt-5">
-                <p className="mb-3 text-sm font-semibold text-[var(--text)]">Verify before export</p>
-                {!turnstileConfigLoaded ? (
-                  <p id="turnstile-help" role="status" className="text-sm leading-6 text-[var(--muted)]">
-                    Loading bot protection...
-                  </p>
-                ) : turnstileSiteKey ? (
-                  <TurnstileWidget
-                    key={`${profile.handle}-${turnstileReset}`}
-                    siteKey={turnstileSiteKey}
-                    onTokenChange={handleTurnstileTokenChange}
-                  />
-                ) : (
-                  <p id="turnstile-help" role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
-                    Bot verification is not configured. Add the Turnstile site key before enabling exports.
-                  </p>
+          ) : null}
+        </form>
+
+        {view.kind !== "settled" && <ExportCredits refreshKey={creditsRefreshKey} targetRows={profile?.followersCount} />}
+
+        <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
+          <span className="font-semibold text-[var(--text)]">Data availability:</span>{" "}
+          Instagram may limit follower-list visibility for some profiles. Your export includes the
+          follower data available to our service, up to your plan limit.
+        </p>
+      </div>
+
+      {(profilePhase === "loading" || profile || view.kind !== "idle") && (
+        <div id="export-results" className="col-span-full grid w-full min-w-0 max-w-2xl gap-4 justify-self-center lg:max-w-none">
+          {profilePhase === "loading" && (
+            <div aria-live="polite" className="animate-pulse rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
+              <div className="h-5 w-32 rounded bg-[var(--surface-strong)]" />
+              <div className="mt-5 h-10 w-52 rounded bg-[var(--surface-strong)]" />
+              <div className="mt-3 h-4 w-full max-w-sm rounded bg-[var(--surface-strong)]" />
+            </div>
+          )}
+
+          {isExportActive && (
+            <div role="status" aria-live="polite" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
+              <div className="flex items-center gap-3">
+                <SpinnerGap aria-hidden size={22} className="shrink-0 text-[var(--accent)] motion-safe:animate-spin" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{view.headline ?? "Exporting followers"}</p>
+                  {view.progress && (
+                    <p className="mt-1 text-sm tabular-nums text-[var(--muted)]">
+                      {numberFormatter.format(view.progress.currentRows)} / {numberFormatter.format(view.progress.targetRows)} rows · {view.progress.percentage}%
+                    </p>
+                  )}
+                </div>
+                {view.canCancel && (
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    className="focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:text-[var(--text)]"
+                  >
+                    <X aria-hidden size={16} />
+                    Cancel
+                  </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleExport}
-                  disabled={isExportActive || !turnstileToken}
-                  aria-describedby="turnstile-help"
-                  className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
-                >
-                  <Export aria-hidden size={20} weight="bold" />
-                  {exportButtonLabel}
-                </button>
               </div>
-            )}
-          </div>
-        </section>
-      )}
+              <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-strong)]">
+                <div
+                  className={`${exportMotion.progressFill} h-full rounded-full`}
+                  style={{ transform: `scaleX(${(view.progress?.percentage ?? 0) / 100})` }}
+                />
+              </div>
+            </div>
+          )}
 
-      {isExportActive && (
-        <div role="status" aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5">
-          <div className="flex items-center gap-3">
-            <SpinnerGap aria-hidden size={22} className="shrink-0 animate-spin text-[var(--accent)]" />
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">{view.headline ?? "Exporting followers"}</p>
-              {view.progress && (
-                <p className="mt-1 text-sm tabular-nums text-[var(--muted)]">
-                  {numberFormatter.format(view.progress.currentRows)} / {numberFormatter.format(view.progress.targetRows)} rows · {view.progress.percentage}%
+          {view.kind === "settled" && !downloadUrl && (
+            <section aria-live="polite" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--muted)]" />
+                <div>
+                  <h2 className="text-lg font-semibold">{view.headline}</h2>
+                  <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {view.kind === "error" && (
+            <div role="alert" className="flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--danger-soft)] p-5">
+              <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--danger)]" />
+              <div>
+                <h2 className="text-lg font-semibold text-[var(--danger)]">{view.headline ?? "Export failed"}</h2>
+                {view.detail && <p className="mt-1 text-sm leading-6 text-[var(--danger)]">{view.detail}</p>}
+              </div>
+            </div>
+          )}
+
+          {downloadUrl && (
+          <section aria-live="polite" className={`${exportMotion.result} w-full min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3.5 sm:p-5 lg:p-6`}>
+            <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-6">
+              <div className="flex items-start gap-2.5">
+                {view.status === "partial"
+                  ? <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
+                  : <CheckCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />}
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight">{view.headline}</h2>
+                  <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
+                </div>
+              </div>
+              <div>
+                <a
+                  href={downloadUrl}
+                  onClick={() => exportFunnel("csv_download_click")}
+                  className="focus-ring inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-3 py-3 text-center font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] sm:w-auto sm:px-5 dark:text-[#101512]"
+                >
+                  <DownloadSimple aria-hidden size={20} weight="bold" className="shrink-0" />
+                  Download {numberFormatter.format(exportedRows)} {exportedRows === 1 ? "row" : "rows"} as CSV
+                </a>
+                <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
+                  This CSV will remain available for download for {EXPORT_JOB_DOWNLOAD_HOURS} hours.
                 </p>
-              )}
+              </div>
             </div>
-            {view.canCancel && (
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="focus-ring inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--muted)] transition hover:text-[var(--text)]"
-              >
-                <X aria-hidden size={16} />
-                Cancel
-              </button>
-            )}
-          </div>
-          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-strong)]">
-            <div
-              className="h-full rounded-full bg-[var(--accent)] transition-[width]"
-              style={{ width: `${view.progress?.percentage ?? 0}%` }}
+            <dl className={`${exportMotion.metrics} mt-5 grid grid-cols-2 divide-x divide-[var(--line)] rounded-xl border border-[var(--line)] bg-[var(--background)]`}>
+              <div className="min-w-0 p-3 sm:px-4"><dt className="text-xs leading-5 font-medium text-[var(--muted)] sm:text-sm">Followers exported</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{numberFormatter.format(exportedRows)}</dd></div>
+              <div className="min-w-0 p-3 sm:px-4"><dt className="text-xs leading-5 font-medium text-[var(--muted)] sm:text-sm">Export Credits used</dt><dd className="mt-0.5 text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl">{formatCredits(rowsToExportCredits(exportedRows))}</dd></div>
+            </dl>
+            <ExportPreview key={downloadUrl} downloadUrl={downloadUrl} />
+            <ExportCredits
+              refreshKey={creditsRefreshKey}
+              targetRows={recommendedTargetRows}
+              recommendPack={recommendedTargetRows !== undefined}
             />
-          </div>
+          </section>
+          )}
+
+          {profile && estimate && (
+            <section aria-live="polite" className="overflow-hidden lg:grid lg:grid-cols-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-[0_1px_2px_var(--shadow)]">
+              <div className="flex items-start gap-4 p-5 sm:p-6">
+                {profile.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={profile.avatarUrl} alt={`${profile.username} profile`} className="size-14 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <div className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <InstagramLogo aria-hidden size={27} />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="truncate text-lg font-semibold">{profile.displayName ?? profile.username}</h2>
+                    {profile.verified && <CheckCircle aria-label="Verified" size={18} weight="fill" className="text-[var(--accent)]" />}
+                  </div>
+                  <p className="text-sm text-[var(--muted)]">@{profile.username}</p>
+                  {profile.bio && <p className="mt-3 line-clamp-2 text-sm leading-6 text-[var(--muted)]">{profile.bio}</p>}
+                </div>
+              </div>
+
+              <div className="grid border-t border-[var(--line)] sm:grid-cols-[1fr_1.25fr] lg:border-l lg:border-t-0">
+                <div className="p-5 sm:p-6">
+                  <p className="text-sm font-medium text-[var(--muted)]">Followers</p>
+                  <p className="mt-1 text-3xl font-semibold tracking-tight">{numberFormatter.format(profile.followersCount)}</p>
+                </div>
+                <div className="border-t border-[var(--line)] p-5 sm:border-l sm:border-t-0 sm:p-6">
+                  <p className="text-sm font-medium text-[var(--muted)]">Estimated export</p>
+                  <p className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(estimate.estimatedPages * estimate.estimatedPageSize))} Export Credits</p>
+                  <p className="mt-1 text-sm text-[var(--muted)]">
+                    Up to {numberFormatter.format(estimate.estimatedPages * estimate.estimatedPageSize)} follower rows · final count depends on data availability and your plan limits.
+                  </p>
+                </div>
+              </div>
+
+              <div className="border-t border-[var(--line)] bg-[var(--surface-strong)] p-5 sm:p-6 lg:col-span-2">
+                <p className="text-sm leading-6 text-[var(--muted)]">
+                  Only successfully exported rows use your Export Credits (1 Credit per 10 rows).
+                </p>
+                {estimate.estimateIsCapped && (
+                  <p className="mt-2 text-sm font-semibold text-[var(--text)]">This account is larger than the current export limit.</p>
+                )}
+                {profile.isPrivate ? (
+                  <div className="mt-4 flex items-center gap-2 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-semibold text-[var(--danger)]">
+                    <LockSimple aria-hidden size={19} weight="fill" />
+                    Private Instagram accounts cannot be exported.
+                  </div>
+                ) : (
+                  <div className="mt-5 border-t border-[var(--line)] pt-5">
+                    <p className="mb-3 text-sm font-semibold text-[var(--text)]">Verify before export</p>
+                    {!turnstileConfigLoaded ? (
+                      <p id="turnstile-help" role="status" className="text-sm leading-6 text-[var(--muted)]">
+                        Loading bot protection...
+                      </p>
+                    ) : turnstileSiteKey ? (
+                      <TurnstileWidget
+                        key={`${profile.handle}-${turnstileReset}`}
+                        siteKey={turnstileSiteKey}
+                        onTokenChange={handleTurnstileTokenChange}
+                      />
+                    ) : (
+                      <p id="turnstile-help" role="alert" className="rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]">
+                        Bot verification is not configured. Add the Turnstile site key before enabling exports.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleExport}
+                      disabled={isExportActive || !turnstileToken}
+                      aria-describedby="turnstile-help"
+                      className="focus-ring mt-4 inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 py-3.5 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512] sm:w-auto"
+                    >
+                      <Export aria-hidden size={20} weight="bold" />
+                      {exportButtonLabel}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       )}
-
-      {downloadUrl && (
-        <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_var(--shadow)] sm:p-6">
-          <div className="flex items-start gap-3">
-            {view.status === "partial"
-              ? <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-              : <CheckCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />}
-            <div>
-              <h2 className="text-lg font-semibold">{view.headline}</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
-            </div>
-          </div>
-          <a
-            href={downloadUrl}
-            onClick={() => exportFunnel("csv_download_click")}
-            className="focus-ring mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 py-3 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512] sm:w-auto"
-          >
-            <DownloadSimple aria-hidden size={20} weight="bold" />
-            Download {numberFormatter.format(exportedRows)} {exportedRows === 1 ? "row" : "rows"} as CSV
-          </a>
-          <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
-            This CSV will remain available for download for {EXPORT_JOB_DOWNLOAD_HOURS} hours.
-          </p>
-          <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-[var(--line)] pt-5">
-            <div><dt className="text-sm text-[var(--muted)]">Followers exported</dt><dd className="mt-1 text-xl font-semibold">{numberFormatter.format(exportedRows)}</dd></div>
-            <div><dt className="text-sm text-[var(--muted)]">Export Credits used</dt><dd className="mt-1 text-xl font-semibold">{formatCredits(rowsToExportCredits(exportedRows))}</dd></div>
-          </dl>
-          <ExportPreview key={downloadUrl} downloadUrl={downloadUrl} />
-          <ExportCredits
-            refreshKey={creditsRefreshKey}
-            targetRows={recommendedTargetRows}
-            recommendPack={recommendedTargetRows !== undefined}
-          />
-        </section>
-      )}
-
-      {view.kind === "settled" && !downloadUrl && (
-        <section aria-live="polite" className="mt-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
-          <div className="flex items-start gap-3">
-            <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--muted)]" />
-            <div>
-              <h2 className="text-lg font-semibold">{view.headline}</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{view.detail}</p>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {view.kind === "error" && (
-        <div role="alert" className="mt-5 flex items-start gap-3 rounded-2xl border border-[var(--line)] bg-[var(--danger-soft)] p-5">
-          <WarningCircle aria-hidden size={24} weight="fill" className="mt-0.5 shrink-0 text-[var(--danger)]" />
-          <div>
-            <h2 className="text-lg font-semibold text-[var(--danger)]">{view.headline ?? "Export failed"}</h2>
-            {view.detail && <p className="mt-1 text-sm leading-6 text-[var(--danger)]">{view.detail}</p>}
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
 }

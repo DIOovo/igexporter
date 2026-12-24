@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 
 import { ExportTutorialVideo } from "@/components/export-tutorial-video";
+import exportMotion from "@/components/export-motion.module.css";
 import { InstagramExporter } from "@/components/instagram-exporter";
 import { PricingSection } from "@/components/pricing-section";
 import { SiteFooter } from "@/components/site-footer";
@@ -70,36 +71,34 @@ export default async function Home() {
       />
       <SiteHeader />
 
-      <section id="top" className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-[1200px] items-center px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
-        <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.05fr] lg:gap-14">
-          <div>
-            <h1 className="max-w-2xl text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+      <section id="top" className={`${exportMotion.hero} border-b border-[var(--line)]`}>
+        <div className="mx-auto grid max-w-[1200px] items-start gap-6 px-4 pb-9 pt-7 sm:gap-8 sm:px-6 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:gap-10 lg:px-8 lg:py-20 xl:gap-14">
+          <div className="w-full max-w-2xl justify-self-center lg:pt-3">
+            <h1 className="text-balance text-[2.125rem] font-semibold leading-[1.07] tracking-[-0.045em] sm:text-5xl lg:max-w-[11ch] lg:text-6xl">
               IG Follower Export Tool
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
+            <p className="mt-3 max-w-lg text-base leading-6 text-[var(--muted)] sm:mt-5 sm:text-lg sm:leading-8">
               Check a public profile, review the export estimate, then export Instagram followers to CSV with no login required.
             </p>
-            <ul className="mt-7 flex flex-col gap-2.5 text-sm font-medium sm:text-base">
+            <ul className="mt-4 grid max-w-lg grid-cols-2 gap-x-3 gap-y-2.5 border-y border-[var(--line)] py-3 text-sm font-medium leading-5 sm:mt-6 sm:gap-x-5 sm:py-4">
               {heroAdvantages.map((advantage) => (
-                <li key={advantage} className="flex items-center gap-2.5">
-                  <CheckCircle aria-hidden size={19} weight="fill" className="shrink-0 text-[var(--accent)]" />
+                <li key={advantage} className="flex items-start gap-2">
+                  <CheckCircle aria-hidden size={16} weight="fill" className="mt-0.5 shrink-0 text-[var(--accent)]" />
                   {advantage}
                 </li>
               ))}
             </ul>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-0.5 sm:mt-4 sm:gap-x-4">
               <a
                 href={freeExportEnabled ? "#instagram-handle" : "/pricing"}
-                className="focus-ring inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-7 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] dark:text-[#101512]"
+                className="focus-ring inline-flex min-h-10 items-center whitespace-nowrap rounded text-sm font-semibold text-[var(--accent-strong)] underline decoration-[var(--line)] decoration-2 underline-offset-4 transition-colors hover:decoration-current"
               >
                 {freeExportEnabled ? "Try it free" : "View Pricing"}
               </a>
               <p className="text-sm text-[var(--muted)]">{freeExportEnabled ? "Start with a free profile check." : "Use your Export Credits or choose a plan."}</p>
             </div>
           </div>
-          <div className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_16px_48px_var(--shadow)] sm:p-6 lg:p-7">
-            <InstagramExporter />
-          </div>
+          <InstagramExporter />
         </div>
       </section>
 

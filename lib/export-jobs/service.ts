@@ -228,8 +228,8 @@ export class ExportJobService {
       throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
     }
     const rows = await this.dependencies.store.getRows(job.id, 0, Math.min(10, job.uniqueRows));
-    return rows.slice(0, 10).map(({ username, fullName, followersCount, profileUrl, avatarUrl, verified }) => ({
-      username, fullName, followersCount, profileUrl, avatarUrl, verified,
+    return rows.slice(0, 10).map(({ username, fullName, followersCount, profileUrl, avatarUrl, verified, instagramUserId, isPrivate }) => ({
+      username, fullName, followersCount, profileUrl, avatarUrl, verified, instagramUserId, isPrivate,
     }));
   }
 

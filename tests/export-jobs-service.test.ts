@@ -260,13 +260,16 @@ describe("read-only export preview", () => {
     expect(store.releaseCount).toBe(0);
     await expect(service(store, provider).previewJob(JOB_ID, SUBJECT_B)).rejects.toMatchObject({ status: 404 });
   });
-  it("uses stored avatars and verification while keeping preview fields limited", async () => {
+  it("returns every CSV field for the owned preview without internal metadata", async () => {
     const store = new MemoryExportJobStore(200, { status: "partial", uniqueRows: 1, downloadExpiresAt: "2100-01-01T00:00:00Z" });
-    store.rows = [{ username: "example", avatarUrl: "https://example.com/avatar.jpg", verified: false, instagramUserId: "123", isPrivate: true }];
+    const follower = {
+      username: "example", fullName: "Example", followersCount: 0,
+      profileUrl: "https://www.instagram.com/example/", avatarUrl: "https://example.com/avatar.jpg",
+      verified: false, instagramUserId: "90071992547409931", isPrivate: true,
+    };
+    store.rows = [{ ...follower, internalRowId: "private" } as typeof follower];
     const [row] = await service(store, vi.fn()).previewJob(JOB_ID, SUBJECT_A);
-    expect(row).toMatchObject({ username: "example", avatarUrl: "https://example.com/avatar.jpg", verified: false });
-    expect(row).not.toHaveProperty("instagramUserId");
-    expect(row).not.toHaveProperty("isPrivate");
+    expect(row).toEqual(follower);
   });
   it.each(["ready", "running", "failed"] as const)("rejects %s", async (status) => {
     const store = new MemoryExportJobStore(200, { status, uniqueRows: 20, downloadExpiresAt: "2100-01-01T00:00:00Z" });

@@ -1,0 +1,66 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 86% 12%, var(--accent-soft), transparent 65%);
+  content: "";
+}
+
+.progressFill {
+  transform-origin: left center;
+  background: linear-gradient(to right, var(--accent-strong), var(--accent));
+  transition-property: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero::before {
+    animation: heroGlow 900ms ease-out;
+  }
+
+  .progressFill {
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .result {
+    animation: resultHighlight 520ms ease-out;
+  }
+
+  .metrics {
+    animation: resultRise 300ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  }
+
+  .preview {
+    animation: resultRise 340ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  }
+}
+
+@keyframes heroGlow {
+  from {
+    transform: translateX(-2%);
+    opacity: 0.42;
+  }
+}
+
+@keyframes resultHighlight {
+  from {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  to {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes resultRise {
+  from {
+    transform: translateY(6px);
+    opacity: 0.86;
+  }
+}

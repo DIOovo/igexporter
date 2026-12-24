@@ -8,27 +8,28 @@ const videoId = "LVQsta5MvzA";
 const videoTitle = "How to export Instagram followers to CSV";
 
 export function ExportTutorialVideo() {
-  const [showPlayer, setShowPlayer] = useState(false);
+  const [demo, setDemo] = useState<"mobile" | "desktop" | null>(null);
 
   return (
     <div className="mt-8 max-w-3xl">
       <h3 className="mb-3 text-lg font-semibold">{videoTitle}</h3>
-      <div className="relative aspect-video min-h-[200px] w-full rounded-2xl bg-[#102a24]">
-        {showPlayer ? (
-          <iframe
+      <div className={`relative overflow-hidden rounded-2xl bg-[#102a24] ${demo === "mobile" ? "aspect-[390/844] max-w-[390px]" : "aspect-video min-h-[200px] w-full"}`}>
+        {demo ? (
+          <video
             ref={(player) => player?.focus()}
-            title={videoTitle}
-            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&playsinline=1`}
-            allow="autoplay; encrypted-media; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-            className="absolute inset-0 size-full rounded-2xl"
+            aria-label={videoTitle}
+            src={`/export-results-demo-${demo}.mp4`}
+            autoPlay
+            controls
+            muted
+            playsInline
+            className="absolute inset-0 size-full object-contain"
           />
         ) : (
           <button
             type="button"
             aria-label="Play the Instagram follower export tutorial"
-            onClick={() => setShowPlayer(true)}
+            onClick={() => setDemo(window.matchMedia("(max-width: 639px)").matches ? "mobile" : "desktop")}
             className="focus-ring group absolute inset-0 grid size-full cursor-pointer place-items-center overflow-hidden rounded-2xl"
           >
             <Image src="/export-followers-tutorial.webp" alt="" fill unoptimized className="object-contain" />
