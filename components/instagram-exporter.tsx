@@ -22,6 +22,7 @@ import {
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { ExportCredits } from "@/components/export-credits";
+import { InstagramExampleAccounts } from "@/components/instagram-example-accounts";
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
@@ -290,6 +291,7 @@ export function InstagramExporter({ browseFollowers = false }: { browseFollowers
               {profilePhase === "loading" ? "Checking profile" : browseFollowers ? "View Followers" : freeExportEnabled ? "Try it free" : "Check profile"}
             </button>
           </div>
+          {browseFollowers && <InstagramExampleAccounts onPick={handleInputChange} disabled={busy} />}
           <p id="handle-help" className="text-sm leading-5 text-[var(--muted)]">
             {freeExportEnabled ? "Start with a free profile check. Followers are not fetched until you confirm." : "Use your existing Export Credits or choose a plan. Followers are not fetched until you confirm."}
           </p>

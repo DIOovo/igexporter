@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RelatedReading } from "@/components/related-reading";
 import { Briefcase, CaretDown, Check, DownloadSimple, Eye, FileCsv, ListMagnifyingGlass, LockSimple, MagnifyingGlass, ShieldCheck, Users } from "@phosphor-icons/react/dist/ssr";
 
 import { FollowingViewer, FollowingViewerFinalCta, FollowingViewerUpgradeButton } from "@/components/following-viewer";
@@ -114,6 +115,7 @@ export default async function FollowingViewerPage() {
         </div>
       </section>
 
+      <RelatedReading page="/following-viewer" />
       <section aria-labelledby="related-tools-heading" className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20">
         <div className="mx-auto max-w-4xl">
           <h2 id="related-tools-heading" className="text-2xl font-semibold tracking-tight">Related tools</h2>

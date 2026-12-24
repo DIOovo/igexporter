@@ -9,6 +9,8 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
+import { FollowingListComparison } from "@/components/following-list-comparison";
+import { InstagramExampleAccounts } from "@/components/instagram-example-accounts";
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
@@ -172,6 +174,9 @@ export function FollowingViewer() {
             View Following
           </button>
         </div>
+        <div className="mt-3">
+          <InstagramExampleAccounts onPick={changeInput} disabled={phase === "checking" || phase === "loading"} />
+        </div>
         <div className="mt-4">
           {siteKey ? <TurnstileWidget siteKey={siteKey} action={TURNSTILE_FOLLOWING_VIEWER_ACTION} copy={verificationCopy} onTokenChange={setToken} /> : <p className="text-sm text-[var(--muted)]">Preparing verification...</p>}
         </div>
@@ -208,6 +213,7 @@ export function FollowingViewer() {
       )}
       {result && phase === "shown" && rows.length === 0 && <div className="mt-6 rounded-xl border border-[var(--line)] p-4 text-sm text-[var(--muted)]">No following rows are available with your current Export Credits.</div>}
       <p className="mt-5 text-center text-xs leading-5 text-[var(--muted)]">Public profiles only. No Instagram login required.</p>
+      <FollowingListComparison visibleUsernames={rows.map(({ username }) => username)} />
     </div>
   );
 }

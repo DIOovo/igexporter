@@ -103,6 +103,11 @@ export default async function GuidePage({ params }: GuidePageProps) {
         {guide.unfollowerLink.intro}{" "}
         <Link className={textLink} href="/unfollower-tracker">{guide.unfollowerLink.label}</Link>.
       </p>
+      {slug === "how-to-see-who-someone-recently-followed-on-instagram" && (
+        <p className="mt-3 leading-7 text-[var(--muted)]">
+          If you saved two lists, <Link className={textLink} href="/following-viewer#following-list-comparison">compare the earlier and later following lists</Link> to see which usernames appeared or disappeared between checks.
+        </p>
+      )}
 
       <section aria-labelledby="guide-faq" className="mt-10">
         <h2 id="guide-faq" className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
@@ -123,6 +128,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
         </Link>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
           <li><Link className={textLink} href="/follower-tracker">Track changes in follower counts</Link></li>
+          <li><Link className={textLink} href="/follower-viewer">Browse public follower records</Link></li>
         </ul>
       </section>
     </article>

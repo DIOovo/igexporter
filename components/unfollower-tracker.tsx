@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import { InstagramExampleAccounts } from "@/components/instagram-example-accounts";
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { WeeklyTrackingSettings } from "@/components/weekly-tracking-settings";
@@ -245,6 +246,9 @@ export function UnfollowerTracker({ weeklyTrackingEnabled = false }: { weeklyTra
             {busy ? <SpinnerGap aria-hidden className="animate-spin" /> : <UserMinus aria-hidden />}
             {busy ? "Creating snapshot…" : "Track Unfollowers"}
           </button>
+        </div>
+        <div className="mt-3">
+          <InstagramExampleAccounts onPick={setInput} disabled={busy} />
         </div>
         <p className="mt-3 text-sm text-[var(--muted)]">Supports @username, username, and instagram.com/username</p>
         <div className="mt-5">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { RelatedReading } from "@/components/related-reading";
 
 import exportMotion from "@/components/export-motion.module.css";
 import { InstagramExporter } from "@/components/instagram-exporter";
@@ -207,6 +208,7 @@ export default async function FollowerViewerPage() {
         </div>
       </section>
 
+      <RelatedReading page="/follower-viewer" />
       <section className={section}>
         <h2 className={sectionTitle}>Check a public Instagram profile</h2>
         <a href="#instagram-handle" className="focus-ring mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-5 py-2 font-semibold text-white dark:text-[#101512]">View Followers</a>
