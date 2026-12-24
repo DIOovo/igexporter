@@ -25,7 +25,13 @@ function settledView(state: Extract<ExportControllerState, { operation: "settled
   switch (status) {
     case "completed":
       headline = "Export complete";
-      detail = "Your CSV is ready to download.";
+      if (state.canDownload) {
+        detail = "Your CSV is ready to download.";
+      } else if (progress?.currentRows === 0) {
+        detail = "No follower rows were available to export.";
+      } else {
+        detail = "This CSV is no longer available for download.";
+      }
       break;
     case "partial":
       if (state.job?.stopReason === "allowance_limit" && state.canDownload && progress) {

@@ -12,7 +12,7 @@ import {
   getExportJobStore,
   type ExportJobStore,
 } from "@/lib/export-jobs/store";
-import type { ExportJobTerminalStatus, InternalExportJob } from "@/lib/export-jobs/types";
+import { isExportJobDownloadable, type ExportJobTerminalStatus, type InternalExportJob } from "@/lib/export-jobs/types";
 import {
   FollowerPaginationIntegrityError,
   fetchInstagramFollowerPage,
@@ -224,8 +224,7 @@ export class ExportJobService {
 
   async previewJob(jobId: string, billingSubjectId: string) {
     const job = await this.getOwnedJob(jobId, billingSubjectId);
-    if (!["completed", "partial"].includes(job.status) || job.uniqueRows <= 0
-      || !job.downloadExpiresAt || !(Date.parse(job.downloadExpiresAt) > this.dependencies.now())) {
+    if (!isExportJobDownloadable(job, this.dependencies.now())) {
       throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
     }
     const rows = await this.dependencies.store.getRows(job.id, 0, Math.min(10, job.uniqueRows));
@@ -236,15 +235,7 @@ export class ExportJobService {
 
   async downloadJob(jobId: string, billingSubjectId: string): Promise<ExportJobDownload> {
     const job = await this.getOwnedJob(jobId, billingSubjectId);
-    const downloadExpiresAt = job.downloadExpiresAt === null
-      ? Number.NaN
-      : Date.parse(job.downloadExpiresAt);
-    if (
-      !["completed", "partial"].includes(job.status)
-      || job.uniqueRows <= 0
-      || !Number.isFinite(downloadExpiresAt)
-      || downloadExpiresAt <= this.dependencies.now()
-    ) {
+    if (!isExportJobDownloadable(job, this.dependencies.now())) {
       throw new AppError("EXPORT_JOB_NOT_DOWNLOADABLE", 409);
     }
 

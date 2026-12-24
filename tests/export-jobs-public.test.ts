@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   DEFAULT_MAX_PAGES,
@@ -56,6 +56,12 @@ describe("resumable export configuration", () => {
 });
 
 describe("toPublicExportJob", () => {
+  beforeEach(() => {
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-09-11T01:59:59.999Z"));
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
   it("exposes exactly the browser-safe fields", () => {
     const dto = toPublicExportJob(internalJob);
 
@@ -110,5 +116,17 @@ describe("toPublicExportJob", () => {
     const dto = toPublicExportJob({ ...internalJob, downloadExpiresAt: null });
 
     expect(dto.downloadReady).toBe(false);
+  });
+
+  it.each(["completed", "partial"] as const)("marks a %s CSV unavailable at its exact expiry", (status) => {
+    vi.mocked(Date.now).mockReturnValue(Date.parse("2026-09-11T02:00:00.000Z"));
+
+    expect(toPublicExportJob({ ...internalJob, status }).downloadReady).toBe(false);
+  });
+
+  it("requires a finalized export with rows and a valid future download expiry", () => {
+    expect(toPublicExportJob({ ...internalJob, status: "running" }).downloadReady).toBe(false);
+    expect(toPublicExportJob({ ...internalJob, uniqueRows: 0 }).downloadReady).toBe(false);
+    expect(toPublicExportJob({ ...internalJob, downloadExpiresAt: "invalid" }).downloadReady).toBe(false);
   });
 });

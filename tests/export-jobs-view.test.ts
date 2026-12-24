@@ -32,11 +32,12 @@ function settled(status: PublicExportJob["status"], overrides: Partial<PublicExp
     downloadReady: downloadable,
     ...overrides,
   });
+  const canDownload = downloadable && job.downloadReady && job.exportedRows > 0;
   return {
     operation: "settled",
     job,
-    canDownload: downloadable && (overrides.exportedRows ?? 100) > 0,
-    downloadUrl: downloadable ? `/api/instagram/export-jobs/${JOB_ID}/download` : null,
+    canDownload,
+    downloadUrl: canDownload ? `/api/instagram/export-jobs/${JOB_ID}/download` : null,
   };
 }
 
@@ -46,7 +47,20 @@ describe("toExportView", () => {
 
     expect(view).toMatchObject({ kind: "settled", status: "completed", canDownload: true });
     expect(view.headline).toBe("Export complete");
+    expect(view.detail).toBe("Your CSV is ready to download.");
     expect(view.downloadUrl).toBe(`/api/instagram/export-jobs/${JOB_ID}/download`);
+  });
+
+  it("explains a completed export with no rows instead of promising a CSV", () => {
+    const view = toExportView(settled("completed", { exportedRows: 0, downloadReady: false }));
+
+    expect(view).toMatchObject({ canDownload: false, downloadUrl: null, detail: "No follower rows were available to export." });
+  });
+
+  it("explains an unavailable CSV for a completed export with rows", () => {
+    const view = toExportView(settled("completed", { downloadReady: false }));
+
+    expect(view).toMatchObject({ canDownload: false, downloadUrl: null, detail: "This CSV is no longer available for download." });
   });
 
   it("maps partial to a downloadable settled view", () => {

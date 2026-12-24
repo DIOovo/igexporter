@@ -119,6 +119,13 @@ export interface FinalizeExportJobInput {
   downloadTtlSeconds?: number;
 }
 
+export function isExportJobDownloadable(job: InternalExportJob, now: number): boolean {
+  return (job.status === "completed" || job.status === "partial")
+    && job.uniqueRows > 0
+    && job.downloadExpiresAt !== null
+    && Date.parse(job.downloadExpiresAt) > now;
+}
+
 /**
  * Maps an internal export job to the browser-safe DTO. Keep this the single
  * place that decides which fields are allowed to cross the browser boundary,
@@ -142,7 +149,7 @@ export function toPublicExportJob(job: InternalExportJob): PublicExportJob {
     creditsUsed: job.creditsUsed,
     hasMore: job.hasMore,
     stopReason: job.stopReason,
-    downloadReady: job.downloadExpiresAt !== null,
+    downloadReady: isExportJobDownloadable(job, Date.now()),
     activeExpiresAt: job.activeExpiresAt,
     completedAt: job.completedAt,
   };
