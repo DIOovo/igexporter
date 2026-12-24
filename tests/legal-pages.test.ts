@@ -33,11 +33,17 @@ describe("legal pages", () => {
     expect(privacyMetadata.title).toBe("Privacy Policy | IG Exporter");
   });
 
-  it("publishes HTTPS sitemap entries for the home and legal pages", () => {
+  it("publishes HTTPS sitemap entries for the existing pages and blog guides", () => {
     const entries = sitemap();
     const paths = entries.map((entry) => new URL(entry.url).pathname);
 
-    expect(paths).toEqual(["/", "/pricing", "/follower-tracker", "/unfollower-tracker", "/following-viewer", "/terms", "/privacy"]);
+    expect(paths).toEqual([
+      "/", "/pricing", "/follower-tracker", "/unfollower-tracker", "/following-viewer", "/terms", "/privacy",
+      "/blog",
+      "/blog/how-to-see-who-someone-recently-followed-on-instagram",
+      "/blog/instagram-following-list-order",
+      "/blog/how-to-see-who-someone-follows-on-instagram",
+    ]);
     expect(entries.every((entry) => entry.url.startsWith("https://"))).toBe(true);
   });
 

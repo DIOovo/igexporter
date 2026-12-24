@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { blogGuides, guidePath } from "@/lib/blog";
 import { siteUrl } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -11,6 +12,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/following-viewer", changeFrequency: "daily" as const, priority: 0.8 },
     { path: "/terms", changeFrequency: "monthly" as const, priority: 0.3 },
     { path: "/privacy", changeFrequency: "monthly" as const, priority: 0.3 },
+    { path: "/blog", changeFrequency: "weekly" as const, priority: 0.6 },
+    ...blogGuides.map(({ slug }) => ({
+      path: guidePath(slug),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
   ];
 
   return routes.map((route) => (
