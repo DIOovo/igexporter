@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { guidePath } from "@/lib/blog";
+import { guidePath, publicFollowersGuideSlug } from "@/lib/blog";
 
 const recent = "how-to-see-who-someone-recently-followed-on-instagram";
 const order = "instagram-following-list-order";
@@ -12,6 +12,7 @@ const reading = {
     { slug: order, label: "Why the Instagram following list isn’t in date order" },
   ],
   "/follower-viewer": [
+    { slug: publicFollowersGuideSlug, label: "How to see someone’s followers on Instagram" },
     { slug: fullList, label: "See who someone follows, alongside who follows them" },
   ],
   "/follower-tracker": [

@@ -43,6 +43,7 @@ describe("legal pages", () => {
       "/blog/how-to-see-who-someone-recently-followed-on-instagram",
       "/blog/instagram-following-list-order",
       "/blog/how-to-see-who-someone-follows-on-instagram",
+      "/blog/how-to-see-someones-followers-on-instagram",
     ]);
     expect(entries.every((entry) => entry.url.startsWith("https://"))).toBe(true);
   });

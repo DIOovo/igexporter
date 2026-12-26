@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { blogGuides, followingViewerPath, guidePath } from "@/lib/blog";
+import { blogGuides, defaultRelatedTools, guidePath } from "@/lib/blog";
 import { siteName, siteUrl } from "@/lib/site";
 import { serializeJsonLd } from "@/lib/structured-data";
 
@@ -99,10 +99,12 @@ export default async function GuidePage({ params }: GuidePageProps) {
         </section>
       ))}
 
-      <p className="mt-6 leading-7 text-[var(--muted)]">
-        {guide.unfollowerLink.intro}{" "}
-        <Link className={textLink} href="/unfollower-tracker">{guide.unfollowerLink.label}</Link>.
-      </p>
+      {guide.unfollowerLink && (
+        <p className="mt-6 leading-7 text-[var(--muted)]">
+          {guide.unfollowerLink.intro}{" "}
+          <Link className={textLink} href="/unfollower-tracker">{guide.unfollowerLink.label}</Link>.
+        </p>
+      )}
       {slug === "how-to-see-who-someone-recently-followed-on-instagram" && (
         <p className="mt-3 leading-7 text-[var(--muted)]">
           If you saved two lists, <Link className={textLink} href="/following-viewer#following-list-comparison">compare the earlier and later following lists</Link> to see which usernames appeared or disappeared between checks.
@@ -123,12 +125,13 @@ export default async function GuidePage({ params }: GuidePageProps) {
 
       <section aria-labelledby="guide-tools" className="mt-10 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
         <h2 id="guide-tools" className="text-2xl font-semibold tracking-tight">Check a public account</h2>
-        <Link href={followingViewerPath} className="focus-ring mt-4 inline-flex min-h-11 max-w-full items-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white dark:text-[#101512]">
-          {guide.toolLabel}
+        <Link href={guide.tool.href} className="focus-ring mt-4 inline-flex min-h-11 max-w-full items-center rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white dark:text-[#101512]">
+          {guide.tool.label}
         </Link>
         <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-3 text-sm">
-          <li><Link className={textLink} href="/follower-tracker">Track changes in follower counts</Link></li>
-          <li><Link className={textLink} href="/follower-viewer">Browse public follower records</Link></li>
+          {(guide.relatedTools ?? defaultRelatedTools).map(({ href, label }) => (
+            <li key={href}><Link className={textLink} href={href}>{label}</Link></li>
+          ))}
         </ul>
       </section>
     </article>

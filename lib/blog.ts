@@ -12,11 +12,25 @@ interface Guide {
   steps: { title: string; body: string }[];
   sections: { title: string; body: string; source?: GuideLink }[];
   faq: { question: string; answer: string }[];
-  toolLabel: string;
-  unfollowerLink: { intro: string; label: string };
+  tool: GuideLink;
+  relatedTools?: readonly GuideLink[];
+  unfollowerLink?: { intro: string; label: string };
 }
 
-export const followingViewerPath = "/following-viewer#following-viewer-tool";
+const followingViewerPath = "/following-viewer#following-viewer-tool";
+const followerViewerPath = "/follower-viewer#instagram-handle";
+
+const followerTrackerLink: GuideLink = {
+  href: "/follower-tracker",
+  label: "Track changes in follower counts",
+};
+
+export const defaultRelatedTools: readonly GuideLink[] = [
+  followerTrackerLink,
+  { href: "/follower-viewer", label: "Browse public follower records" },
+];
+
+export const publicFollowersGuideSlug = "how-to-see-someones-followers-on-instagram";
 
 const instagramPrivacy: GuideLink = {
   href: "https://help.instagram.com/517073653436611/",
@@ -80,7 +94,7 @@ export const blogGuides: readonly Guide[] = [
         answer: "The Following Viewer requires a public target account. Use a profile whose following data Instagram makes available.",
       },
     ],
-    toolLabel: "Compare public Instagram following lists",
+    tool: { href: followingViewerPath, label: "Compare public Instagram following lists" },
     unfollowerLink: { intro: "To compare who stopped following a profile, use the", label: "Instagram unfollowers tracker" },
   },
   {
@@ -144,7 +158,7 @@ export const blogGuides: readonly Guide[] = [
         answer: "The profile count and the available list are separate. Instagram visibility and your viewing allowance can limit the rows displayed.",
       },
     ],
-    toolLabel: "Browse the available Instagram following list",
+    tool: { href: followingViewerPath, label: "Browse the available Instagram following list" },
     unfollowerLink: { intro: "To identify follower changes over time,", label: "compare two follower snapshots" },
   },
   {
@@ -208,8 +222,75 @@ export const blogGuides: readonly Guide[] = [
         answer: "Following relationships, usernames and public visibility can change. Record the date and the number of rows whenever you need a reference for later.",
       },
     ],
-    toolLabel: "View who a public Instagram account follows",
+    tool: { href: followingViewerPath, label: "View who a public Instagram account follows" },
     unfollowerLink: { intro: "To check changes in who follows a profile,", label: "find changes in a public follower list" },
+  },
+  {
+    slug: publicFollowersGuideSlug,
+    title: "How to See Someone’s Followers on Instagram",
+    description: "See who follows a public Instagram account, check an exact username in the available follower rows, and learn why the list can be shorter than the count.",
+    intro: "Open the person’s Instagram profile and select Followers to see the list Instagram makes available to you. If you only have a public username or profile link, you can also check the available rows in your browser with the Instagram Follower Viewer.",
+    stepsHeading: "How to view someone’s public Instagram followers",
+    steps: [
+      {
+        title: "Check the profile username",
+        body: "Open the Follower Viewer and paste the username or profile link. Choose View Followers. Confirm the handle and follower count shown on the profile before asking for the list.",
+      },
+      {
+        title: "Review the estimate and open the list",
+        body: "The profile check shows an estimate before the tool fetches follower rows. Review the estimate and your available Export Credits, complete the bot check, then select View Follower List.",
+      },
+      {
+        title: "Look for the exact handle",
+        body: "Browse the returned rows page by page. If two profiles have the same display name, match the username or open the profile link to confirm which one you found.",
+      },
+      {
+        title: "Save a dated copy if you need one",
+        body: "Use Download CSV when a result is available. Note the date, the profile’s displayed follower count and the number of rows delivered. Those details help you interpret a partial list later.",
+      },
+    ],
+    sections: [
+      {
+        title: "What a missing username means",
+        body: "Suppose a public bakery shows 1,200 followers, but the viewer returns 200 rows. Finding a customer’s exact handle confirms it appears in those rows. If the handle is absent, you still do not know whether the customer follows the bakery. Instagram visibility, Export Credits and per-job limits can all reduce the number of rows you see.",
+      },
+      {
+        title: "Followers, Following and follower-count history",
+        body: "Followers shows who follows the profile. Following shows the accounts that profile follows. If your question is whether a creator’s audience is growing, a series of follower counts over time is more useful than looking at one list.",
+      },
+      {
+        title: "Public and private profile limits",
+        body: "The browser viewer uses available follower data for public profiles. For a private profile, use Instagram’s own access rules. A public profile can also have follower rows that the viewer cannot retrieve.",
+        source: instagramPrivacy,
+      },
+    ],
+    faq: [
+      {
+        question: "Can I see someone’s Instagram followers without logging in to Instagram?",
+        answer: "The Follower Viewer uses a public username or profile link and runs in your browser. It does not ask for an Instagram account or password.",
+      },
+      {
+        question: "Can I see a private account’s followers?",
+        answer: "The viewer supports public profiles only. Instagram controls who can access a private profile.",
+      },
+      {
+        question: "Why does the list have fewer rows than the follower count?",
+        answer: "The profile count is separate from the available list. Instagram visibility, your Export Credits balance and the limits of one job affect how many rows a result contains.",
+      },
+      {
+        question: "Do I use more Export Credits when I change pages or download the CSV?",
+        answer: "Paging through a saved result and downloading the CSV for that same result do not use additional Export Credits.",
+      },
+      {
+        question: "Does the list show when someone started following?",
+        answer: "The public rows show available account information at the time of the check. They do not contain the date an account started following.",
+      },
+    ],
+    tool: { href: followerViewerPath, label: "See who follows a public Instagram account" },
+    relatedTools: [
+      { href: "/following-viewer", label: "View the accounts a public profile follows" },
+      followerTrackerLink,
+    ],
   },
 ];
 
