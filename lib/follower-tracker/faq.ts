@@ -17,6 +17,11 @@ export const followerTrackerFaqItems = [
       "No. The tracker uses publicly available profile information and never asks for an Instagram password or account login.",
   },
   {
+    question: "Do I need a Chrome extension or app to track Instagram followers?",
+    answer:
+      "No. The Follower Tracker runs in your browser and checks public follower counts. You do not need to install anything or sign in to Instagram.",
+  },
+  {
     question: "Does the tracker work for private accounts?",
     answer:
       "The tracker currently supports public Instagram accounts only.",
