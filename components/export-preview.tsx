@@ -157,11 +157,16 @@ export function ExportPreview({ downloadUrl, browse = false }: { downloadUrl: st
           </thead>
           <tbody role="rowgroup">
             {loadedPage.rows.map((row) => {
+              const canOpenProfile = browse && row.profileUrl === `https://www.instagram.com/${encodeURIComponent(row.username)}/`;
               const cells = [
                 <span key="name" className="font-medium">{row.username}</span>,
                 row.fullName ?? "—",
                 row.followersCount === undefined ? "—" : numberFormatter.format(row.followersCount),
-                row.profileUrl ?? "—",
+                canOpenProfile ? (
+                  <a key="profile" href={row.profileUrl} target="_blank" rel="noreferrer" className="focus-ring rounded-sm text-[var(--accent-strong)] underline underline-offset-2">
+                    {row.profileUrl}
+                  </a>
+                ) : row.profileUrl ?? "—",
                 row.avatarUrl?.startsWith("https://") ? (
                   <a
                     key="avatar"
