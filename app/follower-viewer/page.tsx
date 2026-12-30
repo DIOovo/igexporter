@@ -100,13 +100,13 @@ export default async function FollowerViewerPage() {
   };
 
   return (
-    <main className={exportMotion.homeTheme}>
+    <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
-      <SiteHeader appearance="export-home" />
+      <SiteHeader />
       <section id="follower-viewer-tool" className={exportMotion.hero}>
         <div className="mx-auto max-w-6xl px-5 pb-14 pt-12 sm:pb-20 sm:pt-16">
           <header className="mx-auto max-w-3xl text-center">
-            <h1 className="text-4xl font-bold tracking-[-0.045em] sm:text-6xl">{heading}</h1>
+            <h1 className={`${exportMotion.pageTitle} text-4xl sm:text-5xl lg:text-6xl`}>{heading}</h1>
             <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">{description}</p>
             <p className="mt-4 text-sm font-medium text-[var(--muted)]">No login needed · No password · Nothing to install</p>
           </header>

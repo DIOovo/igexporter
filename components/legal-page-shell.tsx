@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteLogo } from "@/components/site-logo";
 
@@ -25,7 +26,7 @@ export function LegalPageShell({ children, description, title }: LegalPageShellP
 
       <article className="mx-auto max-w-[72ch] px-4 pb-20 pt-12 sm:px-6 sm:pb-28 sm:pt-16">
         <header className="border-b border-[var(--line)] pb-10">
-          <h1 className="text-4xl font-semibold leading-tight tracking-[-0.035em] sm:text-5xl">
+          <h1 className={`${exportMotion.pageTitle} text-4xl sm:text-5xl`}>
             {title}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">

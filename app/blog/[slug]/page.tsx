@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { blogGuides, defaultRelatedTools, guidePath } from "@/lib/blog";
 import { siteName, siteUrl } from "@/lib/site";
 import { serializeJsonLd } from "@/lib/structured-data";
@@ -75,7 +76,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
       </nav>
 
       <header className="mt-5 border-b border-[var(--line)] pb-8">
-        <h1 className="text-4xl font-semibold leading-tight tracking-[-0.04em] sm:text-5xl">{guide.title}</h1>
+        <h1 className={`${exportMotion.pageTitle} text-4xl sm:text-5xl`}>{guide.title}</h1>
         <p className="mt-5 text-lg leading-8 text-[var(--muted)]">{guide.intro}</p>
       </header>
 

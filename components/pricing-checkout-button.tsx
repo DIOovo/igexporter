@@ -88,7 +88,7 @@ export function PricingCheckoutButton({
         onClick={handleCheckout}
         disabled={loading || unavailable}
         aria-describedby={errorMessage ? `${plan}-checkout-error` : undefined}
-        className={`focus-ring inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${emphasized
+        className={`focus-ring inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-center font-semibold leading-tight transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${emphasized
           ? "bg-[var(--accent)] text-white hover:bg-[var(--accent-strong)] dark:text-[#101512]"
           : subtle
             ? "border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface-strong)]"
@@ -96,8 +96,8 @@ export function PricingCheckoutButton({
         }`}
       >
         {loading
-          ? <SpinnerGap aria-hidden size={19} weight="bold" className="animate-spin" />
-          : <ArrowRight aria-hidden size={19} weight="bold" />}
+          ? <SpinnerGap aria-hidden size={19} weight="bold" className="shrink-0 animate-spin" />
+          : <ArrowRight aria-hidden size={19} weight="bold" className="shrink-0" />}
         {loading ? "Creating checkout" : unavailable ? "Checkout coming soon" : label}
       </button>
       {errorMessage && (

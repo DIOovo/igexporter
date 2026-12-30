@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { isLiveDataUnavailable } from "@/lib/client/live-data-unavailable";
 import {
@@ -403,14 +404,14 @@ export function FollowerTracker({ bundleEnabled = false }: { bundleEnabled?: boo
   const firstSnapshot = result && "firstSnapshot" in result ? result.firstSnapshot : false;
 
   return (
-    <div className="mt-7 w-full max-w-2xl">
-      <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+    <div className="w-full min-w-0 max-w-2xl">
+      <form onSubmit={handleSubmit} className={`${exportMotion.toolCard} space-y-3 border border-[var(--line)] bg-[var(--surface)] p-4 text-left sm:p-6`} noValidate>
         <label htmlFor="follower-tracker-handle" className="block text-sm font-semibold text-[var(--text)]">
           Instagram username
         </label>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div className="relative">
-            <InstagramLogo aria-hidden size={20} weight="regular" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
+            <InstagramLogo aria-hidden size={20} weight="regular" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--input-muted)]" />
             <input
               id="follower-tracker-handle"
               name="handle"
@@ -420,14 +421,14 @@ export function FollowerTracker({ bundleEnabled = false }: { bundleEnabled?: boo
               autoComplete="off"
               spellCheck={false}
               aria-describedby="tracker-help tracker-error"
-              className="focus-ring h-13 w-full rounded-xl border border-[var(--line)] bg-[var(--surface)] pl-12 pr-4 text-base text-[var(--text)] shadow-[0_2px_10px_var(--shadow)] placeholder:text-[var(--muted)]"
+              className="focus-ring h-14 w-full scroll-mt-28 rounded-2xl border border-[var(--input-line)] bg-[var(--input-surface)] pl-12 pr-4 text-base text-[var(--text)] placeholder:text-[var(--placeholder)]"
               disabled={busy}
             />
           </div>
           <button
             type="submit"
             disabled={busy}
-            className="focus-ring inline-flex h-13 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
+            className="focus-ring inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 dark:text-[#101512]"
           >
             <MagnifyingGlass aria-hidden size={19} weight="bold" />
             {busy ? "Tracking" : "Track Followers"}

@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { InstagramExampleAccounts } from "@/components/instagram-example-accounts";
 import { LiveDataUnavailableNotice } from "@/components/live-data-unavailable-notice";
 import { TurnstileWidget } from "@/components/turnstile-widget";
@@ -235,14 +236,14 @@ export function UnfollowerTracker({ weeklyTrackingEnabled = false }: { weeklyTra
   }
   return (
     <div className="w-full">
-      <form onSubmit={submit} className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_var(--shadow)] sm:p-6">
+      <form onSubmit={submit} className={`${exportMotion.toolCard} border border-[var(--line)] bg-[var(--surface)] p-4 text-left sm:p-6`}>
         <label htmlFor="unfollower-handle" className="sr-only">Instagram username</label>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
-            <InstagramLogo aria-hidden size={21} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input id="unfollower-handle" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Enter an Instagram username" className="focus-ring h-12 w-full rounded-xl border border-[var(--line)] bg-[var(--background)] pl-12 pr-4 outline-none" />
+          <div className="relative min-w-0 flex-1">
+            <InstagramLogo aria-hidden size={21} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--input-muted)]" />
+            <input id="unfollower-handle" value={input} onChange={(event) => setInput(event.target.value)} placeholder="Enter an Instagram username" className="focus-ring h-14 w-full scroll-mt-28 rounded-2xl border border-[var(--input-line)] bg-[var(--input-surface)] pl-12 pr-4 text-base placeholder:text-[var(--placeholder)]" />
           </div>
-          <button disabled={busy || !turnstileToken} className="focus-ring inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
+          <button disabled={busy || !turnstileToken} className="focus-ring inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
             {busy ? <SpinnerGap aria-hidden className="animate-spin" /> : <UserMinus aria-hidden />}
             {busy ? "Creating snapshot…" : "Track Unfollowers"}
           </button>

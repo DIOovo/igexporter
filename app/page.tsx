@@ -10,7 +10,6 @@ import {
   Receipt,
   ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
-import localFont from "next/font/local";
 import Link from "next/link";
 
 import { ExportTutorialVideo } from "@/components/export-tutorial-video";
@@ -24,20 +23,6 @@ import { getHomepageStructuredData, serializeJsonLd } from "@/lib/structured-dat
 import { getFreeExportEnabled } from "@/lib/free-export";
 import { getFreeTrackingEnabled } from "@/lib/free-tracking";
 import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
-
-const bodyFont = localFont({
-  src: "./fonts/dm-sans.woff2",
-  weight: "100 1000",
-  display: "swap",
-  variable: "--export-body-font",
-});
-
-const displayFont = localFont({
-  src: "./fonts/bricolage-grotesque.woff2",
-  weight: "200 800",
-  display: "swap",
-  variable: "--export-display-font",
-});
 
 const longFormParagraphs = [
   "An IG follower export tool helps turn a public Instagram audience into a CSV that is easier to review, filter, and compare. Instead of asking for an Instagram password or account connection, this tool starts with a public profile check. You can enter a username, an @username, or an Instagram profile URL. The input is normalized before the server requests profile information, so the workflow stays simple even when the original handle format varies.",
@@ -82,12 +67,12 @@ export default async function Home() {
   const bundleEnabled = isBundleCheckoutEnabled();
   const faqItems = getExportFaqItems(freeExportEnabled, bundleEnabled);
   return (
-    <main className={`${exportMotion.homeTheme} ${bodyFont.variable} ${displayFont.variable}`}>
+    <main>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(getHomepageStructuredData(freeExportEnabled, bundleEnabled)) }}
       />
-      <SiteHeader appearance="export-home" />
+      <SiteHeader />
 
       <section id="top" className={exportMotion.hero}>
         <div className={`${exportMotion.heroLayout} mx-auto grid max-w-6xl items-center gap-x-14 gap-y-12 px-5 pb-16 pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-24 lg:pt-20`}>

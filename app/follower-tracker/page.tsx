@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RelatedReading } from "@/components/related-reading";
+import exportMotion from "@/components/export-motion.module.css";
 
 import {
   ChartLineUp,
@@ -95,9 +96,9 @@ export default async function FollowerTrackerPage() {
 
       <SiteHeader />
 
-      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20">
+      <section className={`${exportMotion.hero} px-5 pb-14 pt-12 sm:px-6 sm:pb-16 sm:pt-16 lg:pb-20`}>
         <div className="mx-auto max-w-2xl text-center">
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+          <h1 className={`${exportMotion.pageTitle} text-4xl sm:text-5xl lg:text-6xl`}>
             Instagram Follower Tracker
           </h1>
           <p className="mt-5 text-base leading-7 text-[var(--muted)] sm:text-lg">

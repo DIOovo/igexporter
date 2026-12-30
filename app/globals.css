@@ -1,34 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7f6;
+  --background: #fff8f0;
   --surface: #ffffff;
-  --surface-strong: #eef0ef;
-  --text: #16201b;
-  --muted: #5b6560;
-  --line: #e2e6e3;
-  --accent: #176b4d;
-  --accent-strong: #0f5039;
-  --accent-soft: #e4efe9;
+  --surface-strong: #f6f2ff;
+  --text: #1d1a3f;
+  --muted: #5a5680;
+  --line: #e9e1f5;
+  --accent: #5b3df5;
+  --accent-strong: #472acb;
+  --accent-soft: #eee8ff;
+  --shadow: rgb(67 38 125 / 12%);
+  --hero-warm: #ffd9c2;
+  --hero-lavender: #dcd2ff;
+  --peach-surface: #fff1e8;
+  --peach-icon: #c73d25;
+  --nav-action: #1d1a3f;
+  --nav-action-text: #ffffff;
+  --input-surface: #fffbf7;
+  --input-line: #e4daf2;
+  --input-muted: #8781a5;
+  --placeholder: #706a92;
+  --table-bar: #f8f5fc;
+  --table-header: #f6f2ff;
+  --table-stripe: #fcfaff;
+  --headline-gradient: linear-gradient(100deg, #5b3df5 10%, #c14bd9 55%, #ee593c 95%);
   --danger: #a43f3f;
   --danger-soft: #f8e5e3;
-  --shadow: rgba(23, 42, 33, 0.08);
+  --scrollbar-thumb: #bab5c4;
+  --dialog-overlay: rgb(29 26 63 / 50%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #101512;
-    --surface: #171e1a;
-    --surface-strong: #202a24;
-    --text: #edf3ef;
-    --muted: #aebbb3;
-    --line: #334139;
-    --accent: #70c49e;
-    --accent-strong: #91dbb7;
-    --accent-soft: #1b3a2d;
+    --background: #181329;
+    --surface: #231c37;
+    --surface-strong: #2e2445;
+    --text: #f4efff;
+    --muted: #c1b7d9;
+    --line: #44365e;
+    --accent: #b8a6ff;
+    --accent-strong: #d4c7ff;
+    --accent-soft: #3c2b61;
+    --shadow: rgb(0 0 0 / 27%);
+    --hero-warm: #552e40;
+    --hero-lavender: #39255b;
+    --peach-surface: #422b3c;
+    --peach-icon: #ffad98;
+    --nav-action: #cfbfff;
+    --nav-action-text: #1d1a3f;
+    --input-surface: #21192f;
+    --input-line: #544467;
+    --input-muted: #aa9ac6;
+    --placeholder: #b4a5cb;
+    --table-bar: #2a2140;
+    --table-header: #302547;
+    --table-stripe: #2a203e;
+    --headline-gradient: linear-gradient(100deg, #ba9dff 10%, #e797f6 55%, #ff997e 95%);
     --danger: #f0a19a;
     --danger-soft: #3c2221;
-    --shadow: rgba(0, 0, 0, 0.3);
+    --scrollbar-thumb: #796393;
+    --dialog-overlay: rgb(0 0 0 / 60%);
   }
 }
 
@@ -44,8 +76,12 @@ body {
   margin: 0;
   background: var(--background);
   color: var(--text);
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--export-body-font), system-ui, sans-serif;
   text-rendering: optimizeLegibility;
+}
+
+:is(h1, h2, h3) {
+  font-family: var(--export-display-font), var(--export-body-font), system-ui, sans-serif;
 }
 
 button,
@@ -69,8 +105,8 @@ a {
 }
 
 html {
-  scrollbar-color: var(--accent) var(--background);
-  scrollbar-width: thin;
+  background: var(--background);
+  scrollbar-color: var(--scrollbar-thumb) var(--background);
 }
 
 html::-webkit-scrollbar {
@@ -84,7 +120,7 @@ html::-webkit-scrollbar-track {
 html::-webkit-scrollbar-thumb {
   border: 3px solid var(--background);
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--scrollbar-thumb);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -102,11 +138,5 @@ html::-webkit-scrollbar-thumb {
 }
 
 dialog::backdrop {
-  background: rgba(16, 21, 18, 0.5);
-}
-
-@media (prefers-color-scheme: dark) {
-  dialog::backdrop {
-    background: rgba(0, 0, 0, 0.6);
-  }
+  background: var(--dialog-overlay);
 }

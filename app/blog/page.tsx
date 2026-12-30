@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { blogGuides, guidePath } from "@/lib/blog";
 import { siteName } from "@/lib/site";
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 export default function BlogIndex() {
   return (
     <section className="mx-auto max-w-4xl px-5 py-14 sm:px-8 sm:py-20">
-      <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-[-0.04em] sm:text-5xl">{title}</h1>
+      <h1 className={`${exportMotion.pageTitle} max-w-2xl text-4xl sm:text-5xl`}>{title}</h1>
       <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg">{description}</p>
 
       <ul className="mt-9 grid gap-4">

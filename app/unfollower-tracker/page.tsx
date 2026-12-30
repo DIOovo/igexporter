@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RelatedReading } from "@/components/related-reading";
+import exportMotion from "@/components/export-motion.module.css";
 import {
   ArrowRight,
   CalendarCheck,
@@ -78,10 +79,10 @@ export default async function UnfollowerTrackerPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData) }} />
       <SiteHeader />
 
-      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20">
+      <section className={`${exportMotion.hero} px-5 pb-14 pt-12 sm:px-6 sm:pb-16 sm:pt-16 lg:pb-20`}>
         <div className="mx-auto max-w-3xl text-center">
           <p className="text-sm font-semibold text-[var(--accent)]">Complete snapshot comparison</p>
-          <h1 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-5xl lg:text-6xl">Instagram Unfollower Tracker</h1>
+          <h1 className={`${exportMotion.pageTitle} mt-4 text-4xl sm:text-5xl lg:text-6xl`}>Instagram Unfollower Tracker</h1>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">Track public Instagram profiles over time and compare follower snapshots to see who stopped following.</p>
           <p className="mt-3 text-sm font-medium text-[var(--muted)]">No Instagram login · No password · Nothing to install</p>
           <div id="unfollower-tool" className="mx-auto mt-8 max-w-2xl scroll-mt-24"><UnfollowerTracker weeklyTrackingEnabled={weeklyTrackingConfigured()} /></div>

@@ -19,8 +19,7 @@ const navLinks = [
 
 const freeEntryHref = "/#instagram-handle";
 
-export function SiteHeader({ appearance }: { appearance?: "export-home" } = {}) {
-  const isExportHome = appearance === "export-home";
+export function SiteHeader() {
   const freeExportEnabled = useFreeExportEnabled();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -36,10 +35,10 @@ export function SiteHeader({ appearance }: { appearance?: "export-home" } = {}) 
   }, [menuOpen]);
 
   return (
-    <header className={`sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--background)] ${isExportHome ? exportMotion.homeHeader : ""}`}>
+    <header className={`sticky top-0 z-40 border-b border-[var(--line)] bg-[var(--background)] ${exportMotion.siteHeader}`}>
       <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <SiteLogo variant={isExportHome ? "export-home" : "wordmark"} />
-        <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
+        <SiteLogo />
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 min-[70rem]:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -53,10 +52,10 @@ export function SiteHeader({ appearance }: { appearance?: "export-home" } = {}) 
         <div className="flex items-center gap-2">
           <Link
             href={freeExportEnabled ? freeEntryHref : "/pricing"}
-            className="focus-ring hidden h-10 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] lg:inline-flex dark:text-[#101512]"
+            className="focus-ring hidden h-10 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--accent-strong)] active:scale-[0.98] min-[70rem]:inline-flex dark:text-[#101512]"
           >
             {freeExportEnabled ? "Try it free" : "View Pricing"}
-            {isExportHome && <ArrowRight aria-hidden size={16} />}
+            <ArrowRight aria-hidden size={16} />
           </Link>
           <button
             type="button"
@@ -64,7 +63,7 @@ export function SiteHeader({ appearance }: { appearance?: "export-home" } = {}) 
             aria-controls="site-mobile-menu"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             onClick={() => setMenuOpen((open) => !open)}
-            className="focus-ring inline-flex size-10 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition hover:bg-[var(--surface-strong)] lg:hidden"
+            className="focus-ring inline-flex size-10 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] transition hover:bg-[var(--surface-strong)] min-[70rem]:hidden"
           >
             {menuOpen
               ? <X aria-hidden size={20} weight="bold" />
@@ -73,7 +72,7 @@ export function SiteHeader({ appearance }: { appearance?: "export-home" } = {}) 
         </div>
       </div>
       {menuOpen && (
-        <div id="site-mobile-menu" className="border-t border-[var(--line)] bg-[var(--background)] lg:hidden">
+        <div id="site-mobile-menu" className="border-t border-[var(--line)] bg-[var(--background)] min-[70rem]:hidden">
           <nav aria-label="Mobile navigation" className="mx-auto flex max-w-[1200px] flex-col gap-1 px-4 py-4 sm:px-6">
             {navLinks.map((link) => (
               <Link

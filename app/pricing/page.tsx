@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
 import { PricingSection } from "@/components/pricing-section";
+import exportMotion from "@/components/export-motion.module.css";
 import { RestoreAccess } from "@/components/restore-access";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -67,9 +68,9 @@ export default async function PricingPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqStructuredData) }} />
       <SiteHeader />
 
-      <section className="mx-auto max-w-[1200px] px-4 pb-14 pt-14 text-center sm:px-6 sm:pb-16 lg:px-8 lg:pt-20">
+      <section className={`${exportMotion.hero} px-5 pb-14 pt-12 text-center sm:px-6 sm:pb-16 sm:pt-16 lg:pt-20`}>
         <p className="text-sm font-semibold text-[var(--accent)]">Export or monitor</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.035em] sm:text-5xl lg:text-6xl">Pricing</h1>
+        <h1 className={`${exportMotion.pageTitle} mt-4 text-4xl sm:text-5xl lg:text-6xl`}>Pricing</h1>
         <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
           {bundleEnabled ? "Buy a one-time CSV export pack or get ongoing exports and follower tracking with Pro Membership."
             : <>Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. {exportEnabled ? "Start free and upgrade when you need more." : "Choose the plan that fits your research."}</>}

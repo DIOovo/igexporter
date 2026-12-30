@@ -1,6 +1,6 @@
 "use client";
 
-import { Database, Rows, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
+import { Database, SpinnerGap, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 import {
@@ -59,8 +59,7 @@ export function ExportCredits({
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--accent)]">
-            <Rows aria-hidden size={21} weight="duotone" className={exportMotion.creditsRows} />
-            <Database aria-hidden size={24} className={exportMotion.creditsDatabase} />
+            <Database aria-hidden size={24} />
           </span>
           <div className="min-w-0">
             <h2 id="export-credits-heading" className="text-xs font-semibold tracking-wide text-[var(--muted)]">

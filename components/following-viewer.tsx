@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 
+import exportMotion from "@/components/export-motion.module.css";
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { FollowingListComparison } from "@/components/following-list-comparison";
 import { InstagramExampleAccounts } from "@/components/instagram-example-accounts";
@@ -161,15 +162,15 @@ export function FollowingViewer() {
   }
 
   return (
-    <div className="w-full rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 text-left shadow-[0_1px_2px_var(--shadow)] sm:p-7">
+    <div className={`${exportMotion.toolCard} w-full min-w-0 border border-[var(--line)] bg-[var(--surface)] p-4 text-left sm:p-6`}>
       <form onSubmit={checkProfile}>
         <label htmlFor="following-handle" className="text-sm font-semibold">Instagram username</label>
         <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-          <div className="flex min-h-12 flex-1 items-center rounded-xl border border-[var(--line)] bg-[var(--background)] px-4 focus-within:border-[var(--accent)]">
-            <span aria-hidden className="text-[var(--muted)]">@</span>
-            <input id="following-handle" value={input} onChange={(e) => changeInput(e.target.value)} placeholder="Enter an Instagram username" autoComplete="off" className="min-w-0 flex-1 bg-transparent px-2 py-3 outline-none" />
+          <div className="flex min-h-14 min-w-0 flex-1 items-center rounded-2xl border border-[var(--input-line)] bg-[var(--input-surface)] px-4 focus-within:border-[var(--accent)]">
+            <span aria-hidden className="text-[var(--input-muted)]">@</span>
+            <input id="following-handle" value={input} onChange={(e) => changeInput(e.target.value)} placeholder="Enter an Instagram username" autoComplete="off" className="min-w-0 flex-1 scroll-mt-28 bg-transparent px-2 py-3 text-base outline-none placeholder:text-[var(--placeholder)]" />
           </div>
-          <button type="submit" disabled={!token || phase === "checking"} className="focus-ring inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
+          <button type="submit" disabled={!token || phase === "checking"} className="focus-ring inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] px-6 font-semibold text-white transition hover:bg-[var(--accent-strong)] disabled:cursor-not-allowed disabled:opacity-50 dark:text-[#101512]">
             {phase === "checking" ? <SpinnerGap aria-hidden className="animate-spin" /> : <ArrowRight aria-hidden />}
             View Following
           </button>

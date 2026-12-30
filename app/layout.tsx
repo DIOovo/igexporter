@@ -1,7 +1,7 @@
 import { PvuvAnalytics } from "@/components/pvuv-analytics";
 import type { Metadata } from "next";
 import Script from "next/script";
-import { GeistSans } from "geist/font/sans";
+import localFont from "next/font/local";
 import { connection } from "next/server";
 import { getFreeExportEnabled } from "@/lib/free-export";
 import { FreeExportProvider } from "@/components/free-export-provider";
@@ -9,6 +9,20 @@ import { FreeExportProvider } from "@/components/free-export-provider";
 import { siteDescription, siteName, siteTitle, siteUrl } from "@/lib/site";
 
 import "./globals.css";
+
+const bodyFont = localFont({
+  src: "./fonts/dm-sans.woff2",
+  weight: "100 1000",
+  display: "swap",
+  variable: "--export-body-font",
+});
+
+const displayFont = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
+  weight: "200 800",
+  display: "swap",
+  variable: "--export-display-font",
+});
 
 const baseMetadata: Metadata = {
   metadataBase: siteUrl,
@@ -65,7 +79,7 @@ export default async function RootLayout({
   await connection();
   const enabled = await getFreeExportEnabled();
   return (
-    <html lang="en" className={GeistSans.variable}>
+    <html lang="en" className={`${bodyFont.variable} ${displayFont.variable}`}>
       <body>
         <FreeExportProvider enabled={enabled}>{children}</FreeExportProvider>
 
