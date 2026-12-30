@@ -163,7 +163,7 @@ export async function PricingSection({
 
       <p className="mt-6 flex max-w-3xl items-start gap-2 text-sm leading-6 text-[var(--muted)]">
         <Check aria-hidden size={18} weight="bold" className="mt-0.5 shrink-0 text-[var(--accent)]" />
-        Paid checkout is handled securely by Waffo. Instagram login credentials are never required.
+        No IG Follower Exporter account or Instagram login is required. Pay through Waffo and use your checkout email to restore access later.
       </p>
 
       <div className="mt-5 text-center text-sm leading-6 text-[var(--muted)]">
