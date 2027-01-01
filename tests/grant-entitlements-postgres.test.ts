@@ -24,11 +24,15 @@ async function subject(db: PGlite) {
   return id;
 }
 
-async function grant(db: PGlite, subjectId: string, plan: string, rows: number, end: string | null) {
+async function grant(db: PGlite, subjectId: string, plan: string, rows: number, daysUntilExpiry: number | null) {
   const result = await db.query<{ id: string }>(
     `insert into public.entitlement_grants(billing_subject_id,plan,rows_total,billing_period_start,billing_period_end)
-     values ($1,$2,$3,case when $4::timestamptz < now() then $4::timestamptz-interval '1 month' else now()-interval '1 day' end,$4) returning id`,
-    [subjectId, plan, rows, end],
+     values ($1, $2, $3,
+       case when $4::int < 0 then now() + make_interval(days => $4) - interval '1 month'
+            else now() - interval '1 day' end,
+       now() + make_interval(days => $4))
+     returning id`,
+    [subjectId, plan, rows, daysUntilExpiry],
   );
   return result.rows[0].id;
 }
@@ -64,8 +68,8 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
 
   it("uses Pro before Advanced and does not charge Advanced when Pro expires", async () => {
     const id = await subject(db);
-    const pro = await grant(db, id, "subscription", 8000, "2027-01-01");
-    await grant(db, id, "scale", 8000, "2028-01-01");
+    const pro = await grant(db, id, "subscription", 8000, 30);
+    await grant(db, id, "scale", 8000, 365);
     const usage = await reserve(db, id, 6000);
     expect(await allocations(db, usage.usageId)).toMatchObject([{ plan: "subscription", rows_reserved: 6000 }]);
     await db.query("select public.settle_export_rows($1,6000)", [usage.usageId]);
@@ -76,8 +80,8 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
 
   it("crosses Pro/Starter grants and settles in original allocation order", async () => {
     const id = await subject(db);
-    await grant(db, id, "subscription", 500, "2027-01-01");
-    await grant(db, id, "starter", 3000, "2028-01-01");
+    await grant(db, id, "subscription", 500, 30);
+    await grant(db, id, "starter", 3000, 365);
     const usage = await reserve(db, id, 1000);
     expect(await allocations(db, usage.usageId)).toMatchObject([
       { plan: "subscription", rows_reserved: 500 }, { plan: "starter", rows_reserved: 500 },
@@ -91,8 +95,8 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
 
   it("uses earlier-ending subscription grants first and supports release", async () => {
     const id = await subject(db);
-    await grant(db, id, "subscription", 2000, "2027-01-01");
-    await grant(db, id, "subscription", 8000, "2027-02-01");
+    await grant(db, id, "subscription", 2000, 30);
+    await grant(db, id, "subscription", 8000, 60);
     const usage = await reserve(db, id, 3000);
     expect((await allocations(db, usage.usageId)).map((row) => row.rows_reserved)).toEqual([2000, 1000]);
     await db.query("select public.release_export_rows($1)", [usage.usageId]);
@@ -102,9 +106,9 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
   it("keeps legacy one-time grants permanent, excludes expired grants, and renews Pro", async () => {
     const id = await subject(db);
     await grant(db, id, "starter", 3000, null);
-    await grant(db, id, "starter", 3000, "2025-01-01");
-    await grant(db, id, "subscription", 8000, "2025-01-01");
-    await grant(db, id, "subscription", 8000, "2027-01-01");
+    await grant(db, id, "starter", 3000, -30);
+    await grant(db, id, "subscription", 8000, -30);
+    await grant(db, id, "subscription", 8000, 30);
     const usage = await reserve(db, id, 8000);
     expect(await allocations(db, usage.usageId)).toMatchObject([{ plan: "subscription", rows_reserved: 8000 }]);
     await db.query("select public.settle_export_rows($1,8000)", [usage.usageId]);
@@ -113,7 +117,7 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
 
   it("does not oversell when two reservations arrive together", async () => {
     const id = await subject(db);
-    await grant(db, id, "subscription", 500, "2027-01-01");
+    await grant(db, id, "subscription", 500, 30);
     const usages = await Promise.all([reserve(db, id, 400), reserve(db, id, 400)]);
     expect(usages.reduce((sum, usage) => sum + usage.reserved_rows, 0)).toBe(600);
     expect((await balance(db, id)).remaining_rows).toBe(0);
@@ -121,7 +125,7 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
 
   it("applies a one-time refund only to its source grant", async () => {
     const id = await subject(db);
-    await grant(db, id, "subscription", 8000, "2027-01-01");
+    await grant(db, id, "subscription", 8000, 30);
     const checkoutId = randomUUID();
     const orderId = randomUUID();
     await db.query(
@@ -174,8 +178,8 @@ describe("grant-level accounting in isolated PostgreSQL", () => {
     try {
       await migrate(legacy, 9);
       const id = await subject(legacy);
-      await grant(legacy, id, "subscription", 8000, "2027-01-01");
-      await grant(legacy, id, "scale", 8000, "2028-01-01");
+      await grant(legacy, id, "subscription", 8000, 30);
+      await grant(legacy, id, "scale", 8000, 365);
       const usage = await reserve(legacy, id, 6000);
       await legacy.query("select public.settle_export_rows($1,6000)", [usage.usageId]);
       await legacy.exec(await readFile(new URL("../supabase/migrations/010_grant_level_entitlements.sql", import.meta.url), "utf8"));
