@@ -1,3 +1,4 @@
+import { ClarityAnalytics } from "@/components/clarity-analytics";
 import { PvuvAnalytics } from "@/components/pvuv-analytics";
 import type { Metadata } from "next";
 import Script from "next/script";
@@ -80,10 +81,11 @@ export default async function RootLayout({
   const enabled = await getFreeExportEnabled();
   return (
     <html lang="en" className={`${bodyFont.variable} ${displayFont.variable}`}>
-      <body>
+      <body data-clarity-mask="true">
         <FreeExportProvider enabled={enabled}>{children}</FreeExportProvider>
 
         <PvuvAnalytics release={process.env.IGEXPORTER_BUILD_REVISION || process.env.IGEXPORTER_RELEASE} />
+        <ClarityAnalytics />
 
         {/* Self-hosted Plausible Analytics */}
         <Script

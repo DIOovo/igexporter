@@ -19,6 +19,7 @@
   },
   "vars": {
     "IGEXPORTER_CLOUDFLARE": "1",
+    "CLARITY_PROJECT_ID": "1023mlrdqsi",
     "SITE_URL": "https://igfollowerexporter.com"
   },
   "env": {

@@ -57,6 +57,7 @@ export default function PrivacyPage() {
           <li><strong className="font-semibold text-[var(--text)]">A third-party public data service</strong> receives the normalized username from the server and returns available public Instagram data.</li>
           <li><strong className="font-semibold text-[var(--text)]">Cloudflare Turnstile</strong> processes a verification token and request information to help prevent automated abuse before an export.</li>
           <li><strong className="font-semibold text-[var(--text)]">Cloudflare Workers</strong> hosts the application. PVUV, Plausible, and Google Analytics process page views and limited product events.</li>
+          <li>When enabled, Microsoft Clarity helps us understand clicks and scrolling. It masks page content in recordings and runs with Clarity cookies disabled.</li>
           <li><strong className="font-semibold text-[var(--text)]">Waffo Pancake</strong> provides payment processing when paid plans are offered. It processes checkout, payment, transaction, and subscription information.</li>
           <li><strong className="font-semibold text-[var(--text)]">Supabase</strong> stores billing ledger records and provides passwordless email verification for optional purchase recovery.</li>
           <li><strong className="font-semibold text-[var(--text)]">Resend</strong> delivers optional weekly Tracking notices using your verified purchase email. The notices include the number of accounts that stopped following, with a link to the result in the tool.</li>
