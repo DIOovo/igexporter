@@ -39,6 +39,8 @@ describe("independent Export and Tracking pricing page", () => {
     expect(html).toContain(paidPlans.starter.priceLabel);
     expect(html).toContain(paidPlans.scale_pack.priceLabel);
     expect(html).toContain(paidPlans.pro_49.name);
+    expect(html).toContain(">Choose Export<");
+    expect(html).toContain(">Choose Tracking<");
     for (const key of TRACKING_PAID_PLAN_KEYS) {
       expect(html).toContain(trackingPlans[key].name);
       expect(html).toContain(trackingPlans[key].priceLabel);
@@ -53,7 +55,9 @@ describe("independent Export and Tracking pricing page", () => {
     vi.mocked(isAnnualMembershipEnabled).mockReturnValue(true);
     try {
       const html = await renderPricingPage();
-      expect(html).toContain('href="#export-packs"');
+      expect(html).not.toContain(">Choose Export<");
+      expect(html).not.toContain(">See Pro Membership<");
+      expect(html).toContain('id="export-packs"');
       expect(html).toContain('id="export-pack-pro_bundle"');
       expect(html).toMatch(/aria-pressed="true"[^>]*>Annual<\/button>/);
       expect(html).toContain("US$500 billed once a year");

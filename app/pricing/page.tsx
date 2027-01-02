@@ -13,7 +13,6 @@ import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { getPricingFaqItems, getPricingFaqStructuredData } from "@/lib/pricing-faq";
 import { siteUrl } from "@/lib/site";
 import { isAnnualMembershipEnabled, isBundleCheckoutEnabled } from "@/lib/waffo/config";
-import { BUNDLE_PRO_PLAN } from "@/lib/pricing";
 import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
 
 import { getFreeExportEnabled } from "@/lib/free-export";
@@ -69,17 +68,19 @@ export default async function PricingPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqStructuredData) }} />
       <SiteHeader />
 
-      <section className={`${exportMotion.hero} px-5 pb-14 pt-12 text-center sm:px-6 sm:pb-16 sm:pt-16 lg:pt-20`}>
+      <section className={`${exportMotion.hero} px-5 pt-12 text-center sm:px-6 sm:pt-16 lg:pt-20 ${bundleEnabled ? "" : "pb-14 sm:pb-16"}`}>
         <p className="text-sm font-semibold text-[var(--accent)]">Export or monitor</p>
         <h1 className={`${exportMotion.pageTitle} mt-4 text-4xl sm:text-5xl lg:text-6xl`}>Pricing</h1>
         <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
           {bundleEnabled ? "Buy a one-time CSV export pack or get ongoing exports and follower tracking with Pro Membership."
             : <>Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. {exportEnabled ? "Start free and upgrade when you need more." : "Choose the plan that fits your research."}</>}
         </p>
-        <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
-          <a href={bundleEnabled ? "#export-packs" : "#export-pricing"} className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
-          <a href={bundleEnabled ? `#export-pack-${BUNDLE_PRO_PLAN}` : "#tracking-pricing"} className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">{bundleEnabled ? "Need exports and tracking?" : "Need to watch it change?"}</span><strong className="mt-2 block text-xl">{bundleEnabled ? "See Pro Membership" : "Choose Tracking"}</strong></a>
-        </div>
+        {!bundleEnabled && (
+          <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
+            <a href="#export-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
+            <a href="#tracking-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need to watch it change?</span><strong className="mt-2 block text-xl">Choose Tracking</strong></a>
+          </div>
+        )}
       </section>
 
       {bundleEnabled && <div id="tracking-pricing" />}
