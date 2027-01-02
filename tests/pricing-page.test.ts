@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
-import { createElement, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { renderToReadableStream } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import PricingPage, { metadata } from "@/app/pricing/page";
@@ -10,17 +10,15 @@ import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/free-export", () => ({ getFreeExportEnabled: vi.fn(async () => true) }));
-let renderedPricing: ReactNode;
-vi.mock("@/components/pricing-section", () => ({
-  PricingSection: ({ oneTimePaymentNote }: { oneTimePaymentNote?: ReactNode }) =>
-    createElement("div", null, oneTimePaymentNote, renderedPricing),
-}));
-beforeEach(async () => {
+beforeEach(() => {
   vi.mocked(headers).mockResolvedValue(new Headers());
   vi.mocked(isBundleCheckoutEnabled).mockReturnValue(false);
-  const original = await vi.importActual<typeof import("@/components/pricing-section")>("@/components/pricing-section");
-  renderedPricing = await original.PricingSection({ showAllPlansLink: false });
 });
+
+async function renderPricingPage() {
+  const stream = await renderToReadableStream(await PricingPage());
+  return (await new Response(stream).text()).replaceAll("<!-- -->", "");
+}
 
 vi.mock("@/components/pricing-checkout-button", () => ({
   PricingCheckoutButton: ({ plan, unavailable }: { plan: string; unavailable?: boolean }) =>
@@ -31,7 +29,7 @@ vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false, is
 
 describe("independent Export and Tracking pricing page", () => {
   it("publishes the requested self-canonical metadata and both product lines", async () => {
-    const html = renderToStaticMarkup(await PricingPage());
+    const html = await renderPricingPage();
 
     expect(metadata.title).toBe("Pricing — Export Packs & Unfollower Tracking");
     expect(metadata.robots).toEqual({ index: true, follow: true });
@@ -52,14 +50,24 @@ describe("independent Export and Tracking pricing page", () => {
   it("shows one paid membership with both benefits alongside the one-time packs", async () => {
     vi.mocked(isBundleCheckoutEnabled).mockReturnValue(true);
     try {
-      const original = await vi.importActual<typeof import("@/components/pricing-section")>("@/components/pricing-section");
-      renderedPricing = await original.PricingSection({ showAllPlansLink: false, includeFreeTracking: true });
-      const html = renderToStaticMarkup(await PricingPage());
-      expect(html).toContain('data-checkout-plan="pro_bundle"');
+      const html = await renderPricingPage();
+      expect(html).toContain('href="#export-packs"');
+      expect(html).toContain('id="export-pack-pro_bundle"');
+      expect(html).toMatch(/aria-pressed="true"[^>]*>Annual<\/button>/);
+      expect(html).toContain("US$500 billed once a year");
+      expect(html).toContain("Save $88 (15%) vs. $588 paid monthly");
+      expect(html).toContain("$41.67 per month");
+      expect(html).toContain("$1.67 per 1,000 rows at full usage");
+      expect(html).not.toContain('data-checkout-plan="pro_bundle"');
       expect(html).toContain('data-checkout-plan="starter"');
       expect(html).toContain('data-checkout-plan="scale"');
       expect(html).toContain('data-checkout-plan="scale_pack"');
       expect(html).not.toMatch(/data-checkout-plan="(tracking_\w+|pro_49)"/);
+      const advancedCard = html.match(/<article id="export-pack-scale"[^>]*>[\s\S]*?<\/article>/)?.[0];
+      expect(advancedCard).toContain("Recommended");
+      expect(advancedCard).toContain("$4.88");
+      expect(html).toContain("$6.33");
+      expect(html).toContain("$2.98");
       expect(html).toContain("25,000 rows/month");
       expect(html).toContain("Monitor up to 5,000 followers");
       expect(html).toContain("20 Export Credits");
@@ -70,7 +78,7 @@ describe("independent Export and Tracking pricing page", () => {
   });
 
   it("shows the 12-month validity badge on every one-time Export pack card", async () => {
-    const html = renderToStaticMarkup(await PricingPage());
+    const html = await renderPricingPage();
     for (const key of ["starter", "scale", "scale_pack"] as const) {
       const cardPattern = new RegExp(
         `<article[^>]*>[\\s\\S]*?${paidPlans[key].name}[\\s\\S]*?Valid for 12 months from purchase[\\s\\S]*?</article>`,
@@ -80,7 +88,7 @@ describe("independent Export and Tracking pricing page", () => {
   });
 
   it("uses one FAQ source for visible copy and FAQPage JSON-LD", async () => {
-    const html = renderToStaticMarkup(await PricingPage());
+    const html = await renderPricingPage();
     expect(pricingFaqStructuredData.mainEntity).toHaveLength(pricingFaqItems.length);
     for (const [index, item] of pricingFaqItems.entries()) {
       expect(html).toContain(item.question.replaceAll("'", "&#x27;"));
@@ -103,7 +111,7 @@ describe("independent Export and Tracking pricing page", () => {
     if (cloudflare) requestHeaders.set("cf-ipcountry", cloudflare);
     vi.mocked(headers).mockResolvedValue(requestHeaders);
 
-    const html = renderToStaticMarkup(await PricingPage());
+    const html = await renderPricingPage();
     expect(html).toContain(`lang="${language}"`);
     expect(html).toContain(methods);
   });
@@ -124,7 +132,7 @@ describe("independent Export and Tracking pricing page", () => {
     if (proxied) requestHeaders.set("cf-ray", "example-FRA");
     vi.mocked(headers).mockResolvedValue(requestHeaders);
 
-    const html = renderToStaticMarkup(await PricingPage());
+    const html = await renderPricingPage();
     expect(html).not.toContain("lang=\"pt-BR\"");
     expect(html).not.toContain("lang=\"es-419\"");
   });

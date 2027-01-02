@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { RestoreAccess } from "@/components/restore-access";
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
-import { BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, ONE_TIME_EXPORT_PLAN_KEYS, paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
+import { BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, formatExportUnitPrice, ONE_TIME_EXPORT_PLAN_KEYS, paidPlans, PUBLIC_PAID_PLAN_KEYS } from "@/lib/pricing";
 import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
 import { getFreeExportEnabled } from "@/lib/free-export";
 
@@ -19,6 +19,7 @@ interface PricingSectionProps {
   showAllPlansLink?: boolean;
   plansSupportingText?: string;
   includeFreeTracking?: boolean;
+  membershipOffer?: ReactNode;
 }
 
 export async function PricingSection({
@@ -31,10 +32,13 @@ export async function PricingSection({
   showAllPlansLink = true,
   plansSupportingText,
   includeFreeTracking = false,
+  membershipOffer,
 }: PricingSectionProps = {}) {
   const freeExportEnabled = await getFreeExportEnabled();
   const bundleEnabled = isBundleCheckoutEnabled();
-  const planKeys = bundleEnabled ? [...ONE_TIME_EXPORT_PLAN_KEYS, BUNDLE_PRO_PLAN] : PUBLIC_PAID_PLAN_KEYS;
+  const planKeys = bundleEnabled
+    ? membershipOffer ? ONE_TIME_EXPORT_PLAN_KEYS : [...ONE_TIME_EXPORT_PLAN_KEYS, BUNDLE_PRO_PLAN]
+    : PUBLIC_PAID_PLAN_KEYS;
   return (
     <section
       id="pricing"
@@ -53,6 +57,7 @@ export async function PricingSection({
       </div>
 
       <div className="mt-10 flex flex-col gap-5">
+        {membershipOffer}
         {(freeExportEnabled || includeFreeTracking) && <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="shrink-0 lg:w-44">
             <p className="text-sm font-semibold text-[var(--muted)]">Free</p>
@@ -87,25 +92,30 @@ export async function PricingSection({
           </a>}
         </article>}
 
+        {membershipOffer && <h3 id="export-packs" className="mt-4 scroll-mt-24 text-2xl font-semibold tracking-tight">One-time export packs</h3>}
         {oneTimePaymentNote}
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className={`grid gap-5 sm:grid-cols-2 ${membershipOffer ? "lg:grid-cols-3" : "xl:grid-cols-4"}`}>
           {planKeys.map((planKey) => {
             const plan = paidPlans[planKey];
+            const preferredPack = Boolean(membershipOffer) && plan.key === "scale";
             return (
               <article
                 id={`export-pack-${plan.key}`}
                 key={plan.key}
-                className={`relative flex min-h-full scroll-mt-24 flex-col rounded-2xl border bg-[var(--surface)] p-6 sm:p-7 ${plan.recommended
+                className={`relative flex min-h-full scroll-mt-24 flex-col rounded-2xl border bg-[var(--surface)] p-6 sm:p-7 ${plan.recommended || preferredPack
                   ? "border-[var(--accent)]"
                   : "border-[var(--line)]"
                 }`}
               >
-                <p className="max-w-[12rem] text-sm font-semibold text-[var(--muted)]">{plan.name}</p>
+                <div className={`flex flex-wrap items-center gap-2 ${membershipOffer ? "min-h-7" : ""}`}>
+                  <p className="max-w-[12rem] text-sm font-semibold text-[var(--muted)]">{plan.name}</p>
+                  {preferredPack && <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--text)]">Recommended</span>}
+                </div>
                 <p className="mt-5 text-4xl font-semibold tracking-tight">{plan.priceLabel}</p>
                 <p className="mt-2 text-sm font-medium text-[var(--muted)]">
                   {plan.billing === "monthly" ? "Monthly subscription" : "One-time payment"}
                 </p>
-                {plan.key === "starter" && (
+                {plan.key === "starter" && !membershipOffer && (
                   <p className="mt-2 self-start rounded-full bg-[var(--surface-strong)] px-3 py-1 text-xs font-semibold text-[var(--text)]">
                     Best for a one-time export
                   </p>
@@ -117,6 +127,11 @@ export async function PricingSection({
                 </p>
                 {plan.billing === "one_time" && (
                   <p className="mt-3 text-sm font-medium text-[var(--muted)]">Valid for 12 months from purchase</p>
+                )}
+                {membershipOffer && (
+                  <p className="mt-3 rounded-lg bg-[var(--surface-strong)] px-3 py-2 text-sm leading-5 text-[var(--muted)]">
+                    <strong className="font-semibold tabular-nums text-[var(--text)]">{formatExportUnitPrice(plan.price, plan.rows)}</strong> per 1,000 rows at full usage
+                  </p>
                 )}
                 {plan.billing === "monthly" && (
                   <p className="mt-3 flex items-start gap-2 text-sm font-semibold">
@@ -145,6 +160,7 @@ export async function PricingSection({
                     <PricingCheckoutButton
                       plan={plan.key}
                       label={plan.cta}
+                      emphasized={preferredPack}
                       subtle={plan.key === "starter"}
                     />
                   )}

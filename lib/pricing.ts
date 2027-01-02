@@ -8,6 +8,10 @@ export const PUBLIC_PAID_PLAN_KEYS = [...ONE_TIME_EXPORT_PLAN_KEYS, "pro_49"] as
 
 export type PaidPlan = (typeof PAID_PLAN_KEYS)[number];
 
+export function formatExportUnitPrice(price: number, rows: number): string {
+  return `$${(price / rows * 1_000).toFixed(2)}`;
+}
+
 export interface PaidPlanDefinition {
   key: PaidPlan;
   name: string;

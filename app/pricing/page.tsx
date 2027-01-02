@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
 
 import { PricingSection } from "@/components/pricing-section";
+import { ProMembershipPricing } from "@/components/pro-membership-pricing";
 import exportMotion from "@/components/export-motion.module.css";
 import { RestoreAccess } from "@/components/restore-access";
 import { SiteFooter } from "@/components/site-footer";
@@ -76,7 +77,7 @@ export default async function PricingPage() {
             : <>Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. {exportEnabled ? "Start free and upgrade when you need more." : "Choose the plan that fits your research."}</>}
         </p>
         <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
-          <a href="#export-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
+          <a href={bundleEnabled ? "#export-packs" : "#export-pricing"} className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
           <a href={bundleEnabled ? `#export-pack-${BUNDLE_PRO_PLAN}` : "#tracking-pricing"} className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">{bundleEnabled ? "Need exports and tracking?" : "Need to watch it change?"}</span><strong className="mt-2 block text-xl">{bundleEnabled ? "See Pro Membership" : "Choose Tracking"}</strong></a>
         </div>
       </section>
@@ -87,6 +88,7 @@ export default async function PricingPage() {
           showAllPlansLink={false}
           freeHref="/#instagram-handle"
           includeFreeTracking={bundleEnabled && trackingEnabled}
+          membershipOffer={bundleEnabled ? <ProMembershipPricing /> : undefined}
           oneTimePaymentNote={regionalPaymentNote && (
             <p lang={regionalPaymentNote.lang} className="max-w-3xl text-sm leading-6 text-[var(--muted)]">
               {regionalPaymentNote.text}
