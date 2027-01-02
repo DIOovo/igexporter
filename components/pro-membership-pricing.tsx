@@ -100,7 +100,7 @@ export function ProMembershipPricing({ annualAvailable }: { annualAvailable: boo
           <span>{monthlyPlan.description} Completed CSV files stay available for {EXPORT_JOB_DOWNLOAD_HOURS} hours.</span>
         </p>
         <div className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          <p>Existing subscribers keep their current plan. To switch, finish your current subscription or contact support.</p>
+          {!annualAvailable && <p>Existing subscribers keep their current plan. To switch, finish your current subscription or contact support.</p>}
           <p>Questions? Contact support@igfollowerexporter.com.</p>
         </div>
       </div>
