@@ -43,20 +43,20 @@ export async function PricingSection({
     <section
       id="pricing"
       aria-labelledby="pricing-heading"
-      className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
+      className={`mx-auto max-w-[1200px] px-4 pb-14 sm:px-6 sm:pb-16 lg:px-8 lg:pb-20 ${membershipOffer ? "pt-7 sm:pt-9" : "pt-14 sm:pt-16 lg:pt-20"}`}
     >
       <div className="max-w-2xl">
-        <h2 id="pricing-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h2 id="pricing-heading" className={`font-semibold tracking-tight ${membershipOffer ? "text-xl sm:text-2xl" : "text-3xl sm:text-4xl"}`}>
           {bundleEnabled ? "Export and track with one Pro membership" : "Simple pricing for every export"}
         </h2>
-        <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">
+        {!membershipOffer && <p className="mt-4 max-w-xl leading-7 text-[var(--muted)]">
           {bundleEnabled
             ? "Buy a one-time export pack or get monthly exports and identity-level follower tracking in one subscription."
             : freeExportEnabled ? "Start free, then choose a one-time export pack or a monthly plan for recurring audience research." : "Choose a one-time export pack or a monthly plan for recurring audience research."}
-        </p>
+        </p>}
       </div>
 
-      <div className="mt-10 flex flex-col gap-5">
+      <div className={`flex flex-col gap-5 ${membershipOffer ? "mt-4 sm:mt-5" : "mt-10"}`}>
         {membershipOffer}
         {(freeExportEnabled || includeFreeTracking) && <article className="flex flex-col gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="shrink-0 lg:w-44">

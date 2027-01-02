@@ -57,6 +57,9 @@ describe("independent Export and Tracking pricing page", () => {
       const html = await renderPricingPage();
       expect(html).not.toContain(">Choose Export<");
       expect(html).not.toContain(">See Pro Membership<");
+      const hero = html.match(/<section[^>]*>[\s\S]*?<\/section>/)?.[0];
+      expect(hero).toMatch(/Pro Membership <strong[^>]*>\$500\/year<\/strong> or <span[^>]*>\$49\/month<\/span>/);
+      expect(hero).toContain("One-time export packs from $19.");
       expect(html).toContain('id="export-packs"');
       expect(html).toContain('id="export-pack-pro_bundle"');
       expect(html).toMatch(/aria-pressed="true"[^>]*>Annual<\/button>/);
@@ -82,6 +85,14 @@ describe("independent Export and Tracking pricing page", () => {
     } finally {
       vi.mocked(isBundleCheckoutEnabled).mockReturnValue(false);
     }
+  });
+
+  it("shows the monthly price in the hero when annual checkout is unavailable", async () => {
+    vi.mocked(isBundleCheckoutEnabled).mockReturnValue(true);
+    const html = await renderPricingPage();
+    const hero = html.match(/<section[^>]*>[\s\S]*?<\/section>/)?.[0];
+    expect(hero).toMatch(/Pro Membership <strong[^>]*>\$49\/month<\/strong>/);
+    expect(hero).not.toContain("$500/year");
   });
 
   it("shows the 12-month validity badge on every one-time Export pack card", async () => {

@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { getPricingFaqItems, getPricingFaqStructuredData } from "@/lib/pricing-faq";
+import { BUNDLE_ANNUAL_PLAN, BUNDLE_PRO_PLAN, paidPlans } from "@/lib/pricing";
 import { siteUrl } from "@/lib/site";
 import { isAnnualMembershipEnabled, isBundleCheckoutEnabled } from "@/lib/waffo/config";
 import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
@@ -61,6 +62,7 @@ export default async function PricingPage() {
   const regionalPaymentNote = getRegionalPaymentNote(requestHeaders);
   const weeklyEnabled = weeklyTrackingConfigured();
   const bundleEnabled = isBundleCheckoutEnabled();
+  const annualEnabled = bundleEnabled && isAnnualMembershipEnabled();
   const pricingFaqItems = getPricingFaqItems(exportEnabled, trackingEnabled, weeklyEnabled, bundleEnabled);
   const pricingFaqStructuredData = getPricingFaqStructuredData(exportEnabled, trackingEnabled, weeklyEnabled, bundleEnabled);
   return (
@@ -68,18 +70,32 @@ export default async function PricingPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(pricingFaqStructuredData) }} />
       <SiteHeader />
 
-      <section className={`${exportMotion.hero} px-5 pt-12 text-center sm:px-6 sm:pt-16 lg:pt-20 ${bundleEnabled ? "" : "pb-14 sm:pb-16"}`}>
-        <p className="text-sm font-semibold text-[var(--accent)]">Export or monitor</p>
-        <h1 className={`${exportMotion.pageTitle} mt-4 text-4xl sm:text-5xl lg:text-6xl`}>Pricing</h1>
-        <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
-          {bundleEnabled ? "Buy a one-time CSV export pack or get ongoing exports and follower tracking with Pro Membership."
-            : <>Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. {exportEnabled ? "Start free and upgrade when you need more." : "Choose the plan that fits your research."}</>}
-        </p>
-        {!bundleEnabled && (
-          <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
-            <a href="#export-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
-            <a href="#tracking-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need to watch it change?</span><strong className="mt-2 block text-xl">Choose Tracking</strong></a>
-          </div>
+      <section className={`${exportMotion.hero} px-5 text-center sm:px-6 ${bundleEnabled ? "pt-6 sm:pt-9" : "pb-14 pt-12 sm:pb-16 sm:pt-16 lg:pt-20"}`}>
+        {!bundleEnabled && <p className="text-sm font-semibold text-[var(--accent)]">Export or monitor</p>}
+        <h1 className={`${exportMotion.pageTitle} ${bundleEnabled ? "text-3xl sm:text-4xl" : "mt-4 text-4xl sm:text-5xl lg:text-6xl"}`}>Pricing</h1>
+        {bundleEnabled ? (
+          <>
+            <p className="mx-auto mt-2 max-w-2xl text-base leading-6 text-[var(--muted)] sm:text-lg">
+              Pro Membership{" "}
+              <strong className="whitespace-nowrap font-semibold text-[var(--text)]">
+                {paidPlans[annualEnabled ? BUNDLE_ANNUAL_PLAN : BUNDLE_PRO_PLAN].priceLabel}
+              </strong>
+              {annualEnabled && <> or <span className="whitespace-nowrap">{paidPlans[BUNDLE_PRO_PLAN].priceLabel}</span></>}
+            </p>
+            <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+              One-time export packs from {paidPlans.starter.priceLabel}.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-[var(--muted)] sm:text-lg sm:leading-8">
+              Two ways to work with public Instagram data: export a follower list once, or track supported profiles over time. {exportEnabled ? "Start free and upgrade when you need more." : "Choose the plan that fits your research."}
+            </p>
+            <div className="mx-auto mt-8 grid max-w-3xl gap-4 text-left sm:grid-cols-2">
+              <a href="#export-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need a list once?</span><strong className="mt-2 block text-xl">Choose Export</strong></a>
+              <a href="#tracking-pricing" className="focus-ring rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 transition hover:border-[var(--accent)]"><span className="text-sm font-semibold text-[var(--accent)]">Need to watch it change?</span><strong className="mt-2 block text-xl">Choose Tracking</strong></a>
+            </div>
+          </>
         )}
       </section>
 
@@ -89,7 +105,7 @@ export default async function PricingPage() {
           showAllPlansLink={false}
           freeHref="/#instagram-handle"
           includeFreeTracking={bundleEnabled && trackingEnabled}
-          membershipOffer={bundleEnabled ? <ProMembershipPricing annualAvailable={isAnnualMembershipEnabled()} /> : undefined}
+          membershipOffer={bundleEnabled ? <ProMembershipPricing annualAvailable={annualEnabled} /> : undefined}
           oneTimePaymentNote={regionalPaymentNote && (
             <p lang={regionalPaymentNote.lang} className="max-w-3xl text-sm leading-6 text-[var(--muted)]">
               {regionalPaymentNote.text}
