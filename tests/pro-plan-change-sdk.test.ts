@@ -1,7 +1,7 @@
 import { ChangeTiming } from "@waffo/pancake-ts";
 import { describe, expect, it, vi } from "vitest";
 
-import { createProPlanChangeSession, type PlanChangeClient } from "@/lib/waffo/plan-change";
+import { createAnnualPlanChangeSession, createProPlanChangeSession, type PlanChangeClient } from "@/lib/waffo/plan-change";
 
 describe("merchant-issued Waffo plan-change SDK call", () => {
   it("uses native plan change, Immediate timing and delegates monetary proration", async () => {
@@ -27,4 +27,19 @@ describe("merchant-issued Waffo plan-change SDK call", () => {
     expect(params).not.toHaveProperty("changeCreditAmount");
     expect(options).toEqual({ idempotencyKey: `plan-change-${referenceId}` });
   });
+});
+
+it("requests Waffo confirmation for the annual switch at the end of the paid monthly period", async () => {
+  const create = vi.fn().mockResolvedValue({ sessionId: "switch-session" });
+  await createAnnualPlanChangeSession("ORD_monthly", "annual-switch-ref", {
+    client: { checkout: { createPlanChangeSession: create } },
+    environment: {
+      WAFFO_ENVIRONMENT: "prod", WAFFO_PRODUCT_ID_BUNDLE_PRO: "PROD_monthly",
+      WAFFO_PRODUCT_ID_BUNDLE_ANNUAL: "PROD_annual", SITE_URL: "https://igfollowerexporter.com",
+    },
+  });
+  expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    originOrderId: "ORD_monthly", productId: "PROD_annual", changeTiming: ChangeTiming.NextPeriod,
+    metadata: expect.objectContaining({ plan: "pro_bundle_annual", sourcePlan: "pro_bundle" }),
+  }), { idempotencyKey: "plan-change-annual-switch-ref" });
 });

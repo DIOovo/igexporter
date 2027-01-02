@@ -1,7 +1,12 @@
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
 
 export const BUNDLE_PRO_PLAN = "pro_bundle" as const;
-export const PAID_PLAN_KEYS = ["starter", "scale", "scale_pack", "subscription", "pro_49", BUNDLE_PRO_PLAN] as const;
+export const BUNDLE_ANNUAL_PLAN = "pro_bundle_annual" as const;
+export const PAID_PLAN_KEYS = ["starter", "scale", "scale_pack", "subscription", "pro_49", BUNDLE_PRO_PLAN, BUNDLE_ANNUAL_PLAN] as const;
+
+export function isBundlePlan(plan: unknown): plan is typeof BUNDLE_PRO_PLAN | typeof BUNDLE_ANNUAL_PLAN {
+  return plan === BUNDLE_PRO_PLAN || plan === BUNDLE_ANNUAL_PLAN;
+}
 export const BUNDLE_TRACKING_CAPACITY = 5_000;
 export const ONE_TIME_EXPORT_PLAN_KEYS = ["starter", "scale", "scale_pack"] as const;
 export const PUBLIC_PAID_PLAN_KEYS = [...ONE_TIME_EXPORT_PLAN_KEYS, "pro_49"] as const;
@@ -17,7 +22,7 @@ export interface PaidPlanDefinition {
   name: string;
   price: number;
   priceLabel: string;
-  billing: "one_time" | "monthly";
+  billing: "one_time" | "monthly" | "yearly";
   allowanceLabel: string;
   rows: number;
   description: string;
@@ -101,6 +106,18 @@ export const paidPlans: Record<PaidPlan, PaidPlanDefinition> = {
     rows: 25_000,
     description: "Export follower and following lists, compare follower identities over time, and download available unfollower results as CSV. Unused Export Credits do not roll over.",
     cta: "Subscribe to Pro",
+    recommended: false,
+  },
+  [BUNDLE_ANNUAL_PLAN]: {
+    key: BUNDLE_ANNUAL_PLAN,
+    name: "Pro Membership Annual",
+    price: 500,
+    priceLabel: "$500/year",
+    billing: "yearly",
+    allowanceLabel: "2,500 Export Credits per month — Export up to 25,000 rows/month",
+    rows: 25_000,
+    description: "Annual Pro Membership includes the same monthly export allowance and identity-level follower tracking as monthly Pro.",
+    cta: "Continue to annual checkout",
     recommended: false,
   },
 };
@@ -207,7 +224,7 @@ export function isPurchasablePlan(value: unknown): value is PurchasablePlan {
   return isPaidPlan(value) || isTrackingPaidPlan(value);
 }
 
-export const PRO_PLAN_KEYS = ["subscription", "pro_49", BUNDLE_PRO_PLAN] as const;
+export const PRO_PLAN_KEYS = ["subscription", "pro_49", BUNDLE_PRO_PLAN, BUNDLE_ANNUAL_PLAN] as const;
 export type ProPlan = (typeof PRO_PLAN_KEYS)[number];
 
 export function isProPlan(plan: unknown): plan is ProPlan {

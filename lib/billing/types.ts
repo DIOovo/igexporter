@@ -47,6 +47,7 @@ export interface CheckoutReference {
   id: string;
   billingSubjectId: string;
   productKey: string;
+  annualSwitchFrom?: string;
   mode: BillingMode;
   status: string;
 }

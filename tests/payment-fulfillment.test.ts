@@ -863,3 +863,47 @@ it("reports revenue only after processed fulfillment, skips debug/default caller
     expect(report).toHaveBeenCalledOnce();
   } finally { report.mockRestore(); }
 });
+
+it("does not issue annual credits when a change is scheduled and grants them on confirmed activation", async () => {
+  const store = new InMemoryBillingStore("pro_bundle_annual");
+  store.checkout.annualSwitchFrom = "ORD_monthly";
+  const productionStore = store.asProductionStore();
+  productionStore.postponeAnnualCheckout = vi.fn();
+  const annualEnvironment = { ...environment, WAFFO_PRODUCT_ID_BUNDLE_ANNUAL: "PROD_annual" };
+  const base = event({ plan: "pro_bundle_annual", orderId: "ORD_annual", amount: "500.00" });
+  const metadata = { ...base.data.orderMetadata, plan: "pro_bundle_annual", productId: "PROD_annual", sourcePlan: "pro_bundle" };
+  const scheduled: VerifiedWaffoEvent = { ...base, eventType: WebhookEventType.SubscriptionPlanChangeScheduled, data: {
+    ...base.data, orderStatus: "pending", orderMetadata: metadata, billingPeriod: "yearly",
+    planChange: { effectiveDate: "2026-10-01T00:00:00.000Z", chargedAmount: null },
+  }};
+  await expect(fulfillVerifiedWaffoEvent(scheduled, { store: productionStore, environment: annualEnvironment }))
+    .resolves.toMatchObject({ result: "recorded" });
+  expect(productionStore.postponeAnnualCheckout).toHaveBeenCalledWith(checkoutId, "2026-10-01T00:00:00.000Z");
+  expect(store.syncBundleSubscription).not.toHaveBeenCalled();
+
+  const confirmed: VerifiedWaffoEvent = { ...base, id: "delivery-confirmed", eventType: WebhookEventType.SubscriptionPlanChanged, data: {
+    ...scheduled.data, orderStatus: "active", currentPeriodStart: "2026-10-01", currentPeriodEnd: "2027-10-01",
+    planChange: { chargedAmount: "500.00" },
+  }};
+  const options = { store: productionStore, environment: annualEnvironment };
+  await expect(fulfillVerifiedWaffoEvent(confirmed, options)).resolves.toMatchObject({ result: "granted" });
+  await expect(fulfillVerifiedWaffoEvent(confirmed, options)).resolves.toMatchObject({ result: "duplicate" });
+  expect(store.syncBundleSubscription).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    providerSubscriptionId: "ORD_annual", annual: true, switchFromMonthly: true, grantExport: true,
+  }));
+});
+
+it("validates the annual price and annual billing interval on a new purchase", async () => {
+  const store = new InMemoryBillingStore("pro_bundle_annual");
+  const options = { store: store.asProductionStore(), environment: { ...environment, WAFFO_PRODUCT_ID_BUNDLE_ANNUAL: "PROD_annual" } };
+  const base = event({ plan: "pro_bundle_annual", eventType: WebhookEventType.SubscriptionActivated, orderStatus: "active",
+    periodStart: "2026-09-08", periodEnd: "2027-09-08", amount: "500.00" });
+  base.data.orderMetadata = { ...base.data.orderMetadata, productId: "PROD_annual" };
+  base.data.billingPeriod = "yearly";
+  await expect(fulfillVerifiedWaffoEvent({ ...base, data: { ...base.data, amount: "49.00" } }, options))
+    .rejects.toThrow(/payment does not match/);
+  await expect(fulfillVerifiedWaffoEvent(base, options)).resolves.toMatchObject({ result: "granted" });
+  expect(store.syncBundleSubscription).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    annual: true, switchFromMonthly: false, grantExport: true,
+  }));
+});

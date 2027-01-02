@@ -3,7 +3,9 @@ import "server-only";
 import { Environment } from "@waffo/pancake-ts";
 
 import {
+  BUNDLE_ANNUAL_PLAN,
   BUNDLE_PRO_PLAN,
+  isBundlePlan,
   isPaidPlan,
   isTrackingPaidPlan,
   paidPlans,
@@ -15,7 +17,7 @@ import { normalizeWaffoPrivateKey } from "@/lib/waffo/private-key";
 
 export const WAFFO_TEST_PLAN = "test" as const;
 export const WAFFO_PLANS = [
-  "starter", "scale", "scale_pack", "subscription", "pro_49", BUNDLE_PRO_PLAN,
+  "starter", "scale", "scale_pack", "subscription", "pro_49", BUNDLE_PRO_PLAN, BUNDLE_ANNUAL_PLAN,
   "tracking_weekly", "tracking_pro", "tracking_plus", "tracking_yearly",
   WAFFO_TEST_PLAN,
 ] as const;
@@ -32,6 +34,7 @@ const PRODUCT_ID_ENV_BY_PLAN: Record<WaffoPlan, string> = {
   subscription: "WAFFO_PRODUCT_ID_SUBSCRIPTION_29",
   pro_49: "WAFFO_PRODUCT_ID_PRO_49",
   pro_bundle: "WAFFO_PRODUCT_ID_BUNDLE_PRO",
+  pro_bundle_annual: "WAFFO_PRODUCT_ID_BUNDLE_ANNUAL",
   tracking_weekly: "WAFFO_PRODUCT_ID_TRACKING_WEEKLY",
   tracking_pro: "WAFFO_PRODUCT_ID_TRACKING_PRO",
   tracking_plus: "WAFFO_PRODUCT_ID_TRACKING_PLUS",
@@ -46,6 +49,7 @@ const CURRENCY_BY_PLAN: Record<WaffoPlan, string> = {
   subscription: "USD",
   pro_49: "USD",
   pro_bundle: "USD",
+  pro_bundle_annual: "USD",
   tracking_weekly: "USD",
   tracking_pro: "USD",
   tracking_plus: "USD",
@@ -131,7 +135,7 @@ export function getWaffoProductId(
   plan: WaffoPlan,
   environment: WaffoEnvironment = process.env,
 ): string {
-  if (plan === BUNDLE_PRO_PLAN && !bundleProductId(environment)) throw new WaffoConfigurationError();
+  if (isBundlePlan(plan) && !bundleProductId(plan, environment)) throw new WaffoConfigurationError();
   if (plan === "scale" || plan === "scale_pack") assertDistinctScaleProducts(environment);
   if (plan === "subscription" || plan === "pro_49") assertDistinctProProducts(environment);
   return requireSecret(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]);
@@ -185,26 +189,31 @@ export function getWaffoSuccessUrl(
 }
 
 export type RecognizedWaffoPurchase =
-  | { plan: PaidPlan; productLine: "export"; rows: number; billing: "one_time" | "monthly" }
+  | { plan: PaidPlan; productLine: "export"; rows: number; billing: "one_time" | "monthly" | "yearly" }
   | { plan: TrackingPaidPlan; productLine: "tracking"; capacity: number; billing: "weekly" | "monthly" | "yearly" };
 
-function bundleProductId(environment: WaffoEnvironment): string | undefined {
-  const productId = environment.WAFFO_PRODUCT_ID_BUNDLE_PRO?.trim();
+function bundleProductId(plan: typeof BUNDLE_PRO_PLAN | typeof BUNDLE_ANNUAL_PLAN, environment: WaffoEnvironment): string | undefined {
+  const productId = environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim();
   if (!productId?.startsWith("PROD_")) return undefined;
-  return WAFFO_PLANS.some((plan) =>
-    plan !== BUNDLE_PRO_PLAN && environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim() === productId)
+  return WAFFO_PLANS.some((otherPlan) =>
+    otherPlan !== plan && environment[PRODUCT_ID_ENV_BY_PLAN[otherPlan]]?.trim() === productId)
     ? undefined : productId;
 }
 
 export function isBundleCheckoutEnabled(environment: WaffoEnvironment = process.env): boolean {
-  return environment.WAFFO_BUNDLE_PRO_ENABLED === "true" && Boolean(bundleProductId(environment));
+  return environment.WAFFO_BUNDLE_PRO_ENABLED === "true" && Boolean(bundleProductId(BUNDLE_PRO_PLAN, environment));
+}
+
+export function isAnnualMembershipEnabled(environment: WaffoEnvironment = process.env): boolean {
+  return isBundleCheckoutEnabled(environment) && environment.WAFFO_BUNDLE_ANNUAL_ENABLED === "true"
+    && Boolean(bundleProductId(BUNDLE_ANNUAL_PLAN, environment));
 }
 
 export function isWaffoProductConfigured(
   plan: WaffoPlan,
   environment: WaffoEnvironment = process.env,
 ): boolean {
-  return plan === BUNDLE_PRO_PLAN ? Boolean(bundleProductId(environment)) : Boolean(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim());
+  return isBundlePlan(plan) ? Boolean(bundleProductId(plan, environment)) : Boolean(environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim());
 }
 
 export function recognizeWaffoProduct(
@@ -217,8 +226,8 @@ export function recognizeWaffoProduct(
 
   for (const plan of WAFFO_PLANS) {
     if (!isPaidPlan(plan) && !isTrackingPaidPlan(plan)) continue;
-    const configuredProductId = plan === BUNDLE_PRO_PLAN
-      ? bundleProductId(environment) : environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim();
+    const configuredProductId = isBundlePlan(plan)
+      ? bundleProductId(plan, environment) : environment[PRODUCT_ID_ENV_BY_PLAN[plan]]?.trim();
     if (configuredProductId && configuredProductId === productId) {
       if (isPaidPlan(plan)) {
         const definition = paidPlans[plan];

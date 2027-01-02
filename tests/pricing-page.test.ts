@@ -6,13 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import PricingPage, { metadata } from "@/app/pricing/page";
 import { paidPlans, TRACKING_PAID_PLAN_KEYS, trackingPlans } from "@/lib/pricing";
 import { pricingFaqItems, pricingFaqStructuredData } from "@/lib/pricing-faq";
-import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
+import { isAnnualMembershipEnabled, isBundleCheckoutEnabled } from "@/lib/waffo/config";
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("@/lib/free-export", () => ({ getFreeExportEnabled: vi.fn(async () => true) }));
 beforeEach(() => {
   vi.mocked(headers).mockResolvedValue(new Headers());
   vi.mocked(isBundleCheckoutEnabled).mockReturnValue(false);
+  vi.mocked(isAnnualMembershipEnabled).mockReturnValue(false);
 });
 
 async function renderPricingPage() {
@@ -25,7 +26,7 @@ vi.mock("@/components/pricing-checkout-button", () => ({
     createElement("button", { "data-checkout-plan": plan, disabled: unavailable }, plan),
 }));
 
-vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false, isBundleCheckoutEnabled: vi.fn(() => false) }));
+vi.mock("@/lib/waffo/config", () => ({ isWaffoProductConfigured: () => false, isBundleCheckoutEnabled: vi.fn(() => false), isAnnualMembershipEnabled: vi.fn(() => false) }));
 
 describe("independent Export and Tracking pricing page", () => {
   it("publishes the requested self-canonical metadata and both product lines", async () => {
@@ -49,6 +50,7 @@ describe("independent Export and Tracking pricing page", () => {
 
   it("shows one paid membership with both benefits alongside the one-time packs", async () => {
     vi.mocked(isBundleCheckoutEnabled).mockReturnValue(true);
+    vi.mocked(isAnnualMembershipEnabled).mockReturnValue(true);
     try {
       const html = await renderPricingPage();
       expect(html).toContain('href="#export-packs"');
@@ -58,6 +60,7 @@ describe("independent Export and Tracking pricing page", () => {
       expect(html).toContain("Save $88 (15%) vs. $588 paid monthly");
       expect(html).toContain("$41.67 per month");
       expect(html).toContain("$1.67 per 1,000 rows at full usage");
+      expect(html).toContain('data-checkout-plan="pro_bundle_annual"');
       expect(html).not.toContain('data-checkout-plan="pro_bundle"');
       expect(html).toContain('data-checkout-plan="starter"');
       expect(html).toContain('data-checkout-plan="scale"');

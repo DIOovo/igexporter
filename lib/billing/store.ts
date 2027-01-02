@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import {
-  BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, isPaidPlan, isProPlan, paidPlans, PRO_PLAN_KEYS,
+  BUNDLE_ANNUAL_PLAN, BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, isBundlePlan, isPaidPlan, isProPlan, paidPlans, PRO_PLAN_KEYS,
   type PaidPlan, type ProPlan, type PurchasablePlan,
 } from "@/lib/pricing";
 import type {
@@ -215,6 +215,28 @@ export class SupabaseBillingStore {
     return id;
   }
 
+  async createAnnualMembershipCheckout(subjectId: string, mode: BillingMode): Promise<{ id: string; originOrderId: string | null }> {
+    const id = randomUUID();
+    const result = await this.admin.rpc("create_annual_membership_checkout", {
+      p_subject_id: subjectId, p_mode: mode, p_id: id,
+    });
+    if (result.error?.message === "membership subscription already exists") {
+      throw new BundleCheckoutConflict("MEMBERSHIP_ALREADY_EXISTS");
+    }
+    if (result.error?.message === "membership checkout already pending") {
+      throw new BundleCheckoutConflict("MEMBERSHIP_CHECKOUT_PENDING");
+    }
+    fail(result.error, "Annual membership checkout could not be persisted.");
+    return { id, originOrderId: typeof result.data === "string" ? result.data : null };
+  }
+
+  async postponeAnnualCheckout(referenceId: string, effectiveAt: string): Promise<void> {
+    const expiresAt = new Date(Date.parse(effectiveAt) + 86_400_000).toISOString();
+    const result = await this.admin.from("checkout_references").update({ expires_at: expiresAt })
+      .eq("id", referenceId).eq("status", "pending").lt("expires_at", expiresAt);
+    fail(result.error, "Scheduled membership switch could not be persisted.");
+  }
+
   async attachCheckoutSession(referenceId: string, sessionId: string, expiresAt: string): Promise<void> {
     const result = await this.admin.from("checkout_references")
       .update({ provider_session_id: sessionId, expires_at: expiresAt, updated_at: new Date().toISOString() })
@@ -224,7 +246,7 @@ export class SupabaseBillingStore {
 
   async getCheckoutReference(referenceId: string): Promise<CheckoutReference | null> {
     const result = await this.admin.from("checkout_references")
-      .select("id,billing_subject_id,product_key,mode,status")
+      .select("id,billing_subject_id,product_key,mode,status,annual_switch_from")
       .eq("id", referenceId).maybeSingle();
     fail(result.error, "Checkout reference could not be loaded.");
     if (!result.data) return null;
@@ -232,6 +254,7 @@ export class SupabaseBillingStore {
       id: result.data.id,
       billingSubjectId: result.data.billing_subject_id,
       productKey: result.data.product_key,
+      ...(result.data.annual_switch_from ? { annualSwitchFrom: result.data.annual_switch_from } : {}),
       mode: result.data.mode as BillingMode,
       status: result.data.status,
     };
@@ -353,8 +376,10 @@ export class SupabaseBillingStore {
     periodEnd: string | null;
     eventAt: string;
     grantExport: boolean;
+    annual?: boolean;
+    switchFromMonthly?: boolean;
   }): Promise<boolean> {
-    const result = await this.admin.rpc("sync_bundle_subscription", {
+    const result = await this.admin.rpc(input.annual ? "sync_annual_membership" : "sync_bundle_subscription", {
       p_subject_id: input.subjectId,
       p_order_id: input.providerSubscriptionId,
       p_status: input.status,
@@ -362,7 +387,8 @@ export class SupabaseBillingStore {
       p_period_end: input.periodEnd,
       p_event_at: input.eventAt,
       p_grant_export: input.grantExport,
-      p_rows: paidPlans[BUNDLE_PRO_PLAN].rows,
+      p_rows: paidPlans[input.annual ? BUNDLE_ANNUAL_PLAN : BUNDLE_PRO_PLAN].rows,
+      ...(input.annual ? { p_switch: input.switchFromMonthly === true } : {}),
       p_capacity: BUNDLE_TRACKING_CAPACITY,
     });
     fail(result.error, "Membership subscription could not be synchronized.");
@@ -623,7 +649,7 @@ export class SupabaseBillingStore {
       : subscriptionRows.length === 1 ? subscriptionRows[0] : null;
     const activeSubscriptionPlan = subscription && (subscription.status === "active" || subscription.status === "canceling")
       && isProPlan(subscription.product_key) && validGrants.some((grant) =>
-        grant.plan === (subscription.product_key === BUNDLE_PRO_PLAN ? "pro_49" : subscription.product_key))
+        grant.plan === (isBundlePlan(subscription.product_key) ? "pro_49" : subscription.product_key))
       ? subscription.product_key : null;
     const checkoutRows = checkouts.data ?? [];
     return {
@@ -650,6 +676,7 @@ export type BillingStore = Pick<SupabaseBillingStore,
   | "mergeBillingSubject"
   | "verifyAndMergeBillingSubject"
   | "createCheckoutReference"
+  | "postponeAnnualCheckout"
   | "attachCheckoutSession"
   | "getCheckoutReference"
   | "beginPaymentEvent"

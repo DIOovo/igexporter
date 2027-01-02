@@ -6,19 +6,20 @@ import { Check, Rows, UsersThree } from "@phosphor-icons/react";
 import { PricingCheckoutButton } from "@/components/pricing-checkout-button";
 import { formatCredits, rowsToExportCredits } from "@/lib/credits";
 import { EXPORT_JOB_DOWNLOAD_HOURS } from "@/lib/export-jobs/constants";
-import { BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, formatExportUnitPrice, paidPlans } from "@/lib/pricing";
+import { BUNDLE_ANNUAL_PLAN, BUNDLE_PRO_PLAN, BUNDLE_TRACKING_CAPACITY, formatExportUnitPrice, paidPlans } from "@/lib/pricing";
 
 const monthlyPlan = paidPlans[BUNDLE_PRO_PLAN];
+const annualPlan = paidPlans[BUNDLE_ANNUAL_PLAN];
 const monthsPerYear = 12;
-const annualPrice = 500;
+const annualPrice = annualPlan.price;
 const monthlyAnnualTotal = monthlyPlan.price * monthsPerYear;
 const annualSavings = monthlyAnnualTotal - annualPrice;
 const annualSavingsPercent = Math.round(100 * annualSavings / monthlyAnnualTotal);
 const billingPeriods = ["Annual", "Monthly"] as const;
 type BillingPeriod = (typeof billingPeriods)[number];
 
-export function ProMembershipPricing() {
-  const [period, setPeriod] = useState<BillingPeriod>("Annual");
+export function ProMembershipPricing({ annualAvailable }: { annualAvailable: boolean }) {
+  const [period, setPeriod] = useState<BillingPeriod>(annualAvailable ? "Annual" : "Monthly");
   const isAnnual = period === "Annual";
   const exportUnitPrice = isAnnual
     ? formatExportUnitPrice(annualPrice, monthlyPlan.rows * monthsPerYear)
@@ -32,7 +33,7 @@ export function ProMembershipPricing() {
     >
       <div className="bg-[linear-gradient(135deg,var(--surface-strong),var(--surface))] p-6 sm:p-8 lg:p-10">
         <h3 id="membership-pricing-title" className="text-2xl font-bold tracking-tight sm:text-3xl">{monthlyPlan.name}</h3>
-        <div role="group" aria-label="Billing period" className="mt-5 inline-flex max-w-full gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
+        {annualAvailable && <div role="group" aria-label="Billing period" className="mt-5 inline-flex max-w-full gap-1 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-1">
           {billingPeriods.map((option) => (
             <button
               key={option}
@@ -44,7 +45,7 @@ export function ProMembershipPricing() {
               {option}
             </button>
           ))}
-        </div>
+        </div>}
         <div aria-live="polite" className="mt-6">
           <p className="flex flex-wrap items-baseline gap-x-2 font-semibold tabular-nums">
             <span className="text-5xl tracking-tight sm:text-6xl">${isAnnual ? annualPrice : monthlyPlan.price}</span>
@@ -65,14 +66,10 @@ export function ProMembershipPricing() {
         <div className="mt-6 max-w-xs">
           {isAnnual ? (
             <>
-              <p className="mb-3 text-sm text-[var(--muted)]">Annual checkout is not available yet.</p>
-              <button
-                type="button"
-                onClick={() => setPeriod("Monthly")}
-                className="focus-ring inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold hover:border-[var(--accent)]"
-              >
-                See monthly plan
-              </button>
+              <PricingCheckoutButton plan={annualPlan.key} label={annualPlan.cta} emphasized />
+              <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
+                Already on monthly Pro? Restore access first if you are on a new device. Confirm the switch at Waffo to start annual billing when your current month ends.
+              </p>
             </>
           ) : (
             <PricingCheckoutButton plan={monthlyPlan.key} label="Continue to monthly checkout" emphasized />
@@ -88,7 +85,6 @@ export function ProMembershipPricing() {
             <dd className="mt-1.5 text-xl font-bold tracking-tight tabular-nums">Up to {monthlyPlan.rows.toLocaleString("en-US")} rows/month</dd>
             <dd className="mt-1 text-sm leading-6 text-[var(--muted)]">
               {formatCredits(rowsToExportCredits(monthlyPlan.rows))} Export Credits/month · {exportUnitPrice} per 1,000 rows at full usage
-              {isAnnual && " (based on the same monthly allowance)"}
             </dd>
           </div>
           <div>

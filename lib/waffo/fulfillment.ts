@@ -8,7 +8,9 @@ import { oneTimeGrantPeriod } from "@/lib/billing/one-time-expiry";
 import { createEmailIdentityHmac } from "@/lib/billing/customer-identity";
 import type { CheckoutReference } from "@/lib/billing/types";
 import {
+  BUNDLE_ANNUAL_PLAN,
   BUNDLE_PRO_PLAN,
+  isBundlePlan,
   isProPlan,
   paidPlans,
   trackingPlans,
@@ -38,8 +40,8 @@ function required(value: string | undefined, label: string): string {
   return normalized;
 }
 
-function period(event: VerifiedWaffoEvent): { start: string; end: string } {
-  if (event.data.billingPeriod !== "monthly") throw new Error("Verified Waffo billing period is invalid.");
+function period(event: VerifiedWaffoEvent, expected: "monthly" | "yearly" = "monthly"): { start: string; end: string } {
+  if (event.data.billingPeriod !== expected) throw new Error("Verified Waffo billing period is invalid.");
   const start = new Date(required(event.data.currentPeriodStart, "period start"));
   const end = new Date(required(event.data.currentPeriodEnd, "period end"));
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
@@ -111,11 +113,11 @@ async function trustedCheckout(
   return checkout;
 }
 
-function bundleActivationAmount(event: VerifiedWaffoEvent): string {
+function bundleActivationAmount(event: VerifiedWaffoEvent, plan: typeof BUNDLE_PRO_PLAN | typeof BUNDLE_ANNUAL_PLAN): string {
   const { planPrice, total: legacyTotal, subtotal: legacySubtotal, amount, paymentStatus } = event.data;
   const total = planPrice === undefined ? (legacyTotal ?? amount) : planPrice?.total;
   const subtotal = planPrice === undefined ? legacySubtotal : planPrice?.subtotal;
-  const catalogPrice = paidPlans[BUNDLE_PRO_PLAN].price;
+  const catalogPrice = paidPlans[plan].price;
   const isMoney = (value: unknown): value is string =>
     typeof value === "string" && /^\d+(?:\.\d{1,2})?$/.test(value);
 
@@ -311,22 +313,35 @@ export async function fulfillVerifiedWaffoEvent(
   }
   const purchase = recognizedPurchase?.productLine === "export" ? recognizedPurchase : null;
   if (planChangeEvent && !purchase) throw new Error("Verified plan change target product is unrecognized.");
-  if (existingSubscription && purchase
-    && (existingSubscription.productKey === BUNDLE_PRO_PLAN) !== (purchase.plan === BUNDLE_PRO_PLAN)) {
+  if (existingSubscription && purchase && (isBundlePlan(existingSubscription.productKey) || isBundlePlan(purchase.plan))
+    && existingSubscription.productKey !== purchase.plan) {
     throw new Error("Verified membership cannot replace another subscription product.");
   }
   if (initialEvent && !purchase) return { result: "ignored", plan: null };
   const metadata = event.data.orderMetadata;
-  const changeRefId = planChangeEvent ? required(metadata?.checkoutRef, "plan-change reference") : null;
+  const annualChange = planChangeEvent && purchase?.plan === BUNDLE_ANNUAL_PLAN;
+  const changeRefId = planChangeEvent && !annualChange ? required(metadata?.checkoutRef, "plan-change reference") : null;
   const change = changeRefId ? await store.getProPlanChangeReference(changeRefId, event.data.orderId) : null;
-  if (planChangeEvent && (
+  if (planChangeEvent && !annualChange && (
     !change || purchase?.plan !== "pro_49" || metadata?.sourcePlan !== "subscription"
     || metadata.targetPlan !== "pro_49" || metadata.integration !== "igfollowerexporter"
     || metadata.environment !== event.mode
   )) throw new Error("Verified plan change does not match a trusted reference.");
-  const checkout = initialEvent && purchase ? await trustedCheckout(event, purchase.plan, store) : null;
-  const membershipAmount = purchase?.plan === BUNDLE_PRO_PLAN && event.eventType === WebhookEventType.SubscriptionActivated
-    ? bundleActivationAmount(event) : undefined;
+  const checkout = (initialEvent || annualChange) && purchase ? await trustedCheckout(event, purchase.plan, store) : null;
+  if (annualChange && (!checkout?.annualSwitchFrom || metadata?.sourcePlan !== BUNDLE_PRO_PLAN)) {
+    throw new Error("Verified annual membership switch has no trusted monthly checkout.");
+  }
+  if (checkout?.annualSwitchFrom && event.eventType === WebhookEventType.SubscriptionActivated) {
+    throw new Error("Annual membership switch requires a completed plan change.");
+  }
+  const membershipAmount = isBundlePlan(purchase?.plan) && event.eventType === WebhookEventType.SubscriptionActivated
+    ? bundleActivationAmount(event, purchase.plan) : undefined;
+  const annualSwitchCompleted = annualChange && event.eventType === WebhookEventType.SubscriptionPlanChanged;
+  const annualSwitchCharge = annualSwitchCompleted ? event.data.planChange?.chargedAmount : undefined;
+  if (annualSwitchCompleted && (typeof annualSwitchCharge !== "string"
+    || !/^\d+(?:\.\d{1,2})?$/.test(annualSwitchCharge) || event.data.orderStatus !== "active")) {
+    throw new Error("Verified annual membership switch has no confirmed charge.");
+  }
   if (!checkout && !existingSubscription) throw new Error("Verified subscription has no trusted local order.");
   if (checkout && existingSubscription && checkout.billingSubjectId !== existingSubscription.subjectId) {
     throw new Error("Verified checkout subject does not match the subscription.");
@@ -355,6 +370,21 @@ export async function fulfillVerifiedWaffoEvent(
   if (!claim.claimed || !claim.claimToken) { if (claim.status === "processed") await reportPayment(event, subjectId, effectivePlan); return { result: "duplicate", plan: effectivePlan }; }
 
   try {
+    if (annualChange && !annualSwitchCompleted) {
+      if (event.eventType === WebhookEventType.SubscriptionPlanChangeScheduled) {
+        const effectiveAt = event.data.planChange?.effectiveDate;
+        if (typeof effectiveAt !== "string" || !Number.isFinite(Date.parse(effectiveAt))
+          || Date.parse(effectiveAt) < Date.parse(event.timestamp) || event.data.orderStatus !== "pending") {
+          throw new Error("Verified annual membership switch date is invalid.");
+        }
+        await store.postponeAnnualCheckout(checkout!.id, effectiveAt);
+      } else if (checkout?.status === "pending") {
+        await store.markCheckoutStatus(checkout.id, "failed");
+      }
+      await store.markPaymentEvent(event.id, claim.claimToken, "processed");
+      return { result: "recorded", plan: effectivePlan };
+    }
+
     const orderId = checkout && purchase ? await store.recordOrder({
       providerOrderId: event.data.orderId,
       checkout,
@@ -362,22 +392,23 @@ export async function fulfillVerifiedWaffoEvent(
       billingType: purchase.billing,
       status: event.eventType === WebhookEventType.RefundSucceeded ? "refunded" : (event.data.orderStatus ?? event.eventType),
       currency: event.data.currency.toUpperCase(),
-      amount: membershipAmount ?? event.data.amount,
+      amount: typeof annualSwitchCharge === "string" ? annualSwitchCharge : membershipAmount ?? event.data.amount,
     }) : existingSubscription!.orderId;
     let result: WaffoFulfillmentResult = "recorded";
 
-    if (effectivePlan === BUNDLE_PRO_PLAN && event.eventType === WebhookEventType.OrderCompleted) {
+    if (isBundlePlan(effectivePlan) && event.eventType === WebhookEventType.OrderCompleted) {
       throw new Error("Membership requires a subscription activation.");
-    } else if (effectivePlan === BUNDLE_PRO_PLAN && !planChangeEvent
+    } else if (isBundlePlan(effectivePlan) && (!planChangeEvent || annualSwitchCompleted)
       && event.eventType !== WebhookEventType.SubscriptionPaymentSucceeded
       && event.eventType !== WebhookEventType.RefundSucceeded && event.eventType !== WebhookEventType.RefundFailed) {
-      const activating = event.eventType === WebhookEventType.SubscriptionActivated;
+      const activating = event.eventType === WebhookEventType.SubscriptionActivated || annualSwitchCompleted;
       const grantExport = activating || event.eventType === WebhookEventType.SubscriptionRenewed
         || event.eventType === WebhookEventType.SubscriptionRecovered;
       if (grantExport && event.data.orderStatus !== "active") {
         throw new Error("Verified membership subscription is not active.");
       }
-      const billingPeriod = grantExport ? period(event) : null;
+      const annual = effectivePlan === BUNDLE_ANNUAL_PLAN;
+      const billingPeriod = grantExport ? period(event, annual ? "yearly" : "monthly") : null;
       const granted = await store.syncBundleSubscription({
         providerSubscriptionId: event.data.orderId,
         subjectId,
@@ -386,6 +417,7 @@ export async function fulfillVerifiedWaffoEvent(
         periodEnd: billingPeriod?.end ?? null,
         eventAt: event.timestamp,
         grantExport,
+        ...(annual ? { annual, switchFromMonthly: annualSwitchCompleted } : {}),
       });
       if (activating) await store.markCheckoutStatus(checkout!.id, "completed");
       result = grantExport ? (granted ? "granted" : "existing") : "synchronized";

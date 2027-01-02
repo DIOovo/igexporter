@@ -18,6 +18,7 @@ export const WAFFO_SIGNATURE_HEADER = "x-waffo-signature";
 
 type WaffoEventData = WebhookEventData & {
   planPrice?: { total?: unknown; subtotal?: unknown } | null;
+  planChange?: { chargedAmount?: unknown; effectiveDate?: unknown } | null;
 };
 
 export type VerifiedWaffoEvent = WebhookEvent<WaffoEventData>;

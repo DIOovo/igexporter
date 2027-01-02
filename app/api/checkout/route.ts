@@ -4,11 +4,13 @@ import { WaffoPancakeError } from "@waffo/pancake-ts";
 
 import { billingCookieHeader, getOrCreateBillingIdentity, type BillingIdentity } from "@/lib/billing/identity";
 import { BillingConfigurationError, BundleCheckoutConflict, getBillingStore } from "@/lib/billing/store";
-import { BUNDLE_PRO_PLAN, isTrackingPaidPlan } from "@/lib/pricing";
+import { BUNDLE_ANNUAL_PLAN, BUNDLE_PRO_PLAN, isTrackingPaidPlan } from "@/lib/pricing";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
+import { createAnnualPlanChangeSession } from "@/lib/waffo/plan-change";
 import {
   getWaffoRuntimeEnvironment,
+  isAnnualMembershipEnabled,
   isBundleCheckoutEnabled,
   isWaffoPlan,
   WaffoConfigurationError,
@@ -68,6 +70,7 @@ export async function POST(request: Request) {
   const bundleEnabled = isBundleCheckoutEnabled();
   if (!isWaffoPlan(requestedPlan)
     || (requestedPlan === BUNDLE_PRO_PLAN && !bundleEnabled)
+    || (requestedPlan === BUNDLE_ANNUAL_PLAN && !isAnnualMembershipEnabled())
     || (bundleEnabled && (requestedPlan === "subscription" || isTrackingPaidPlan(requestedPlan)))) {
     return errorResponse("INVALID_PLAN", 400);
   }
@@ -79,17 +82,22 @@ export async function POST(request: Request) {
     const identity = await getOrCreateBillingIdentity(request, billingStore);
     billingIdentity = identity;
     const runtimeEnvironment = getWaffoRuntimeEnvironment();
-    checkoutReference = await billingStore.createCheckoutReference(
-      identity.subjectId,
-      plan,
-      runtimeEnvironment,
-    );
-    const checkout = await createWaffoCheckout(plan, checkoutReference, { analyticsMetadata: checkoutAnalytics(request) });
+    const annualCheckout = plan === BUNDLE_ANNUAL_PLAN
+      ? await billingStore.createAnnualMembershipCheckout(identity.subjectId, runtimeEnvironment)
+      : null;
+    checkoutReference = annualCheckout?.id
+      ?? await billingStore.createCheckoutReference(identity.subjectId, plan, runtimeEnvironment);
+    const checkout = annualCheckout?.originOrderId
+      ? await createAnnualPlanChangeSession(annualCheckout.originOrderId, checkoutReference)
+      : await createWaffoCheckout(plan, checkoutReference, { analyticsMetadata: checkoutAnalytics(request) });
     await billingStore.attachCheckoutSession(checkoutReference, checkout.sessionId, checkout.expiresAt);
     const checkoutUrl = new URL(checkout.checkoutUrl);
 
     if (checkoutUrl.protocol !== "https:") {
       throw new Error("Waffo returned a non-HTTPS checkout URL.");
+    }
+    if (annualCheckout?.originOrderId && runtimeEnvironment === "test") {
+      checkoutUrl.searchParams.set("test", "true");
     }
 
     await reportAction(request, "checkout_created", checkoutReference, identity.subjectId, { plan });

@@ -12,7 +12,7 @@ import { SiteHeader } from "@/components/site-header";
 import { TrackingPricingSection } from "@/components/tracking-pricing-section";
 import { getPricingFaqItems, getPricingFaqStructuredData } from "@/lib/pricing-faq";
 import { siteUrl } from "@/lib/site";
-import { isBundleCheckoutEnabled } from "@/lib/waffo/config";
+import { isAnnualMembershipEnabled, isBundleCheckoutEnabled } from "@/lib/waffo/config";
 import { BUNDLE_PRO_PLAN } from "@/lib/pricing";
 import { weeklyTrackingConfigured } from "@/lib/unfollower-tracker/weekly-config";
 
@@ -88,7 +88,7 @@ export default async function PricingPage() {
           showAllPlansLink={false}
           freeHref="/#instagram-handle"
           includeFreeTracking={bundleEnabled && trackingEnabled}
-          membershipOffer={bundleEnabled ? <ProMembershipPricing /> : undefined}
+          membershipOffer={bundleEnabled ? <ProMembershipPricing annualAvailable={isAnnualMembershipEnabled()} /> : undefined}
           oneTimePaymentNote={regionalPaymentNote && (
             <p lang={regionalPaymentNote.lang} className="max-w-3xl text-sm leading-6 text-[var(--muted)]">
               {regionalPaymentNote.text}

@@ -7,7 +7,7 @@ import {
   getBillingStore,
   NoActiveSubscriptionError,
 } from "@/lib/billing/store";
-import { BUNDLE_PRO_PLAN } from "@/lib/pricing";
+import { BUNDLE_ANNUAL_PLAN, isBundlePlan } from "@/lib/pricing";
 import { NO_STORE_HEADERS } from "@/lib/security/response-headers";
 import {
   cancelWaffoSubscription,
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const subscription = await store.findCancellableWaffoSubscription(identity.subjectId);
     const cancellation = await cancelWaffoSubscription(subscription.providerSubscriptionId);
 
-    if (subscription.productKey === BUNDLE_PRO_PLAN) {
+    if (isBundlePlan(subscription.productKey)) {
       await store.syncBundleSubscription({
         providerSubscriptionId: subscription.providerSubscriptionId,
         subjectId: identity.subjectId,
@@ -55,6 +55,7 @@ export async function POST(request: Request) {
         periodEnd: null,
         eventAt: new Date().toISOString(),
         grantExport: false,
+        ...(subscription.productKey === BUNDLE_ANNUAL_PLAN ? { annual: true } : {}),
       });
     } else {
       await store.syncSubscription({

@@ -240,7 +240,7 @@ describe("cancellable subscription store query", () => {
     expect(fixture.filters).toEqual([
       ["billing_subject_id", canonicalSubjectId],
       ["provider", "waffo"],
-      ["product_key", ["subscription", "pro_49", "pro_bundle"]],
+      ["product_key", ["subscription", "pro_49", "pro_bundle", "pro_bundle_annual"]],
       ["status", "active"],
     ]);
     expect(fixture.query.limit).toHaveBeenCalledWith(2);

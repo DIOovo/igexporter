@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/checkout/route";
 import { getOrCreateBillingIdentity } from "@/lib/billing/identity";
 import { BundleCheckoutConflict } from "@/lib/billing/store";
+import { createAnnualPlanChangeSession } from "@/lib/waffo/plan-change";
 import { createWaffoCheckout } from "@/lib/waffo/checkout";
 import {
   WaffoConfigurationError,
@@ -13,7 +14,10 @@ vi.mock("@/lib/waffo/checkout", () => ({
   createWaffoCheckout: vi.fn(),
 }));
 
+vi.mock("@/lib/waffo/plan-change", () => ({ createAnnualPlanChangeSession: vi.fn() }));
+
 const billingStore = {
+  createAnnualMembershipCheckout: vi.fn(),
   ensureBillingSubject: vi.fn(),
   createCheckoutReference: vi.fn(),
   attachCheckoutSession: vi.fn(),
@@ -47,6 +51,7 @@ describe("POST /api/checkout", () => {
     vi.clearAllMocks();
     vi.stubEnv("WAFFO_ENVIRONMENT", "prod");
     vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "false");
+    vi.stubEnv("WAFFO_BUNDLE_ANNUAL_ENABLED", "false");
     billingStore.createCheckoutReference.mockResolvedValue("checkout-reference-1");
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     vi.mocked(createWaffoCheckout).mockResolvedValue({
@@ -114,6 +119,36 @@ describe("POST /api/checkout", () => {
     expect((await POST(checkoutRequest({ plan: "tracking_pro" }))).status).toBe(400);
     expect((await POST(checkoutRequest({ plan: "starter" }))).status).toBe(200);
     expect(createWaffoCheckout).toHaveBeenLastCalledWith("starter", "checkout-reference-1", { analyticsMetadata: {} });
+  });
+
+  it("routes an eligible monthly subscriber to a Waffo plan change without creating a new purchase", async () => {
+    vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "true");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_PRO", "PROD_combined");
+    vi.stubEnv("WAFFO_BUNDLE_ANNUAL_ENABLED", "true");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_ANNUAL", "PROD_annual");
+    billingStore.createAnnualMembershipCheckout.mockResolvedValueOnce({ id: "switch-ref", originOrderId: "ORD_monthly" });
+    vi.mocked(createAnnualPlanChangeSession).mockResolvedValueOnce({
+      sessionId: "change-session", checkoutUrl: "https://pancake.waffo.ai/store/store/change/change-session",
+      expiresAt: "2026-09-02T12:00:00.000Z",
+    });
+    const response = await POST(checkoutRequest({ plan: "pro_bundle_annual", originOrderId: "ORD_untrusted" }));
+    expect(response.status).toBe(200);
+    expect(createAnnualPlanChangeSession).toHaveBeenCalledWith("ORD_monthly", "switch-ref");
+    expect(createWaffoCheckout).not.toHaveBeenCalled();
+    expect(billingStore.createCheckoutReference).not.toHaveBeenCalled();
+  });
+
+  it("uses the annual product for a new customer and blocks it when disabled", async () => {
+    vi.stubEnv("WAFFO_BUNDLE_PRO_ENABLED", "true");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_PRO", "PROD_combined");
+    vi.stubEnv("WAFFO_PRODUCT_ID_BUNDLE_ANNUAL", "PROD_annual");
+    expect((await POST(checkoutRequest({ plan: "pro_bundle_annual" }))).status).toBe(400);
+    expect(billingStore.createAnnualMembershipCheckout).not.toHaveBeenCalled();
+    vi.stubEnv("WAFFO_BUNDLE_ANNUAL_ENABLED", "true");
+    billingStore.createAnnualMembershipCheckout.mockResolvedValueOnce({ id: "annual-ref", originOrderId: null });
+    expect((await POST(checkoutRequest({ plan: "pro_bundle_annual" }))).status).toBe(200);
+    expect(createWaffoCheckout).toHaveBeenCalledWith("pro_bundle_annual", "annual-ref", { analyticsMetadata: {} });
+    expect(createAnnualPlanChangeSession).not.toHaveBeenCalled();
   });
 
   it("keeps the combined checkout closed without a distinct Waffo product", async () => {
